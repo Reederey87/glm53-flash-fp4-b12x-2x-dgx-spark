@@ -46,7 +46,7 @@ BIN="$TARGET_DIR/release/flare"
 
 # Dry-load existing signed core metadata with the new binary (CPU-only inspect).
 if [[ -f "$ROOT/local/accepted-core.json" ]]; then
-    CORE_PRIMARY=$(/home/nvidia/.local/bin/uv run --offline --no-project --python /usr/bin/python3 -c \
+    CORE_PRIMARY=$(/home/nvidia/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python -c \
         "import json; print(json.load(open('$ROOT/local/accepted-core.json'))['core_primary'])")
     if [[ -f "$CORE_PRIMARY" ]]; then
         "$BIN" inspect \
@@ -57,7 +57,7 @@ if [[ -f "$ROOT/local/accepted-core.json" ]]; then
 fi
 
 # Publish immutable native/<arm_sha256>/{flare,manifest.json} atomically.
-/home/nvidia/.local/bin/uv run --offline --no-project --python /usr/bin/python3 - \
+/home/nvidia/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python - \
     "$LAB" "$BIN" "$COMMIT" "$KIT_COMMIT" <<'PY'
 import hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
