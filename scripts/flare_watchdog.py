@@ -10,16 +10,104 @@ import json
 import math
 import os
 from pathlib import Path
+import re
+import shutil
 import socket
 import subprocess
 import time
 import urllib.request
+
+from flare_production import _runtime_defaults
 
 ROOT = Path('/home/nvidia/b12x-flare')
 OWNER = 'b12x-flare-production.service'
 PROXY = 'b12x-flare-tailscale.service'
 WINDOW = 21600
 MAX_HEALS = 3
+LOG_MAX_BYTES = 100 * 1024 * 1024
+LOG_KEEP = 5
+BATCH1_EMITTED_RE = re.compile(r'^flare_speculative_emitted_tokens_total\{[^}]*batch="1"[^}]*\}\s+([^\s]+)$')
+BATCH1_GPU_NS_RE = re.compile(r'^flare_speculative_gpu_nanoseconds_total\{[^}]*batch="1"[^}]*\}\s+([^\s]+)$')
+SIMPLE_COUNTER_RE = re.compile(r'^(flare_accepted_draft_tokens_total|flare_draft_request_rounds_total)\s+([^\s]+)$')
+
+
+def rotate_log_copytruncate(path, max_bytes=LOG_MAX_BYTES, keep=LOG_KEEP):
+    """Bound append-only systemd log files safely via copytruncate without root."""
+    path = Path(path)
+    try:
+        size = path.stat().st_size
+    except OSError:
+        return False
+    if size <= max_bytes:
+        return False
+    for idx in range(keep, 1, -1):
+        src = Path(f'{path}.{idx - 1}')
+        dst = Path(f'{path}.{idx}')
+        if src.exists():
+            src.replace(dst)
+    dst1 = Path(f'{path}.1')
+    tmp = Path(f'{path}.1.tmp')
+    shutil.copyfile(path, tmp)
+    tmp.replace(dst1)
+    with path.open('r+b') as handle:
+        handle.truncate(0)
+    return True
+
+
+def parse_tps_counters(scrape):
+    """Extract cumulative batch-1 speculative emitted tokens, GPU ns, and acceptance counters."""
+    emitted = 0.0
+    gpu_ns = 0.0
+    accepted = 0.0
+    drafts = 0.0
+    saw_spec = False
+    for line in scrape.splitlines():
+        s = line.strip()
+        if not s or s.startswith('#'):
+            continue
+        m_e = BATCH1_EMITTED_RE.match(s)
+        if m_e:
+            emitted += float(m_e.group(1))
+            saw_spec = True
+            continue
+        m_g = BATCH1_GPU_NS_RE.match(s)
+        if m_g:
+            gpu_ns += float(m_g.group(1))
+            saw_spec = True
+            continue
+        m_c = SIMPLE_COUNTER_RE.match(s)
+        if m_c:
+            if m_c.group(1) == 'flare_accepted_draft_tokens_total':
+                accepted += float(m_c.group(2))
+            else:
+                drafts += float(m_c.group(2))
+    if not saw_spec:
+        return None
+    return {'emitted': emitted, 'gpu_ns': gpu_ns, 'accepted': accepted, 'drafts': drafts}
+
+
+def evaluate_tps_degradation(prev, curr, *, baseline_tps=40.0, drop_fraction=0.20,
+                             min_accept_len=2.2, min_tokens=100.0):
+    """Passive read-only detector for GB10 steady-TPS decay (docs/65) at healthy acceptance."""
+    if not prev or not curr:
+        return None
+    d_emit = curr['emitted'] - prev['emitted']
+    d_ns = curr['gpu_ns'] - prev['gpu_ns']
+    d_acc = curr['accepted'] - prev['accepted']
+    d_drafts = curr['drafts'] - prev['drafts']
+    if d_emit < min_tokens or d_ns <= 0 or d_drafts <= 0 or d_acc < 0:
+        return None
+    tps = d_emit / (d_ns * 1e-9)
+    accept_len = 1.0 + d_acc / d_drafts
+    threshold = baseline_tps * (1.0 - drop_fraction)
+    degraded = tps < threshold and accept_len >= min_accept_len
+    return {
+        'batch1_gpu_tok_s': round(tps, 2),
+        'accept_length': round(accept_len, 3),
+        'delta_tokens': int(d_emit),
+        'threshold_tok_s': round(threshold, 2),
+        'degraded': degraded,
+    }
 
 
 def decision(ledger, now, *, enabled, owner, healthy, maintenance=False):
@@ -56,11 +144,13 @@ def command(argv):
                           timeout=15).stdout.strip()
 
 
-def state(unit, peer=False):
+def state(unit, peer=False, worker_address=None):
+    if peer and worker_address is None:
+        _, worker_address, _, _ = _runtime_defaults()
     args = ['systemctl', '--user', 'show', unit, '-p', 'ActiveState', '--value']
     if peer:
         args = ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
-                'nvidia@192.168.177.11', *args]
+                f'nvidia@{worker_address}', *args]
     return command(args)
 
 
@@ -102,9 +192,10 @@ def ensure_proxy(enabled):
 
 
 def main():
-    if socket.gethostname() != 'spark-a183':
+    root, worker_address, api_port, hosts = _runtime_defaults()
+    if socket.gethostname() != hosts[0]:
         raise RuntimeError('production watchdog runs only on the head')
-    directory = ROOT / 'local/production-watchdog'
+    directory = root / 'local/production-watchdog'
     directory.mkdir(exist_ok=True)
     with (directory / 'lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -114,24 +205,71 @@ def main():
         owner = state(OWNER)
         enabled = subprocess.run(['systemctl', '--user', 'is-enabled', '--quiet', OWNER],
                                  timeout=10).returncode == 0
-        maintenance = (ROOT / 'local/production-maintenance').exists()
+        maintenance = (root / 'local/production-maintenance').exists()
         healthy = False
+        tps_status = None
         if enabled and owner == 'active' and not maintenance:
             try:
-                ranks = [state('b12x-flare@0.service'), state('b12x-flare@1.service', True)]
-                with urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=8) as response:
+                ranks = [state('b12x-flare@0.service'),
+                         state('b12x-flare@1.service', True, worker_address)]
+                with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/health', timeout=8) as response:
                     healthy = ranks == ['active', 'active'] and response.status == 200
             except (OSError, subprocess.SubprocessError):
                 pass
+            if healthy:
+                # Passive read-only decode-TPS degradation check (docs/65).
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/metrics', timeout=5) as m_resp:
+                        curr = parse_tps_counters(m_resp.read().decode())
+                    tps_path = directory / 'tps_sample.json'
+                    prev = json.loads(tps_path.read_text()) if tps_path.exists() else None
+                    if curr is not None:
+                        tps_status = evaluate_tps_degradation(prev, curr)
+                        # Reset baseline if counters reset (service restarted) or window evaluated.
+                        if prev is None or curr['emitted'] < prev.get('emitted', 0) or tps_status is not None:
+                            save(tps_path, curr)
+                except (OSError, ValueError, json.JSONDecodeError):
+                    pass
+        # Bound serve-rank{0,1}.log disk growth via copytruncate (best-effort).
+        rotated = {'head': False, 'worker': False}
+        try:
+            rotated['head'] = rotate_log_copytruncate(root / 'logs/serve-rank0.log')
+        except OSError:
+            pass
+        try:
+            # Check worker log size cheaply; only invoke python copytruncate when > LOG_MAX_BYTES.
+            out = subprocess.check_output(
+                ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
+                 f'nvidia@{worker_address}',
+                 f'stat -c %s {root}/logs/serve-rank1.log 2>/dev/null || echo 0'],
+                text=True, timeout=10).strip()
+            if out.isdigit() and int(out) > LOG_MAX_BYTES:
+                subprocess.run(
+                    ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
+                     f'nvidia@{worker_address}',
+                     '/home/nvidia/.local/bin/uv', 'run', '--offline', '--no-project',
+                     '--python', '/usr/bin/python3', 'python', '-c',
+                     f"import sys; sys.path.insert(0, '{root}/scripts'); "
+                     f"from flare_watchdog import rotate_log_copytruncate; "
+                     f"rotate_log_copytruncate('{root}/logs/serve-rank1.log')"],
+                    timeout=30, check=False)
+                rotated['worker'] = True
+        except (OSError, subprocess.SubprocessError):
+            pass
+
         action, updated = decision(ledger, time.time(), enabled=enabled, owner=owner,
                                    healthy=healthy, maintenance=maintenance)
         # Persist the attempt before dispatch, including failed dispatches. A
         # crash or reboot must not erase an already consumed recovery attempt.
         proxy = ensure_proxy(enabled and not maintenance)
         save(path, updated)
-        print(json.dumps({'action': action, 'owner': owner, 'healthy': healthy,
-                          'proxy': proxy,
-                          'attempts_in_window': len(updated['attempts'])}), flush=True)
+        report = {'action': action, 'owner': owner, 'healthy': healthy,
+                  'proxy': proxy, 'attempts_in_window': len(updated['attempts'])}
+        if any(rotated.values()):
+            report['rotated_logs'] = rotated
+        if tps_status is not None:
+            report['decode_tps'] = tps_status
+        print(json.dumps(report), flush=True)
         if action == 'try_restart':
             # Unlike restart/start, try-restart will not resurrect an owner
             # stopped by the operator between observation and dispatch.

@@ -146,12 +146,167 @@ def presizing_memory(directory=None):
     return state
 
 
-def rank_state(rank):
+def _runtime_defaults(recipe=None):
+    """Derive operational coordinates from recipes/flare-glm53.json without hardcoding."""
+    if recipe is None:
+        try:
+            recipe = load_recipe(RECIPE)
+        except (OSError, ValueError, KeyError):
+            recipe = {}
+    root = Path(recipe.get('runtime_root', '/home/nvidia/b12x-flare'))
+    worker_address = recipe.get('worker_address', '192.168.177.11')
+    api_port = int(recipe.get('api_port', 8001))
+    head_host = recipe.get('head_host', 'spark-a183')
+    worker_host = recipe.get('worker_host', 'spark-7829')
+    return root, worker_address, api_port, (head_host, worker_host)
+
+
+ALLOCATE_CACHE_RE = re.compile(
+    r'Allocate cache\.\s+.*?(?P<tokens>[0-9]+)\s+KV tokens\s*·\s*'
+    r'(?P<slots>[0-9]+)\s+shared snapshot slots\s*·\s*'
+    r'limited by\s+(?P<limited_by>[a-zA-Z0-9_-]+)'
+)
+JOIN_PREFIX_RE = re.compile(r'\[\s*OK\s*\]\s+Join host prefix stores\.\s+(?P<detail>.+?)\s+[0-9.]+s\s*$')
+HOST_CACHE_METRIC_RE = re.compile(r'^(flare_host_cache_[a-zA-Z0-9_]+(?:\{[^}]*\})?)\s+([^\s]+)')
+
+
+def parse_serve_log(text):
+    """Extract the latest Allocate cache capacity/limit reason and Join host prefix stores line."""
+    allocated = None
+    join_store = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        m_alloc = ALLOCATE_CACHE_RE.search(stripped)
+        if m_alloc:
+            allocated = {
+                'raw': stripped,
+                'kv_tokens': int(m_alloc.group('tokens')),
+                'shared_snapshot_slots': int(m_alloc.group('slots')),
+                'limited_by': m_alloc.group('limited_by'),
+            }
+        m_join = JOIN_PREFIX_RE.search(stripped)
+        if m_join:
+            join_store = {
+                'raw': stripped,
+                'detail': m_join.group('detail').strip(),
+            }
+    result = {}
+    if allocated is not None:
+        result['allocate_cache'] = allocated
+    if join_store is not None:
+        result['join_host_prefix_stores'] = join_store
+    return result
+
+
+def parse_host_cache_metrics(scrape):
+    """Extract all flare_host_cache_* Prometheus samples when present."""
+    samples = {}
+    for line in scrape.splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        match = HOST_CACHE_METRIC_RE.match(line)
+        if not match:
+            continue
+        try:
+            value = float(match.group(2))
+        except ValueError:
+            continue
+        if math.isfinite(value) and value >= 0:
+            samples[match.group(1)] = int(value) if value.is_integer() else value
+    return samples
+
+
+def collect_serve_logs(recipe=None):
+    """Best-effort tail parse of serve-rank{0,1}.log on head and worker."""
+    root, worker_address, _, _ = _runtime_defaults(recipe)
+    out = {}
+    head_log = root / 'logs/serve-rank0.log'
+    try:
+        if head_log.is_file():
+            # Read at most the last 256 KiB to stay bounded even on large logs.
+            with head_log.open('rb') as handle:
+                handle.seek(0, os.SEEK_END)
+                size = handle.tell()
+                handle.seek(max(0, size - 262144))
+                out['head'] = parse_serve_log(handle.read().decode('utf-8', 'replace'))
+    except OSError:
+        pass
+    try:
+        worker_tail = subprocess.check_output(
+            ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
+             f'nvidia@{worker_address}',
+             f'tail -c 262144 {root}/logs/serve-rank1.log 2>/dev/null || true'],
+            text=True, timeout=15)
+        if worker_tail:
+            out['worker'] = parse_serve_log(worker_tail)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return out
+
+
+def wait_memory(recipe, deadline_s=600, probe_fn=None, sleep_fn=time.sleep, clock_fn=time.monotonic):
+    """Flare-local two-node memory gate reading thresholds from recipes/flare-glm53.json."""
+    _, worker_address, _, _ = _runtime_defaults(recipe)
+    free_min_kb = int(recipe['min_free_gib']) * 1024 * 1024
+    avail_min_kb = int(recipe['min_available_gib']) * 1024 * 1024
+
+    def default_probe(node):
+        if node == 'head':
+            return memory_state()
+        text = subprocess.check_output(
+            ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
+             f'nvidia@{worker_address}', 'cat /proc/meminfo'],
+            text=True, timeout=15)
+        fields = {}
+        for line in text.splitlines():
+            name, _, rest = line.partition(':')
+            if name in MEMINFO_KEYS:
+                try:
+                    value = int(rest.split()[0])
+                    if value >= 0:
+                        fields[name + '_kb'] = value
+                except (ValueError, IndexError):
+                    pass
+        return fields
+
+    probe = probe_fn or default_probe
+    end = clock_fn() + deadline_s
+    last = {}
+    while True:
+        ok = True
+        last = {}
+        for node in ('head', 'worker'):
+            try:
+                sample = probe(node)
+            except (OSError, subprocess.SubprocessError):
+                sample = {}
+            last[node] = sample
+            if sample.get('MemFree_kb', 0) < free_min_kb or sample.get('MemAvailable_kb', 0) < avail_min_kb:
+                ok = False
+        if ok:
+            h, w = last['head'], last['worker']
+            print(
+                f"[b12x] memory gate: head {h['MemFree_kb'] // 1048576} GiB free / "
+                f"{h['MemAvailable_kb'] // 1048576} GiB avail, "
+                f"worker {w['MemFree_kb'] // 1048576} GiB free / "
+                f"{w['MemAvailable_kb'] // 1048576} GiB avail",
+                flush=True,
+            )
+            return last
+        if clock_fn() >= end:
+            raise RuntimeError(f'memory gate not met after {deadline_s}s: {last}')
+        sleep_fn(5)
+
+
+def rank_state(rank, worker_address=None):
+    if worker_address is None:
+        _, worker_address, _, _ = _runtime_defaults()
     command = ['systemctl', '--user', 'show', f'b12x-flare@{rank}.service',
                '-p', 'ActiveState', '--value']
     if rank:
         command = ['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
-                   'nvidia@192.168.177.11', *command]
+                   f'nvidia@{worker_address}', *command]
     return subprocess.check_output(command, text=True, timeout=15).strip()
 
 
@@ -167,11 +322,13 @@ def startup_progress(states, started):
     return started
 
 
-def start_ranks():
+def start_ranks(worker_address=None):
+    if worker_address is None:
+        _, worker_address, _, _ = _runtime_defaults()
     # Dispatch a fresh worker invocation before readiness can inspect a retained
     # failed state. Type=exec waits only for supervisor exec, not rendezvous.
     subprocess.run(['ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
-                    'nvidia@192.168.177.11', 'systemctl', '--user', 'start',
+                    f'nvidia@{worker_address}', 'systemctl', '--user', 'start',
                     'b12x-flare@1.service'], check=True, timeout=20)
     subprocess.run(['systemctl', '--user', 'start', 'b12x-flare@0.service'],
                    check=True, timeout=20)
@@ -179,22 +336,48 @@ def start_ranks():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('fingerprints', 'verify', 'ready', 'rollback-due', 'start-ranks'))
+    parser.add_argument('action', choices=(
+        'fingerprints', 'verify', 'ready', 'rollback-due', 'start-ranks',
+        'wait-memory', 'runtime-config'))
     parser.add_argument('--rank', type=int, choices=(0, 1), default=0)
+    parser.add_argument('--deadline', type=int, default=600)
     args = parser.parse_args()
-    if socket.gethostname() != ('spark-a183', 'spark-7829')[args.rank]:
+    base_recipe = load_recipe(RECIPE)
+    root, worker_address, api_port, hosts = _runtime_defaults(base_recipe)
+    if args.action == 'runtime-config':
+        served = serving_recipe(base_recipe)
+        arm = served.get('native_arm', 'upstream')
+        binary = (root / 'upstream/flare/flare-cli/target/release/flare'
+                  if arm == 'upstream' else root / 'native' / arm / 'flare')
+        snapshot = (Path(base_recipe['hub_cache'])
+                    / f"models--{base_recipe['model'].replace('/', '--')}"
+                    / 'snapshots' / base_recipe['checkpoint_revision'])
+        print(json.dumps({
+            'runtime_root': str(root),
+            'worker_address': worker_address,
+            'api_port': api_port,
+            'head_host': hosts[0],
+            'worker_host': hosts[1],
+            'snapshot': str(snapshot),
+            'flare_binary': str(binary),
+        }))
+        return
+    if socket.gethostname() != hosts[args.rank]:
         raise RuntimeError('unexpected production rank host')
     if args.action == 'rollback-due':
-        pending = json.loads((ROOT / 'local/production-pending.json').read_text())
+        pending = json.loads((root / 'local/production-pending.json').read_text())
         return 0 if rollback_due(pending, time.time()) else 75
-    recipe = serving_recipe(load_recipe(RECIPE))
-    core_bytes = (ROOT / 'local/accepted-core.json').read_bytes()
+    if args.action == 'wait-memory':
+        wait_memory(base_recipe, deadline_s=args.deadline)
+        return
+    recipe = serving_recipe(base_recipe)
+    core_bytes = (root / 'local/accepted-core.json').read_bytes()
     actual = fingerprints(recipe, core_bytes)
     if args.action == 'fingerprints':
         print(json.dumps(actual))
         return
-    decision = validate_pin(json.loads((ROOT / 'local/production-pin.json').read_text()),
-                 (ROOT / 'local/production-decision.json').read_bytes(), actual, args.rank)
+    decision = validate_pin(json.loads((root / 'local/production-pin.json').read_text()),
+                 (root / 'local/production-decision.json').read_bytes(), actual, args.rank)
     if recipe.get('scheduler_trace', 'off') != 'off':
         raise ValueError('production tracing must be off')
     # Checks the selected native executable, patch, locks, publisher and core.
@@ -205,21 +388,25 @@ def main():
     if args.rank != 0:
         raise ValueError('only head owns cluster readiness')
     if args.action == 'start-ranks':
-        start_ranks()
+        start_ranks(worker_address)
         return
     deadline = time.monotonic() + 900
     started = [False, False]
     while time.monotonic() < deadline:
-        states = [rank_state(rank) for rank in (0, 1)]
+        states = [rank_state(rank, worker_address) for rank in (0, 1)]
         started = startup_progress(states, started)
         try:
-            with urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3) as response:
+            with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/health', timeout=3) as response:
                 if response.status == 200 and states == ['active', 'active']:
-                    with urllib.request.urlopen('http://127.0.0.1:8001/metrics', timeout=5) as metrics:
-                        capacity = validate_capacity(metrics.read().decode(), capacity_floor(decision))
+                    with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/metrics', timeout=5) as metrics:
+                        scrape = metrics.read().decode()
+                        capacity = validate_capacity(scrape, capacity_floor(decision))
+                        host_cache = parse_host_cache_metrics(scrape)
                     print(json.dumps({'ranks': states, 'health': 200, 'capacity': capacity,
                                       'memory': memory_state(),
                                       'memory_pre_sizing': presizing_memory(),
+                                      'serve_log': collect_serve_logs(base_recipe),
+                                      'host_cache': host_cache,
                                       'release_status': decision['status']}), flush=True)
                     return
         except OSError:
