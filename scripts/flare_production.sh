@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
 # Invoked only by the pinned production owner after qualification or explicit approval.
 set -euo pipefail
-ROOT=/home/nvidia/b12x-flare
-[[ $(hostname) == spark-a183 ]] || { echo '[b12x] wrong host for the owner' >&2; exit 78; }
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 uv=/home/nvidia/.local/bin/uv
-peer=(ssh -n -o BatchMode=yes -o ConnectTimeout=5 nvidia@192.168.177.11)
+eval "$("$uv" run --offline --no-project --python /usr/bin/python3 python - "$SCRIPT_DIR/flare_production.py" <<'PY'
+import json, shlex, subprocess, sys
+cfg = json.loads(subprocess.check_output([sys.executable, sys.argv[1], 'runtime-config'], text=True))
+for key, var in (
+    ('runtime_root', 'ROOT'),
+    ('worker_address', 'WORKER_ADDRESS'),
+    ('api_port', 'API_PORT'),
+    ('head_host', 'HEAD_HOST'),
+    ('snapshot', 'SNAPSHOT'),
+    ('flare_binary', 'FLARE_BIN'),
+):
+    print(f'{var}={shlex.quote(str(cfg[key]))}')
+PY
+)"
+[[ $(hostname) == "$HEAD_HOST" ]] || { echo '[b12x] wrong host for the owner' >&2; exit 78; }
+peer=(ssh -n -o BatchMode=yes -o ConnectTimeout=5 "nvidia@${WORKER_ADDRESS}")
 case "${1:-}" in
  stop)
     # ExecStopPost also runs after partial/failed startup. Clean both ranks,
@@ -42,6 +56,11 @@ case "${1:-}" in
     peer_containers=$(timeout 30 "${peer[@]}" docker ps -q --filter name=vllm_node) \
         || { echo '[b12x] cannot inspect the worker for incumbent containers' >&2; exit 78; }
     [[ -z $peer_containers ]]
+    # ConnectX-7 RoCEv2 + MTU 9000 preflight via `flare doctor` when supported by the active binary.
+    if [[ -x "$FLARE_BIN" ]] && "$FLARE_BIN" --help 2>&1 | grep -q '\bdoctor\b'; then
+        timeout 30 "$FLARE_BIN" doctor || { echo '[b12x] head flare doctor CX7 preflight failed' >&2; exit 78; }
+        timeout 30 "${peer[@]}" "$FLARE_BIN" doctor || { echo '[b12x] worker flare doctor CX7 preflight failed' >&2; exit 78; }
+    fi
     timeout 420 /bin/bash "$ROOT/scripts/flare_production.sh" stop
     timeout 300 "$uv" run --offline --no-project --python /usr/bin/python3 "$ROOT/scripts/flare_release_file_cache.py"
     timeout 300 "${peer[@]}" "$uv" run --offline --no-project --python /usr/bin/python3 "$ROOT/scripts/flare_release_file_cache.py"
@@ -52,7 +71,8 @@ case "${1:-}" in
         || echo '[b12x] cache flush unavailable or incomplete on head; pool may be smaller' >&2
     timeout 90 "${peer[@]}" sudo -n /usr/local/sbin/b12x-drop-caches \
         || echo '[b12x] cache flush unavailable or incomplete on worker; pool may be smaller' >&2
-    timeout 620 env ENV_FILE=/home/nvidia/b12x/.env "$ROOT/scripts/wait_memory.sh" 600 </dev/null
+    timeout 620 "$uv" run --offline --no-project --python /usr/bin/python3 \
+        "$ROOT/scripts/flare_production.py" wait-memory --deadline 600
     # Evidence for the pool draw, taken after the gate and immediately before
     # dispatch, so it reflects the memory the ranks actually size from. Best
     # effort: a storage or SSH failure must not fail an otherwise sound start.
@@ -70,12 +90,11 @@ case "${1:-}" in
     timeout 180 "$uv" run --offline --no-project --python /usr/bin/python3 "$ROOT/scripts/flare_production.py" start-ranks
     timeout 960 "$uv" run --offline --no-project --python /usr/bin/python3 "$ROOT/scripts/flare_production.py" ready
     # Warm and verify the actual API, including default reasoning and recovery.
-    snapshot=/home/nvidia/.cache/huggingface/hub/models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots/76348ddb2be2e35e39ecfc00e75dc07703f4f3d5
     # Budget: 180 s idle wait + 120 s stream timeout + the remaining checks must
     # fit inside this wrapper, and every startup phase must fit TimeoutStartSec.
     smoke_rc=0
     timeout --signal=TERM --kill-after=15s 480 "$uv" run --offline --no-project --python "$ROOT/upstream/flare/.venv/bin/python" \
-        "$ROOT/scripts/flare_smoke.py" --base http://127.0.0.1:8001 --snapshot "$snapshot" \
+        "$ROOT/scripts/flare_smoke.py" --base "http://127.0.0.1:${API_PORT}" --snapshot "$SNAPSHOT" \
         --cancel-wait 180 \
         --out "$ROOT/local/production-smoke-${INVOCATION_ID:?}.json" || smoke_rc=$?
     if [[ $smoke_rc -ne 0 ]]; then

@@ -107,6 +107,19 @@ class IdleWaitTests(unittest.TestCase):
         self.assertEqual(idle_seconds('0'), 0.0)
         self.assertEqual(idle_seconds('180'), 180.0)
 
+    def test_identity_respects_budget_and_avoids_duplicate_models_call(self):
+        import flare_smoke
+        src = (Path(__file__).resolve().parents[1] / 'scripts/flare_smoke.py').read_text()
+        self.assertIn('_timeout(10)', src)
+        self.assertIn('identity_cache', src)
+        orig_deadline = flare_smoke._DEADLINE
+        try:
+            flare_smoke._DEADLINE = flare_smoke.time.monotonic() - 1.0
+            with self.assertRaisesRegex(ValueError, 'smoke budget exhausted'):
+                flare_smoke._charge()
+        finally:
+            flare_smoke._DEADLINE = orig_deadline
+
 
 if __name__ == '__main__':
     unittest.main()

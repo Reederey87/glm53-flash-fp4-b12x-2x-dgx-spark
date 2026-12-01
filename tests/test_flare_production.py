@@ -241,3 +241,118 @@ class ProxySupervisionTests(unittest.TestCase):
             run.return_value.returncode = 1
             self.assertEqual(ensure_proxy(True), 'not_enabled')
         dispatch.assert_not_called()
+
+
+class ObservabilityAndHardeningTests(unittest.TestCase):
+    def test_production_sh_does_not_depend_on_b12x_rollback_env(self):
+        script = (Path(__file__).resolve().parents[1] / 'scripts/flare_production.sh').read_text()
+        self.assertNotIn('/home/nvidia/b12x/.env', script)
+        self.assertIn('wait-memory', script)
+        self.assertIn('doctor', script)
+
+    def test_flare_local_wait_memory_uses_recipe_thresholds(self):
+        from flare_production import wait_memory
+        recipe = {'worker_address': '192.168.177.11', 'min_free_gib': 90, 'min_available_gib': 100}
+        gib = 1024 * 1024
+        samples = [
+            {'MemFree_kb': 80 * gib, 'MemAvailable_kb': 105 * gib},
+            {'MemFree_kb': 95 * gib, 'MemAvailable_kb': 105 * gib},
+            {'MemFree_kb': 95 * gib, 'MemAvailable_kb': 105 * gib},
+            {'MemFree_kb': 96 * gib, 'MemAvailable_kb': 106 * gib},
+        ]
+        clock = [0.0]
+
+        def probe(_node):
+            return samples.pop(0)
+
+        def sleep(dt):
+            clock[0] += dt
+
+        result = wait_memory(recipe, deadline_s=60, probe_fn=probe, sleep_fn=sleep, clock_fn=lambda: clock[0])
+        self.assertGreaterEqual(result['head']['MemFree_kb'], 90 * gib)
+        self.assertGreaterEqual(result['worker']['MemFree_kb'], 90 * gib)
+        self.assertEqual(clock[0], 5.0)
+
+        # Deadline expiration raises RuntimeError cleanly.
+        clock2 = [0.0]
+        with self.assertRaisesRegex(RuntimeError, 'memory gate not met'):
+            wait_memory(recipe, deadline_s=10,
+                        probe_fn=lambda _: {'MemFree_kb': 10 * gib, 'MemAvailable_kb': 20 * gib},
+                        sleep_fn=lambda dt: clock2.__setitem__(0, clock2[0] + dt),
+                        clock_fn=lambda: clock2[0])
+
+    def test_parse_serve_log_extracts_capacity_limit_reason_and_prefix_stores(self):
+        from flare_production import parse_serve_log, parse_host_cache_metrics
+        fixture = (
+            "[    OK    ] Allocate cache.  15.1 GiB · 2339328 KV tokens · 181 shared snapshot slots · limited by memory  0.8s\n"
+            "[    OK    ] Join host prefix stores.  none  0.0s\n"
+            "[    OK    ] Allocate cache.  23.6 GiB · 3705600 KV tokens · 287 shared snapshot slots · limited by ceiling  1.3s\n"
+            "[    OK    ] Join host prefix stores.  local disk (/home/nvidia/b12x-flare/prefix-cache, 200G)  0.1s\n"
+        )
+        parsed = parse_serve_log(fixture)
+        self.assertEqual(parsed['allocate_cache']['kv_tokens'], 3705600)
+        self.assertEqual(parsed['allocate_cache']['shared_snapshot_slots'], 287)
+        self.assertEqual(parsed['allocate_cache']['limited_by'], 'ceiling')
+        self.assertIn('local disk', parsed['join_host_prefix_stores']['detail'])
+
+        metrics = (
+            "# TYPE flare_host_cache_hits_total counter\n"
+            "flare_host_cache_hits_total 42\n"
+            "flare_host_cache_reused_tokens_total 65536\n"
+            "flare_host_cache_stored_total{tier=\"nvme\"} 19\n"
+            "flare_total_kv_tokens 3705600\n"
+        )
+        hc = parse_host_cache_metrics(metrics)
+        self.assertEqual(hc['flare_host_cache_hits_total'], 42)
+        self.assertEqual(hc['flare_host_cache_reused_tokens_total'], 65536)
+        self.assertEqual(hc['flare_host_cache_stored_total{tier="nvme"}'], 19)
+        self.assertNotIn('flare_total_kv_tokens', hc)
+
+    def test_rotate_log_copytruncate_preserves_open_append_fd(self):
+        import tempfile
+        from flare_watchdog import rotate_log_copytruncate
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'serve-rank0.log'
+            with log.open('ab') as writer:
+                writer.write(b'x' * 500)
+                writer.flush()
+                self.assertFalse(rotate_log_copytruncate(log, max_bytes=1000, keep=3))
+                writer.write(b'y' * 600)
+                writer.flush()
+                self.assertTrue(rotate_log_copytruncate(log, max_bytes=1000, keep=3))
+                self.assertEqual(log.stat().st_size, 0)
+                self.assertEqual((Path(tmp) / 'serve-rank0.log.1').stat().st_size, 1100)
+                writer.write(b'after-rotate\n')
+                writer.flush()
+            self.assertEqual(log.read_bytes(), b'after-rotate\n')
+
+    def test_passive_tps_degradation_detector(self):
+        from flare_watchdog import parse_tps_counters, evaluate_tps_degradation
+        prev_scrape = (
+            'flare_speculative_emitted_tokens_total{batch="1",width="4"} 1000\n'
+            'flare_speculative_gpu_nanoseconds_total{batch="1",width="4"} 25000000000\n'
+            'flare_accepted_draft_tokens_total 600\n'
+            'flare_draft_request_rounds_total 300\n'
+        )
+        # Healthy 40 tok/s window (+400 tokens in 10s, accept_len = 1 + 260/130 = 3.0)
+        healthy_scrape = (
+            'flare_speculative_emitted_tokens_total{batch="1",width="4"} 1400\n'
+            'flare_speculative_gpu_nanoseconds_total{batch="1",width="4"} 35000000000\n'
+            'flare_accepted_draft_tokens_total 860\n'
+            'flare_draft_request_rounds_total 430\n'
+        )
+        # Degraded 25 tok/s window (+400 tokens in 16s, accept_len still 3.0!)
+        degraded_scrape = (
+            'flare_speculative_emitted_tokens_total{batch="1",width="4"} 1400\n'
+            'flare_speculative_gpu_nanoseconds_total{batch="1",width="4"} 41000000000\n'
+            'flare_accepted_draft_tokens_total 860\n'
+            'flare_draft_request_rounds_total 430\n'
+        )
+        p = parse_tps_counters(prev_scrape)
+        h = evaluate_tps_degradation(p, parse_tps_counters(healthy_scrape))
+        self.assertFalse(h['degraded'])
+        self.assertAlmostEqual(h['batch1_gpu_tok_s'], 40.0, places=1)
+        d = evaluate_tps_degradation(p, parse_tps_counters(degraded_scrape))
+        self.assertTrue(d['degraded'])
+        self.assertAlmostEqual(d['batch1_gpu_tok_s'], 25.0, places=1)
+        self.assertAlmostEqual(d['accept_length'], 3.0, places=2)

@@ -172,12 +172,17 @@ def main():
         return {"model": model, "messages": messages, "temperature": 1.0, "top_p": .95,
                 "seed": 1234, "max_tokens": 1024, **options}
 
+    identity_cache = {}
+
     def identity():
-        with urllib.request.urlopen(base + "/v1/models", timeout=10) as response:
-            models = json.load(response)["data"]
-        entry = next(x for x in models if x["id"] == model)
-        assert entry["max_model_len"] >= 1_000_000, entry
-        return entry
+        if "entry" not in identity_cache:
+            _charge()
+            with urllib.request.urlopen(base + "/v1/models", timeout=_timeout(10)) as response:
+                models = json.load(response)["data"]
+            entry = next(x for x in models if x["id"] == model)
+            assert entry["max_model_len"] >= 1_000_000, entry
+            identity_cache["entry"] = entry
+        return identity_cache["entry"]
 
     check("identity_and_context", identity)
 
