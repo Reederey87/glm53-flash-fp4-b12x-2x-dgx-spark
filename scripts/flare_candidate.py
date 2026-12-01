@@ -18,7 +18,7 @@ RECIPE = Path(__file__).resolve().parents[1] / "recipes/flare-glm53.json"
 
 
 SIZE_SPEC_RE = re.compile(r"^(?:0|[1-9][0-9]*(?:\.[0-9]+)?[KMGT])$")
-DURATION_SPEC_RE = re.compile(r"^[1-9][0-9]*(?:\.[0-9]+)?[smhd]$")
+DURATION_SPEC_RE = re.compile(r"^[1-9][0-9]*(?:\.[0-9]+)?[smh]$")
 
 
 def parse_size_bytes(spec):

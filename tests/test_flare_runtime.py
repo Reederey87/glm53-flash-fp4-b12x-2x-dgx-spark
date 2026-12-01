@@ -312,7 +312,7 @@ class RuntimeContractTests(unittest.TestCase):
             f'FLARE_PREFIX_CACHE_DISK={disk_dir}\n'
             'FLARE_PREFIX_CACHE_DISK_LIMIT=200G\n'
             'FLARE_PREFIX_CACHE_MEMORY=0\n'
-            'FLARE_PREFIX_CACHE_MAX_AGE=7d\n'
+            'FLARE_PREFIX_CACHE_MAX_AGE=168h\n'
             'FLARE_LOSSLESS_KV_COMPRESSION=cpu\n'
         )
         enabled = serving_recipe(self.recipe)
@@ -322,7 +322,7 @@ class RuntimeContractTests(unittest.TestCase):
             self.assertEqual(cmd[cmd.index('--prefix-cache-disk') + 1], disk_dir)
             self.assertEqual(cmd[cmd.index('--prefix-cache-disk-limit') + 1], '200G')
             self.assertEqual(cmd[cmd.index('--prefix-cache-memory') + 1], '0')
-            self.assertEqual(cmd[cmd.index('--prefix-cache-max-age') + 1], '7d')
+            self.assertEqual(cmd[cmd.index('--prefix-cache-max-age') + 1], '168h')
             self.assertEqual(cmd[cmd.index('--lossless-kv-compression') + 1], 'cpu')
 
         # Append-only rollback to off restores exact baseline recipe.
