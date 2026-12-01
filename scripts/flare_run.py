@@ -46,7 +46,7 @@ def serving_recipe(recipe):
 
 
 def verify_native_arm(recipe, command):
-    """Verify an immutable host-policy binary without replacing the pinned exporter."""
+    """Verify an immutable host-policy or upstream-refreshed binary without replacing the pinned exporter."""
     arm = recipe.get("native_arm", "upstream")
     if arm == "upstream":
         return
@@ -59,24 +59,43 @@ def verify_native_arm(recipe, command):
     if hashlib.sha256(manifest.read_bytes()).hexdigest() != arm:
         raise ValueError("native arm manifest digest mismatch")
     data = json.loads(manifest.read_text())
-    if data.get("schema") != 1 or data.get("kind") != "prefill-latency":
+    kind = data.get("kind")
+    if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
-    if data.get("flare_revision") != recipe["flare_revision"]:
-        raise ValueError("native arm source revision mismatch")
-    patch = root / "qualification/flare-prefill-latency.patch"
-    if hashlib.sha256(patch.read_bytes()).hexdigest() != data.get("patch_sha256"):
-        raise ValueError("native arm patch digest mismatch")
-    trace_digest = data.get("trace_patch_sha256")
-    if trace_digest is not None:
-        trace_patch = root / "qualification/flare-scheduler-trace.patch"
-        if hashlib.sha256(trace_patch.read_bytes()).hexdigest() != trace_digest:
-            raise ValueError("native arm trace patch digest mismatch")
-    if recipe.get("scheduler_trace", "off") != "off" and (not trace_digest or data.get("trace_schema") != 1):
-        raise ValueError("native arm lacks the qualified trace contract")
-    for name in ("helios/Cargo.lock", "flare-cli/Cargo.lock"):
-        actual = hashlib.sha256((root / "upstream/flare" / name).read_bytes()).hexdigest()
-        if data.get("lock_sha256", {}).get(name) != actual:
-            raise ValueError("native arm dependency lock mismatch")
+    if kind == "prefill-latency":
+        if data.get("flare_revision") != recipe["flare_revision"]:
+            raise ValueError("native arm source revision mismatch")
+        patch = root / "qualification/flare-prefill-latency.patch"
+        if hashlib.sha256(patch.read_bytes()).hexdigest() != data.get("patch_sha256"):
+            raise ValueError("native arm patch digest mismatch")
+        trace_digest = data.get("trace_patch_sha256")
+        if trace_digest is not None:
+            trace_patch = root / "qualification/flare-scheduler-trace.patch"
+            if hashlib.sha256(trace_patch.read_bytes()).hexdigest() != trace_digest:
+                raise ValueError("native arm trace patch digest mismatch")
+        if recipe.get("scheduler_trace", "off") != "off" and (not trace_digest or data.get("trace_schema") != 1):
+            raise ValueError("native arm lacks the qualified trace contract")
+        for name in ("helios/Cargo.lock", "flare-cli/Cargo.lock"):
+            actual = hashlib.sha256((root / "upstream/flare" / name).read_bytes()).hexdigest()
+            if data.get("lock_sha256", {}).get(name) != actual:
+                raise ValueError("native arm dependency lock mismatch")
+    else:
+        revision = data.get("flare_binary_revision")
+        if (not isinstance(revision, str) or len(revision) != 40
+                or any(c not in "0123456789abcdef" for c in revision)):
+            raise ValueError("upstream binary refresh requires a 40-character flare_binary_revision")
+        if recipe.get("scheduler_policy", "balanced") == "latency":
+            raise ValueError("upstream binary refresh does not support the custom latency policy")
+        if recipe.get("scheduler_trace", "off") != "off":
+            raise ValueError("upstream binary refresh does not support custom scheduler tracing")
+        locks = data.get("lock_sha256")
+        if not isinstance(locks, dict):
+            raise ValueError("upstream binary refresh lock_sha256 must be a mapping")
+        for name in ("helios/Cargo.lock", "flare-cli/Cargo.lock"):
+            digest = locks.get(name)
+            if (not isinstance(digest, str) or len(digest) != 64
+                    or any(c not in "0123456789abcdef" for c in digest)):
+                raise ValueError(f"upstream binary refresh missing valid lock digest for {name}")
     if hashlib.sha256(binary.read_bytes()).hexdigest() != data.get("binary_sha256"):
         raise ValueError("native arm binary digest mismatch")
     if str(binary) != command[0]:
