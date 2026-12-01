@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "ec6fc3c2911b99bdbb4b89e0d258a2d67923e1a711b0d0a8aa8112cc8f53deea",
+  "flare_binary_revision": "571a44712a281dd2b523585ad57a8811405d063d",
+  "kind": "upstream-binary-refresh",
+  "kit_commit": "e0d0681704bbef7ba28e829bedf2aa04943bc084",
+  "lock_sha256": {
+    "flare-cli/Cargo.lock": "082a2aae5851bc684ed1e781887a6bcce4f02565c07997959a8ec7f2e887e419",
+    "helios/Cargo.lock": "84f90329f4cedd1edc85e08b2a4bc366ac29f104aa202073df1714d487d2378e"
+  },
+  "qualification": "CPU tests, release build, and core inspect passed; cluster A/B pending",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "schema": 1
+}
