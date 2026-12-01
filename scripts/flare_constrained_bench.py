@@ -235,7 +235,8 @@ def main() -> int:
                 body["stop"] = ["5."]
             elif name == "strict_json":
                 body["messages"] = [{"role": "user", "content": f"Session {nonce}. {JSON_PROMPT}"}]
-                body["max_tokens"] = 1024
+                body["max_tokens"] = 2048
+                body["reasoning_effort"] = "low"
                 body["response_format"] = {
                     "type": "json_schema",
                     "json_schema": {"name": "rollout_plan", "strict": True, "schema": JSON_SCHEMA},
