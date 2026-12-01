@@ -269,6 +269,41 @@ class RuntimeContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'verified native arm'):
             render(dict(self.recipe, scheduler_policy='latency'), 0)
 
+    def test_upstream_binary_refresh_arm_verified_and_rejects_latency_or_tamper(self):
+        binary_bytes = b'#!/bin/sh\necho fake-upstream-flare\n'
+        manifest = {
+            'schema': 1,
+            'kind': 'upstream-binary-refresh',
+            'flare_binary_revision': '571a44712a281dd2b523585ad57a8811405d063d',
+            'binary_sha256': hashlib.sha256(binary_bytes).hexdigest(),
+            'lock_sha256': {
+                'helios/Cargo.lock': 'a' * 64,
+                'flare-cli/Cargo.lock': 'b' * 64,
+            },
+        }
+        data = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
+        arm = hashlib.sha256(data).hexdigest()
+        dest = self.root / 'native' / arm
+        dest.mkdir(parents=True)
+        (dest / 'manifest.json').write_bytes(data)
+        (dest / 'flare').write_bytes(binary_bytes)
+        (self.root / '.env').write_text(f'FLARE_NATIVE_ARM={arm}\nFLARE_SCHEDULER_POLICY=balanced\nFLARE_SCHEDULER_TRACE=off\n')
+        recipe = serving_recipe(self.recipe)
+        cmd = serving_command(recipe, 0, self.state)
+        self.assertEqual(cmd[0], str(dest / 'flare'))
+        self.assertIn('balanced', cmd)
+
+        # Reject custom latency policy on pure upstream refresh binary.
+        (self.root / '.env').write_text(f'FLARE_NATIVE_ARM={arm}\nFLARE_SCHEDULER_POLICY=latency\n')
+        with self.assertRaisesRegex(ValueError, 'custom latency policy'):
+            serving_command(serving_recipe(self.recipe), 0, self.state)
+
+        # Reject binary tampering.
+        (self.root / '.env').write_text(f'FLARE_NATIVE_ARM={arm}\nFLARE_SCHEDULER_POLICY=balanced\n')
+        (dest / 'flare').write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError, 'binary digest mismatch'):
+            serving_command(serving_recipe(self.recipe), 0, self.state)
+
 
 class ShutdownTests(unittest.TestCase):
     def test_clean_head_allows_peer_to_exit_before_stop(self):
