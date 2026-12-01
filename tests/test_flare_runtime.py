@@ -304,6 +304,50 @@ class RuntimeContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binary digest mismatch'):
             serving_command(serving_recipe(self.recipe), 0, self.state)
 
+    def test_prefix_cache_disk_and_cpu_compression_flags_and_rollback(self):
+        from flare_candidate import render
+        baseline_recipe = serving_recipe(self.recipe)
+        disk_dir = str(self.root / 'prefix-cache')
+        (self.root / '.env').write_text(
+            f'FLARE_PREFIX_CACHE_DISK={disk_dir}\n'
+            'FLARE_PREFIX_CACHE_DISK_LIMIT=200G\n'
+            'FLARE_PREFIX_CACHE_MEMORY=0\n'
+            'FLARE_PREFIX_CACHE_MAX_AGE=168h\n'
+            'FLARE_LOSSLESS_KV_COMPRESSION=cpu\n'
+        )
+        enabled = serving_recipe(self.recipe)
+        for rank in (0, 1):
+            cmd = render(enabled, rank, str(self.core))['serve']
+            self.assertIn('--prefix-cache-disk', cmd)
+            self.assertEqual(cmd[cmd.index('--prefix-cache-disk') + 1], disk_dir)
+            self.assertEqual(cmd[cmd.index('--prefix-cache-disk-limit') + 1], '200G')
+            self.assertEqual(cmd[cmd.index('--prefix-cache-memory') + 1], '0')
+            self.assertEqual(cmd[cmd.index('--prefix-cache-max-age') + 1], '168h')
+            self.assertEqual(cmd[cmd.index('--lossless-kv-compression') + 1], 'cpu')
+
+        # Append-only rollback to off restores exact baseline recipe.
+        with (self.root / '.env').open('a') as handle:
+            handle.write('FLARE_PREFIX_CACHE_DISK=off\nFLARE_LOSSLESS_KV_COMPRESSION=off\n')
+        rolled_back = serving_recipe(self.recipe)
+        self.assertEqual(rolled_back, baseline_recipe)
+
+        # Reject non-zero memory on multi-host and compression without disk.
+        (self.root / '.env').write_text(f'FLARE_PREFIX_CACHE_DISK={disk_dir}\nFLARE_PREFIX_CACHE_MEMORY=16G\n')
+        with self.assertRaisesRegex(ValueError, 'must be 0'):
+            serving_recipe(self.recipe)
+        (self.root / '.env').write_text('FLARE_LOSSLESS_KV_COMPRESSION=cpu\n')
+        with self.assertRaisesRegex(ValueError, 'requires prefix_cache_disk'):
+            render(serving_recipe(self.recipe), 0, str(self.core))
+
+        # Preflight disk headroom check enforces >= 2x limit.
+        from collections import namedtuple
+        Usage = namedtuple('Usage', ['total', 'used', 'free'])
+        flare_run.check_prefix_cache_disk_headroom(
+            enabled, disk_usage_fn=lambda _: Usage(1000 << 30, 500 << 30, 500 << 30))
+        with self.assertRaisesRegex(RuntimeError, 'headroom too low'):
+            flare_run.check_prefix_cache_disk_headroom(
+                enabled, disk_usage_fn=lambda _: Usage(1000 << 30, 700 << 30, 300 << 30))
+
 
 class ShutdownTests(unittest.TestCase):
     def test_clean_head_allows_peer_to_exit_before_stop(self):

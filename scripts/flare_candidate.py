@@ -17,6 +17,20 @@ GIB = 1 << 30
 RECIPE = Path(__file__).resolve().parents[1] / "recipes/flare-glm53.json"
 
 
+SIZE_SPEC_RE = re.compile(r"^(?:0|[1-9][0-9]*(?:\.[0-9]+)?[KMGT])$")
+DURATION_SPEC_RE = re.compile(r"^[1-9][0-9]*(?:\.[0-9]+)?[smh]$")
+
+
+def parse_size_bytes(spec):
+    """Parse Flare size specs like '0', '200G', '1.5T' into integer bytes."""
+    if not isinstance(spec, str) or SIZE_SPEC_RE.fullmatch(spec) is None:
+        raise ValueError(f"invalid size specification: {spec!r}")
+    if spec == "0":
+        return 0
+    units = {"K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}
+    return int(float(spec[:-1]) * units[spec[-1]])
+
+
 def serving_reserve_gib(value):
     """Finite decimal GiB, retaining the launcher's existing one-GiB minimum."""
     if isinstance(value, str):
@@ -94,6 +108,33 @@ def render(recipe, rank, core=None):
     ]
     if "scheduler_policy" in recipe:
         serving += ["--scheduler-policy", policy]
+    prefix_disk = recipe.get("prefix_cache_disk", "off")
+    if prefix_disk != "off":
+        disk_path = Path(prefix_disk)
+        if (not isinstance(prefix_disk, str) or not disk_path.is_absolute()
+                or ".." in disk_path.parts or not disk_path.resolve().is_relative_to(root.resolve())):
+            raise ValueError("prefix_cache_disk must be 'off' or an absolute path inside runtime_root")
+        prefix_mem = recipe.get("prefix_cache_memory", "0")
+        if prefix_mem != "0":
+            raise ValueError("multi-host Flare serving requires prefix_cache_memory=0 (disk-only)")
+        serving += ["--prefix-cache-disk", str(disk_path), "--prefix-cache-memory", "0"]
+        disk_limit = recipe.get("prefix_cache_disk_limit")
+        if disk_limit is not None:
+            if parse_size_bytes(disk_limit) <= 0:
+                raise ValueError("prefix_cache_disk_limit must be a positive size like 200G")
+            serving += ["--prefix-cache-disk-limit", disk_limit]
+        max_age = recipe.get("prefix_cache_max_age", "off")
+        if max_age != "off":
+            if not isinstance(max_age, str) or DURATION_SPEC_RE.fullmatch(max_age) is None:
+                raise ValueError("prefix_cache_max_age must be 'off' or a duration like 7d")
+            serving += ["--prefix-cache-max-age", max_age]
+    kv_comp = recipe.get("lossless_kv_compression", "off")
+    if kv_comp not in ("off", "cpu", "gpu"):
+        raise ValueError("lossless_kv_compression must be off, cpu, or gpu")
+    if kv_comp != "off":
+        if prefix_disk == "off":
+            raise ValueError("lossless_kv_compression requires prefix_cache_disk to be enabled")
+        serving += ["--lossless-kv-compression", kv_comp]
     trace = recipe.get("scheduler_trace", "off")
     if trace != "off":
         if not isinstance(trace, str) or re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,100}\.jsonl", trace) is None:

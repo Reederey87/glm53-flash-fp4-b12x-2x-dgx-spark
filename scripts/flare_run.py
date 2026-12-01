@@ -6,14 +6,31 @@ import json
 import os
 import re
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import time
 import urllib.request
 import uuid
 
-from flare_candidate import RECIPE, blockers, inspect_host, load_recipe, render, serving_reserve_gib
+from flare_candidate import (
+    DURATION_SPEC_RE, RECIPE, blockers, inspect_host, load_recipe,
+    parse_size_bytes, render, serving_reserve_gib,
+)
 from flare_provenance import export_receipt, verify_export_receipt
+
+
+ALLOWED_ENV_KEYS = {
+    "FLARE_SERVE_RESERVE_GIB",
+    "FLARE_SCHEDULER_POLICY",
+    "FLARE_NATIVE_ARM",
+    "FLARE_SCHEDULER_TRACE",
+    "FLARE_PREFIX_CACHE_DISK",
+    "FLARE_PREFIX_CACHE_DISK_LIMIT",
+    "FLARE_PREFIX_CACHE_MEMORY",
+    "FLARE_PREFIX_CACHE_MAX_AGE",
+    "FLARE_LOSSLESS_KV_COMPRESSION",
+}
 
 
 def serving_recipe(recipe):
@@ -24,8 +41,7 @@ def serving_recipe(recipe):
     if ledger.exists():
         for line in ledger.read_text().splitlines():
             name, sep, value = line.partition("=")
-            if sep and name.strip() in {"FLARE_SERVE_RESERVE_GIB", "FLARE_SCHEDULER_POLICY",
-                                       "FLARE_NATIVE_ARM", "FLARE_SCHEDULER_TRACE"}:
+            if sep and name.strip() in ALLOWED_ENV_KEYS:
                 values[name.strip()] = value.strip()
     for name, value in values.items():
         if name == "FLARE_SERVE_RESERVE_GIB":
@@ -42,7 +58,63 @@ def serving_recipe(recipe):
             if value != "off" and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,100}\.jsonl", value) is None:
                 raise ValueError("FLARE_SCHEDULER_TRACE must be off or a local JSONL filename")
             recipe["scheduler_trace"] = value
+        elif name == "FLARE_PREFIX_CACHE_DISK":
+            if value == "off":
+                recipe.pop("prefix_cache_disk", None)
+            else:
+                path = Path(value)
+                root = Path(recipe["runtime_root"]).resolve()
+                if not path.is_absolute() or ".." in path.parts or not path.resolve().is_relative_to(root):
+                    raise ValueError("FLARE_PREFIX_CACHE_DISK must be off or an absolute path inside runtime_root")
+                recipe["prefix_cache_disk"] = value
+        elif name == "FLARE_PREFIX_CACHE_DISK_LIMIT":
+            if value == "off":
+                recipe.pop("prefix_cache_disk_limit", None)
+            else:
+                if parse_size_bytes(value) <= 0:
+                    raise ValueError("FLARE_PREFIX_CACHE_DISK_LIMIT must be off or a positive size like 200G")
+                recipe["prefix_cache_disk_limit"] = value
+        elif name == "FLARE_PREFIX_CACHE_MEMORY":
+            if value != "0":
+                raise ValueError("FLARE_PREFIX_CACHE_MEMORY must be 0 for multi-host serving")
+            recipe["prefix_cache_memory"] = value
+        elif name == "FLARE_PREFIX_CACHE_MAX_AGE":
+            if value == "off":
+                recipe.pop("prefix_cache_max_age", None)
+            else:
+                if DURATION_SPEC_RE.fullmatch(value) is None:
+                    raise ValueError("FLARE_PREFIX_CACHE_MAX_AGE must be off or a duration like 7d")
+                recipe["prefix_cache_max_age"] = value
+        elif name == "FLARE_LOSSLESS_KV_COMPRESSION":
+            if value not in ("off", "cpu", "gpu"):
+                raise ValueError("FLARE_LOSSLESS_KV_COMPRESSION must be off, cpu, or gpu")
+            if value == "off":
+                recipe.pop("lossless_kv_compression", None)
+            else:
+                recipe["lossless_kv_compression"] = value
+    if recipe.get("prefix_cache_disk") is None:
+        recipe.pop("prefix_cache_disk_limit", None)
+        recipe.pop("prefix_cache_memory", None)
+        recipe.pop("prefix_cache_max_age", None)
     return recipe
+
+
+def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):
+    """Ensure prefix-cache disk directory exists and has >= 2x limit free space."""
+    disk_dir = recipe.get("prefix_cache_disk")
+    if not disk_dir or disk_dir == "off":
+        return
+    path = Path(disk_dir)
+    path.mkdir(parents=True, exist_ok=True)
+    limit_str = recipe.get("prefix_cache_disk_limit")
+    if limit_str:
+        limit_bytes = parse_size_bytes(limit_str)
+        free_bytes = disk_usage_fn(path).free
+        if free_bytes < 2 * limit_bytes:
+            raise RuntimeError(
+                f"prefix-cache disk headroom too low at {path}: "
+                f"{free_bytes // (1 << 30)} GiB free < 2x limit ({2 * limit_bytes // (1 << 30)} GiB)"
+            )
 
 
 def verify_native_arm(recipe, command):
@@ -209,6 +281,7 @@ def main():
         # Dependencies have already been installed and verified by the build unit.
         command[2:7] = ["--no-sync"]  # replace --locked/extra prepare/extra test
     else:
+        check_prefix_cache_disk_headroom(recipe)
         state = json.loads((root / "local/accepted-core.json").read_text())
         command = serving_command(recipe, args.rank, state)
     print(json.dumps({"action": args.action, "rank": args.rank, "argv": command}), flush=True)
