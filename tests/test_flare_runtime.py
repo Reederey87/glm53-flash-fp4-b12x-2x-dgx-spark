@@ -348,6 +348,26 @@ class RuntimeContractTests(unittest.TestCase):
             flare_run.check_prefix_cache_disk_headroom(
                 enabled, disk_usage_fn=lambda _: Usage(1000 << 30, 700 << 30, 300 << 30))
 
+    def test_hyperflare_recipes_and_cp_and_row_shard_rendering(self):
+        from flare_candidate import render
+        s5_path = Path(__file__).resolve().parents[1] / 'recipes/flare-glm53-s5.json'
+        s5 = load_recipe(s5_path)
+        self.assertEqual(len(s5['hyperflare_recipes_revision']), 40)
+        rendered = render(s5, 0)
+        self.assertTrue(rendered['cwd'].endswith('upstream/hyperflare-recipes'))
+        self.assertIn('--no-context-parallel', rendered['prepare'])
+        self.assertIn('--native-dense-activations', rendered['prepare'])
+        self.assertNotIn('--row-shard-prefill', rendered['prepare'])
+
+        cp = dict(s5, context_parallel=True, row_shard_prefill=True, row_shard_attention=True)
+        cp_cmd = render(cp, 0)['prepare']
+        self.assertIn('--context-parallel', cp_cmd)
+        self.assertIn('--row-shard-prefill', cp_cmd)
+        self.assertIn('--row-shard-attention', cp_cmd)
+
+        with self.assertRaisesRegex(ValueError, 'requires row_shard_prefill'):
+            render(dict(s5, row_shard_attention=True), 0)
+
 
 class ShutdownTests(unittest.TestCase):
     def test_clean_head_allows_peer_to_exit_before_stop(self):

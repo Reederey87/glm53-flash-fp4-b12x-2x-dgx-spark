@@ -44,7 +44,10 @@ def serving_reserve_gib(value):
 
 def load_recipe(path):
     recipe = json.loads(Path(path).read_text())
-    for key in ("flare_revision", "flashinfer_revision", "checkpoint_revision"):
+    pin_keys = ["flare_revision", "flashinfer_revision", "checkpoint_revision"]
+    if "hyperflare_recipes_revision" in recipe:
+        pin_keys.append("hyperflare_recipes_revision")
+    for key in pin_keys:
         value = recipe[key]
         if len(value) != 40 or any(c not in "0123456789abcdef" for c in value):
             raise ValueError(f"{key} must be an immutable 40-character commit")
@@ -59,11 +62,22 @@ def render(recipe, rank, core=None):
     native = recipe.get("native_dense_activations", False)
     if type(native) is not bool:
         raise ValueError("native_dense_activations must be a boolean")
+    context_parallel = recipe.get("context_parallel", False)
+    if type(context_parallel) is not bool:
+        raise ValueError("context_parallel must be a boolean")
+    row_shard_prefill = recipe.get("row_shard_prefill", False)
+    row_shard_attention = recipe.get("row_shard_attention", False)
+    if type(row_shard_prefill) is not bool or type(row_shard_attention) is not bool:
+        raise ValueError("row_shard_prefill and row_shard_attention must be booleans")
+    if row_shard_attention and not row_shard_prefill:
+        raise ValueError("row_shard_attention requires row_shard_prefill")
     serving_reserve = serving_reserve_gib(recipe.get("serve_reserve_gib", recipe["reserve_gib"]))
     root = Path(recipe["runtime_root"])
-    source = root / "upstream/flare"
+    has_recipes = "hyperflare_recipes_revision" in recipe
+    source = root / ("upstream/hyperflare-recipes" if has_recipes else "upstream/flare")
     config = root / "config.toml"
-    uv = ["uv", "run", "--locked", "--extra", "prepare", "--extra", "test"]
+    uv = (["uv", "run", "--extra", "test"] if has_recipes
+          else ["uv", "run", "--locked", "--extra", "prepare", "--extra", "test"])
     ignition = uv + ["ignition"]
     prepare_address = f'{recipe["head_address"]}:{recipe["prepare_port"]}'
     if rank == 0:
@@ -73,15 +87,20 @@ def render(recipe, rank, core=None):
             "--max-concurrency", str(recipe["concurrency"]),
             "--prefill-chunk-size", str(recipe["prefill_chunk"]),
             "--mtp-draft-tokens", str(recipe["mtp_drafts"]),
-            "--no-mtp-adaptive-verification", "--no-context-parallel",
+            "--no-mtp-adaptive-verification",
+            "--context-parallel" if context_parallel else "--no-context-parallel",
             "--language-model-only", "--compile-workers", str(recipe["compile_workers"]),
         ]
         if native:
             prepare.append("--native-dense-activations")
+        if row_shard_prefill:
+            prepare.append("--row-shard-prefill")
+        if row_shard_attention:
+            prepare.append("--row-shard-attention")
     else:
         prepare = ignition + ["join", prepare_address, "--config", str(config),
                               "--rank", "1", "--ranks", "2"]
-    binary = source / "flare-cli/target/release/flare"
+    binary = (root / "upstream/flare/flare-cli/target/release/flare")
     arm = recipe.get("native_arm", "upstream")
     if arm != "upstream":
         if not isinstance(arm, str) or len(arm) != 64 or any(c not in "0123456789abcdef" for c in arm):
