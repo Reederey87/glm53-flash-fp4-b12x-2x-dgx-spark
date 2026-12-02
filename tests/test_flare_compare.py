@@ -12,7 +12,7 @@ from flare_compare import compare, distributions, load
 
 class ComparisonEvidenceTests(unittest.TestCase):
     def setUp(self):
-        self.reference = ROOT / 'receipts/flare-qualification-20261115/reference-full-bench.jsonl'
+        self.reference = ROOT / 'tests/fixtures/reference-full-bench.jsonl'
         self.records = [json.loads(line) for line in self.reference.read_text().splitlines()]
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

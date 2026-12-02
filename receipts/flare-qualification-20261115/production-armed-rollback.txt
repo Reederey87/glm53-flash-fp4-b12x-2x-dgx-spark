@@ -1,3 +1,0 @@
-NextElapseUSecRealtime=
-LastTriggerUSec=Mon 2026-11-16 06:28:53 EST
-ActiveState=active

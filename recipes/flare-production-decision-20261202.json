@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "status": "approved-provisional",
+  "approved_by_user": true,
+  "approval_date": "2026-12-02",
+  "approval": "put current version of the kit in production, rearm watchdog and make sure that after reboot this version will be loaded automatically",
+  "qualification": "explicit production adoption of 2026-12-02 release (flare@571a4471 + patches/flare-mixed-prefill-cap.patch cap=512, CP + row-shard core 61367345, 200G NVMe prefix cache + CPU ZKV1); full 8k-128k speed smoke, 980k exact retrieval (466.4s), 2x1M concurrent admission, 100-item public generation (49/50 at 1024t), mixed-load A/B (-59% p99 ITL), and 7/7 API checks passed",
+  "native_arm": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+  "binary_sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+  "flare_binary_revision": "571a44712a281dd2b523585ad57a8811405d063d",
+  "mixed_prefill_patch_sha256": "5459b44d7011a4951ebfe11dd1b57cbb3089f06f5bc5f0af5ed64145778ed252",
+  "mixed_prefill_max_tokens": 512,
+  "core_id": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+  "core_primary_sha256": "4efbb28c77e0477a6acdd64f5ba930cd6675cd34fed06187c4c5c1062882af56",
+  "checkpoint_revision": "76348ddb2be2e35e39ecfc00e75dc07703f4f3d5",
+  "minimum_kv_tokens": 2300000,
+  "full_qualification_kv_target": 2350210,
+  "observed_kv_tokens": 6879232,
+  "open_gates": [
+    "Direct external tailnet-peer probe from a second tailnet host (head-local tailnet bind verified)",
+    "Independent full-model BF16 vs exported-core equivalence if publishing independent accuracy claims"
+  ],
+  "previous_native_arm": "39eaeabde4c4d8414e81239c44615889ba0d4bc0c2378742a9d224734d42b165",
+  "rollback": "Previous pure-upstream Flare arm 39eaeabd (.env.bak-pre-s10-20261202) and prior s9/s6/s5 cores retained on both nodes; original vLLM/B12X image sha256:3b5da79c42ed4204440cfb07c6de1eba46441d5cba6b57d5428d44e60c10d0ed at /home/nvidia/b12x (vllm-b12x.service)"
+}

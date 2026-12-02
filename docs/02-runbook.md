@@ -1,8 +1,14 @@
 # Production runbook — Flare
 
-Current release and operational receipts: [docs/63](63-production-pause-checkpoint.md).
-Research is paused. The release is explicitly approved provisional production,
-not a completed performance or broader quality qualification.
+Current release provenance: [`recipes/flare-production-decision-20261202.json`](../recipes/flare-production-decision-20261202.json)
+and [`receipts/README.md`](../receipts/README.md) (historical Nov 2026 pause checkpoint:
+[docs/63](63-production-pause-checkpoint.md)).
+
+Active production serves `nvidia/GLM-5.3-Flash-FP4-Local` on 2× DGX Spark with native Flare
+arm `f754cd21` (`flare@571a4471` + `patches/flare-mixed-prefill-cap.patch`,
+`FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=512`), context-parallel + row-sharded core
+`61367345` (~6.9–7.2M physical GPU KV tokens), and 200 GiB/rank NVMe prefix caching with
+CPU ZKV1 lossless compression.
 
 ## Startup, shutdown and health
 

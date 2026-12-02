@@ -1,141 +1,328 @@
-# b12x — GLM-5.3-Flash on 2× DGX Spark
+# b12x — GLM-5.3-Flash-FP4-Local on 2× NVIDIA DGX Spark
 
-Serve the full **NVIDIA `GLM-5.3-Flash-FP4-Local`** 320B MoE (18B active) on **two**
-DGX Spark nodes — **~43 tok/s single-stream, ~99 tok/s aggregate at 8 concurrent**,
-**1,048,576-token context**, native NVIDIA Flare engine.
+Production deployment kit for serving the full **320B MoE (18B active) `nvidia/GLM-5.3-Flash-FP4-Local`**
+model at **1,048,576-token context** on **two NVIDIA DGX Spark (GB10 / SM121)** nodes over
+dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 
-A pinned, receipt-backed recipe: exact checkpoint revision, audited serving parameters,
-seven API smoke checks, a bounded watchdog, and a tested rollback. Clone it and reproduce
-the numbers instead of re-deriving them.
+- **~6.9–7.2M GPU KV tokens** across 2× 128 GB boxes (**~3×** stock non-CP capacity — 6+ simultaneous 1M contexts; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
+- **44.3 tok/s** single-stream decode · **162.1 tok/s** aggregate at 4 concurrent · **160.2 tok/s** at 8 concurrent (fixed MTP-3)
+- **2,353–2,538 tok/s** cold prefill (8k–128k, `c1–c8`) · **980k-token cold exact retrieval in 466.4 s (2,100 tok/s)**
+- **−59% mixed-load decode p99 ITL** (`1,430 → 585 ms`) and **−73% max ITL** (`2,576 → 689 ms`) via decode-aware prefill chunk capping with **0% tax** on pure decode or pure prefill
+- **200 GiB/rank persistent NVMe prefix cache + CPU ZKV1 lossless compression** (`−31.3%` disk footprint ≈ 291 GiB raw equivalent, **0.685 s** 128k cross-restart restore, **99.05%** multi-turn agent cache hit rate, 0 GPU VRAM overhead)
+- **Turnkey production ops:** strict `.env` schema validation, SHA-256 cluster drift checker, reboot-persistent `systemd --user` units with linger, bounded watchdog with passive GB10 TPS-decay detection, Prometheus alert rules, and tested rollback
 
-## Why the NVIDIA FP4-Local quant
+---
 
-For a **two-Spark** cluster this is the checkpoint to use:
+## Why Use This Kit
 
-- **Quantization-aware distillation, not rounding.** Trained with Model Optimizer
-  (`modelopt v0.47.0`, FP4 QAD 1.0) against a BF16 teacher — experts quantized to NVFP4 and
-  reconstructed each forward pass, with routers, shared experts, dense MLPs and norms adapted
-  to compensate. Attention and dense paths are FP8/MXFP8, which is precisely the memory trade
-  that fits a 320B MoE plus a usable KV pool into two 128 GB boxes.
-- **Near-lossless, with published evidence.** GPQA Diamond 92.1% → **91.3%**, ToolEvalBench
-  91.9% → **92.4%** versus BF16. It is the only GLM-5.3-Flash quant for Spark that ships a
-  disclosed calibration and accuracy methodology; community re-quants ship no calibration set
-  or accuracy data, so there is nothing to compare against.
-- **Validated here, by NVIDIA.** The card names *2× DGX Spark 128 GB with 2M tokens of FP8 KV
-  cache* — the exact topology this kit targets.
+Running a 320B MoE with a 1M context window on two 121 GiB unified-memory GB10 nodes hits tight
+allocator, RoCE, scheduling, and tail-latency cliffs. Every knob in this kit was A/B tested on
+live 2× DGX Spark hardware and backed by receipts in [`receipts/`](receipts/README.md):
 
-(For **four** Sparks the calculus changes: memory stops being the constraint, and NVIDIA's own
-author recommends the stock NVFP4 checkpoint there. This kit is deliberately a two-node recipe.)
+| Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Current Kit (Dec 2026)** | Improvement vs Initial Flare |
+|---|---:|---:|---:|---|
+| Physical GPU KV pool | ~2.35M | ~2.35M | **6.88M – 7.18M** | **~3.0×** (CP + row-sharding) |
+| Decode `c1` / `c4` / `c8` (tok/s) | 40.2 / — / 79.4 | 43.0 / 101.1 / 99.1 | **44.3 / 162.1 / 160.2** | **+60% @ c4, +62% @ c8** |
+| 980k cold exact retrieval | — | 521.4 s (1,879 tok/s) | **466.4 s (2,100 tok/s)** | **−55.0 s (−10.6%)** |
+| Simultaneous 2× 1M cold load | — | — | **Pass (0 preempt, 0 OOM)** | Unlocked by DCP (`page_tokens=512`) |
+| Mixed-load decode p99 ITL | — | 1,430 ms (uncapped `balanced`) | **585 ms** (`cap=512`) | **−59.0%** (max ITL **−73.2%**) |
+| 128k cross-restart prefix restore | None | None | **0.685 s** (NVMe + CPU ZKV1) | **~82×–321×** faster warm resume |
+| Persistent prefix cache capacity | None | None | **200 GiB/rank (~291 GiB raw)** | Survives restarts & 168h TTL |
 
-## Measured performance
+### Why `nvidia/GLM-5.3-Flash-FP4-Local`?
 
-Native Flare, TP2, MTP-3, 4 slots, 200-token outputs, 3 repetitions, idle server
-(`scripts/decode_bench.py`):
+- **Quantization-aware distillation, not naive rounding.** Trained with Model Optimizer
+  (`modelopt v0.47.0`, FP4 QAD 1.0) against a BF16 teacher — MoE experts in NVFP4 with routers,
+  shared experts, dense MLPs, and norms adapted to compensate, and attention/dense paths in
+  FP8/MXFP8.
+- **Published near-lossless accuracy.** GPQA Diamond 92.1% → **91.3%**, ToolEvalBench
+  91.9% → **92.4%** vs BF16, validated specifically for 2× DGX Spark 128 GB.
+- **Engineered for two Sparks.** On 2× GB10, exported context-parallel + row-sharded weights take
+  only **84.79 / 84.65 GiB per rank**, leaving generous headroom for ~7M GPU KV tokens without
+  touching host swap or degrading decode throughput.
 
-| Concurrency | Aggregate tok/s | Per-request tok/s |
-|---|---:|---:|
-| 1 | **43.04** | 43.85 |
-| 2 | **83.73** | 43.02 |
-| 4 | **101.10** | 27.17 |
-| 8 | **99.05** | 26.11 |
+---
 
-For reference, the earlier vLLM/FlashInfer B12X MTP-3 deployment measured 40.2 (c1) / 79.4 (c8),
-and a balanced Flare build 37.32 (c1) / 73.31 (c4) — the selected latency release is faster than
-both at every concurrency. Speculative decoding is healthy throughout: **3.08 mean acceptance
-length, 69.8% draft acceptance**.
+## Measured Performance
 
-Cold-prompt time to first token under a simultaneous unequal burst (one-token output budget),
-balanced vs the selected **latency** scheduler:
+All numbers below come directly from the active production release: Flare arm `f754cd21`
+(`flare@571a4471` + [`patches/flare-mixed-prefill-cap.patch`](patches/flare-mixed-prefill-cap.patch),
+`balanced`, `--scheduler-mixed-prefill-max-tokens 512`), core `61367345` (`gb10-tp2-202612020406`,
+`--context-parallel --row-shard-prefill --row-shard-attention`, `B12X_W4A16_A4_PREFILL=1`),
+TP2 / 4 slots / fixed MTP-3 / `-4G` reserve / 200G NVMe prefix cache + CPU ZKV1.
 
-| Prompt | Balanced | Selected | |
+### 1. Pure Decode Throughput (`scripts/decode_bench.py`, 200 tokens, 3 reps)
+
+| Concurrency | Aggregate tok/s | Per-request tok/s | Receipt |
 |---|---:|---:|---|
-| 4k | 3.439 s | **1.725 s** | −49.9% |
-| 8k | 8.873 s | **5.515 s** | −37.8% |
-| 32k | 32.163 s | **19.938 s** | −38.0% |
-| 128k | 78.529 s | 79.171 s | +0.8% |
+| 1 | **44.32** | 44.39 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 2 | **86.33** | 43.25 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 4 | **162.08** | 40.60 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 8 *(4-slot cap)* | **160.16** | 40.12 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
 
-Receipts: [`receipts/decode-flare-20261118T100526Z-postac.json`](receipts/decode-flare-20261118T100526Z-postac.json),
-[`docs/50-counterbalanced-performance-repeat.md`](docs/50-counterbalanced-performance-repeat.md).
+### 2. Cold Prefill Throughput (`8k–128k × c1–c8`, unique uncached prompts)
 
-## Quick start
+Aggregate prefill throughput (`sum(prompt_tokens) / max(ttft_s)`), median across reps
+([`speed-smoke-s9-rowshard.jsonl`](receipts/flare-s9-rowshard-20261202/speed-smoke-s9-rowshard.jsonl)):
 
-Requirements: 2× DGX Spark (GB10, 121 GiB unified), DGX OS 7.6.0, kernel `7.0.0-1025-nvidia`,
-driver `580.178.04`, ~166 GiB of weights across the pair, and the two QSFP ports cabled.
+| Prompt Length | c1 (tok/s) | c2 (tok/s) | c4 (tok/s) | c8 (tok/s, 4-slot cap) |
+|---|---:|---:|---:|---:|
+| 8k (8,192) | **2,537.9** | 2,272.1 | 2,408.6 | 2,434.4 |
+| 16k (16,384) | 2,319.1 | 2,121.1 | 2,415.8 | **2,459.8** |
+| 32k (32,768) | 2,404.2 | 2,418.4 | 2,429.5 | **2,430.4** |
+| 64k (65,536) | 2,371.6 | 2,446.4 | **2,453.3** | 2,434.7 |
+| 128k (131,072) | 2,353.2 | **2,435.2** | 2,417.0 | 2,420.3 |
 
-```bash
-git clone https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark b12x-flare
-cd b12x-flare
-# build/export the pinned native artifact, then enable ownership
-docs/07-flare-candidate.md        # preparation and export
-docs/63-production-pause-checkpoint.md   # exact pins and approval record
-systemctl --user enable --now b12x-flare-production.service
-```
+Pure cold `c1` prefill on the active `f754cd21` binary matches to within noise
+(`2,531.6 / 2,273.8 / 2,500.2 / 2,363.6 / 2,425.9 tok/s` — [`prefill-c1-cap1024.jsonl`](receipts/flare-s10-mixed-20261202/prefill-c1-cap1024.jsonl)),
+confirming **0% tax** when no decoders are active.
 
-Point any OpenAI-compatible client at the head (native port **8001**, or through the tailnet proxy):
+### 3. Mixed-Load Tail Latency Control (`--scheduler-mixed-prefill-max-tokens`)
 
-```bash
-curl --fail http://127.0.0.1:8001/v1/models
-curl --fail http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"nvidia/GLM-5.3-Flash-FP4-Local","messages":[{"role":"user","content":"Explain tensor parallelism briefly."}],"max_tokens":512}'
-```
+When a heavy prefill arrives alongside active decoding streams, `patches/flare-mixed-prefill-cap.patch`
+dynamically caps prefill tokens per step **only while decoders are running**. Operators can tune
+between all three points via `.env` with zero rebuild
+([`flare-s10-mixed-20261202/`](receipts/flare-s10-mixed-20261202/)):
 
-Model ID `nvidia/GLM-5.3-Flash-FP4-Local`; omit `reasoning_effort` for the checkpoint's **Max**
-default (`low`/`high` also supported). No API key — access is bounded by SSH or the tailnet.
+| Setting (`FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS`) | `decode_overlap` p99 ITL | `decode_overlap` max ITL | `decode1` elapsed | `unequal_burst` 4k TTFT | Pure Decode / Pure Prefill |
+|---|---:|---:|---:|---:|---|
+| `off` (uncapped 4096) | 1,430 ms | 2,576 ms | 34.58 s | 3.23 s | Baseline |
+| `1024` | 759 ms *(−46.9%)* | 802–823 ms *(−68.5%)* | 34.08 s | 3.39 s | 0% regression |
+| **`512` (production default)** | **585–587 ms *(−59.0%)*** | **689 ms *(−73.2%)*** | **28.86 s *(−16.5%)*** | **1.73 s *(−46.4%)*** | **0% regression** |
 
-## What is pinned
+### 4. Long-Context, Prefix Cache, Agent Cohort & Quality
 
-| Parameter | Value |
+| Benchmark | Result | Receipt |
+|---|---|---|
+| **980k cold exact retrieval** (`979,545` tokens, 200 decoys, depth 0.5) | **PASS** — `466.44 s` (**2,100 tok/s**), exact needle, `finish_reason=stop` | [`retrieval-980k-s9-rowshard.json`](receipts/flare-s9-rowshard-20261202/retrieval-980k-s9-rowshard.json) |
+| **Simultaneous 2× 1M cold admission** | **PASS** — 0 preemptions, 0 OOMs, steady memory headroom | [`capacity-stress-2x1m-s6-cp.jsonl`](receipts/flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl) |
+| **Multi-turn agent cohort** (4 concurrent agents × 3 rounds + 1-offs) | **99.05%** follow-up cache hit, **0.210 s** median TTFT, **92.1 ms** max p99 ITL, **2.68** mean spec accept len (pos1 `82.6%` / pos2 `53.2%` / pos3 `34.5%`) | [`agent-cohort-s9-rowshard.json`](receipts/flare-s9-rowshard-20261202/agent-cohort-s9-rowshard.json) |
+| **NVMe prefix cache + CPU ZKV1** (200 GiB/rank, `168h` TTL) | **−31.34%** NVMe footprint (~291 GiB raw equiv), **0.685 s** 128k restore across restart, 0 GPU VRAM overhead | [`flare-s2b-compression-20261201/cpu/`](receipts/flare-s2b-compression-20261201/cpu/) |
+| **100-item public generation quality** | **44/50** (64-tok) · **49/50** (1024-tok, 0 exhausted) | [`generation-s9-rowshard.jsonl`](receipts/flare-s9-rowshard-20261202/generation-s9-rowshard.jsonl) |
+| **Cold boot KV pool stability** (2× cold restarts, graceful exit-0 both ranks) | Boot 1: **7,180,800** tokens · Boot 2: **6,902,784** tokens · Live prod: **6,879,232** tokens | [`cold-boots-2x.json`](receipts/flare-s9-rowshard-20261202/cold-boots-2x.json) |
+| **7-check API & contract smoke** | **7/7 PASS** (chat, streaming, tools, reasoning `Max`/`low`/`high`, JSON schema, cancel/recover, health) | [`api-smoke-cap512.json`](receipts/flare-s10-mixed-20261202/api-smoke-cap512.json) |
+
+---
+
+## Pinned Production Stack
+
+| Component | Pin / Value |
 |---|---|
-| Parallelism / slots | TP2 / 4 |
-| Speculation | Fixed MTP-3 |
-| Context limit | **1,048,576** tokens per request |
-| Observed KV pool | **~2.35 M** tokens, shared |
-| Prefill chunk / policy | 4096 / latency |
-| Memory reserve / tracing | 4 GiB per rank / off |
-| Sampling defaults | temperature 1.0, top-p 0.95, effort Max |
+| Hardware | 2× NVIDIA DGX Spark (GB10 / SM121, 121 GiB unified memory each), dual-rail ConnectX-7 QSFP RoCEv2 (MTU 9000) |
+| OS / Driver / Kernel | DGX OS 7.6.0 (Ubuntu 24.04 aarch64), driver `580.178.04`, kernel `7.0.0-1025-nvidia` *(avoid `610.43.02` / `7.0.0-1019-nvidia`)* |
+| Checkpoint | `nvidia/GLM-5.3-Flash-FP4-Local` @ `76348ddb2be2e35e39ecfc00e75dc07703f4f3d5` (~166 GiB) |
+| Native Flare Binary | `flare@571a4471` + [`patches/flare-mixed-prefill-cap.patch`](patches/flare-mixed-prefill-cap.patch) → arm `f754cd21`, `binary_sha256: 9589d250...` |
+| Export Toolchain | `hyperflare-recipes@339ca580`, `flashinfer@e34540cc7`, `B12X_W4A16_A4_PREFILL=1` (both ranks) |
+| Exported Core | `61367345` (`gb10-tp2-202612020406`, `84.79 / 84.65 GiB`, `--context-parallel --row-shard-prefill --row-shard-attention`) |
+| Serving Contract | TP2 · 4 slots · fixed MTP-3 (`--no-mtp-adaptive-verification`) · chunk `4096` · `balanced` · mixed prefill cap `512` · `-4G` reserve |
+| Prefix Cache | 200 GiB/rank NVMe (`--prefix-cache-memory 0`, `--prefix-cache-max-age 168h`, `--lossless-kv-compression cpu`) |
+| API Endpoints | Head loopback `http://127.0.0.1:8001/v1` · Tailscale proxy `http://<tailnet-ip>:8000/v1` |
+| Sampling / Reasoning | `temperature=1.0`, `top_p=0.95`, omitted `reasoning_effort` → `Max` (`low`/`high`/`max` supported) |
 
-## Operations
+---
+
+## Quick-Start Deployment Guide (Fresh 2× DGX Spark Cluster)
+
+### Prerequisites (Both Nodes)
+
+1. Two DGX Spark nodes wired over QSFP (this kit defaults to `192.168.177.10` head / `192.168.177.11` worker; passwordless SSH from head → worker as the cluster user, e.g. `nvidia`).
+2. `uv`, Rust toolchain (`rustc` + `cargo`), CUDA 13.0, and the checkpoint cached under `~/.cache/huggingface/hub` on both nodes (`nvidia/GLM-5.3-Flash-FP4-Local` @ `76348ddb2be2e35e39ecfc00e75dc07703f4f3d5`).
+3. Unified-memory watermark pinned identically on **both** nodes:
+   ```bash
+   sudo sysctl -w vm.min_free_kbytes=1048576
+   echo 'vm.min_free_kbytes = 1048576' | sudo tee /etc/sysctl.d/90-dspark-oom.conf
+   ```
+4. Enable `systemd --user` linger on **both** nodes so services auto-start after reboot without a login session:
+   ```bash
+   sudo loginctl enable-linger "$USER"
+   ```
+5. *(Recommended)* Install the passwordless page-cache flush helper on **both** nodes so cold starts always get maximum KV capacity:
+   ```bash
+   sudo install -m 0755 scripts/b12x-drop-caches /usr/local/sbin/b12x-drop-caches
+   sudo install -m 0440 systemd/b12x-flare-cache-flush.sudoers /etc/sudoers.d/b12x-flare-cache-flush
+   ```
+
+### Step 1 — Clone the Kit & Configure `.env` (Both Nodes)
 
 ```bash
-systemctl --user status b12x-flare-production.service
+git clone https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark /home/nvidia/b12x-flare
+cd /home/nvidia/b12x-flare
+cp env.example .env
+# If your QSFP IPs, user, or runtime_root differ from defaults, update recipes/flare-glm53.json
+# and the WorkingDirectory/ExecStart paths in systemd/b12x-flare*.service on both nodes.
+```
+
+Validate host readiness & RDMA/CX7 fabric before building:
+
+```bash
+uv run --offline --no-project --python /usr/bin/python3 scripts/flare_doctor.py --rank 0
+```
+
+### Step 2 — Build the Pinned Flare Binary Arm (`f754cd21`)
+
+Checkout upstream `flare` at `571a44712a281dd2b523585ad57a8811405d063d`, verify and apply our surgical
+mixed-prefill-cap patch, build release, and install the immutable arm on **both** nodes:
+
+```bash
+# In your flare source checkout at commit 571a44712a281dd2b523585ad57a8811405d063d:
+sha256sum /home/nvidia/b12x-flare/patches/flare-mixed-prefill-cap.patch
+# Expect: 5459b44d7011a4951ebfe11dd1b57cbb3089f06f5bc5f0af5ed64145778ed252
+git apply /home/nvidia/b12x-flare/patches/flare-mixed-prefill-cap.patch
+cargo test --manifest-path helios/Cargo.toml --lib
+cargo test --manifest-path flare-cli/Cargo.toml --lib
+cargo build --release --manifest-path flare-cli/Cargo.toml --bin flare
+
+# Install immutable arm into runtime root and sync to worker:
+ARM=f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551
+mkdir -p "/home/nvidia/b12x-flare/native/$ARM"
+cp target/release/flare "/home/nvidia/b12x-flare/native/$ARM/flare"
+rsync -av "/home/nvidia/b12x-flare/native/$ARM/" "192.168.177.11:/home/nvidia/b12x-flare/native/$ARM/"
+```
+
+*(Don't need the mixed-load cap? You can skip `git apply`, build vanilla `flare@571a4471`, and set `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=off` in `.env`.)*
+
+### Step 3 — Export & Sign the TP2 Context-Parallel + Row-Sharded Core
+
+With `hyperflare-recipes@339ca580` and `flashinfer@e34540cc7` installed in the export venv
+(see [`docs/07-flare-candidate.md`](docs/07-flare-candidate.md)), export the signed TP2 core with
+`B12X_W4A16_A4_PREFILL=1` on **both** ranks simultaneously. `scripts/flare_candidate.py` renders the
+exact per-rank export command from `recipes/flare-glm53.json` (`--context-parallel --row-shard-prefill --row-shard-attention`):
+
+```bash
+cd /home/nvidia/b12x-flare
+# Inspect exact per-rank prepare/export commands:
+uv run python scripts/flare_candidate.py render --rank 0
+uv run python scripts/flare_candidate.py render --rank 1
+```
+
+Once exported, record `local/accepted-core.json`, copy `recipes/flare-production-decision-20261202.json`
+to `local/production-decision.json` (updating `binary_sha256` / `core_primary_sha256` if rebuilt),
+and generate `local/production-pin.json` on both nodes. Verify both ranks pass before starting:
+
+```bash
+python3 scripts/flare_production.py verify --rank 0
+ssh 192.168.177.11 'cd /home/nvidia/b12x-flare && python3 scripts/flare_production.py verify --rank 1'
+```
+
+### Step 4 — Install `systemd --user` Units & Enable Auto-Start on Reboot
+
+On **head** (`spark1`):
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp systemd/b12x-flare@.service \
+   systemd/b12x-flare-production.service \
+   systemd/b12x-flare-production-watchdog.service \
+   systemd/b12x-flare-production-watchdog.timer \
+   systemd/b12x-flare-tailscale.service \
+   ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now b12x-flare-production.service \
+                              b12x-flare-production-watchdog.timer \
+                              b12x-flare-tailscale.service
+```
+
+On **worker** (`spark2`):
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp systemd/b12x-flare@.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+```
+
+Because `Linger=yes` is enabled on both nodes, on every reboot `b12x-flare-production.service`
+automatically waits for idle memory (`>= 90 GiB` free / `>= 100 GiB` available), verifies pins,
+launches rank 1 on the worker and rank 0 on the head, checks KV pool geometry, runs the 7-check
+API smoke, brings up the Tailscale proxy, and arms the watchdog timer.
+
+### Step 5 — Query the API
+
+```bash
 curl --fail http://127.0.0.1:8001/health
-journalctl --user -u b12x-flare-production.service -n 30
+curl --fail http://127.0.0.1:8001/v1/models
+curl --fail http://127.0.0.1:8001/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "nvidia/GLM-5.3-Flash-FP4-Local",
+    "messages": [{"role": "user", "content": "Explain tensor parallelism briefly."}],
+    "max_tokens": 512
+  }'
 ```
 
-The owner validates pins and readiness, waits for 90 GiB free / 100 GiB available per node,
-starts both ranks, then runs capacity and API checks. A watchdog recovers a running-but-unhealthy
-owner at most three times per six hours; a failed *startup* is retried twice by the unit itself.
-A manual stop is respected.
+Omit `reasoning_effort` for the checkpoint's **Max** default (`low` / `high` / `max` are also supported).
+Access is bounded by loopback (`:8001`) or Tailscale (`:8000`) — see [`docs/67-tailscale-client-access.md`](docs/67-tailscale-client-access.md).
 
-Two hard-won operational notes:
+---
 
-- **Decode slows under long uptime and warm reboots** (25–40%) while clocks look normal. A full
-  **AC power cycle** restores it; `reboot` does not. See [docs/65](docs/65-tps-regression-ac-cycle.md).
-- **The startup KV-pool floor is tight** relative to allocator variance; flush the page cache
-  before a start (`sync; echo 3 > /proc/sys/vm/drop_caches`) and never benchmark during the
-  startup smoke, which requires an idle server.
+## Tuning, Monitoring & Operations
 
-Rollback: the original vLLM/FlashInfer B12X tree and image are retained on both nodes
-([rollback runbook](docs/64-b12x-rollback-runbook.md)). Never run both owners.
+### Tuning Mixed-Load Latency Without Rebuilding
 
-## Layout
+`.env` is an append-only, last-wins ledger validated by `scripts/flare_config.py` (unknown `FLARE_*`
+keys fail closed). To switch mixed-load responsiveness, append a line to `.env` on **both** nodes
+and restart the owner:
 
-```
-recipes/     selected release, pins and open gates
-scripts/     Flare rank supervision, production owner, watchdog, smoke checks
-qualification/  native patches, fixtures, frozen windows
-systemd/     owner, watchdog, tailnet proxy, rollback
-docs/        runbook, qualification history, performance and operational evidence
-receipts/    measurements and operational evidence
+```bash
+# 512 (default, lowest decode tail latency) | 1024 (balanced) | off (max prefill burst)
+echo 'FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=1024' >> /home/nvidia/b12x-flare/.env
 ```
 
-## Credits and licenses
+### Day-to-Day Commands
+
+```bash
+# Status, logs, and live watchdog check
+systemctl --user status b12x-flare-production.service b12x-flare-production-watchdog.timer b12x-flare-tailscale.service
+journalctl --user -u b12x-flare-production.service -n 40
+python3 scripts/flare_watchdog.py
+
+# Verify zero file drift between git repo, head, and worker
+uv run python scripts/flare_drift_check.py
+
+# Run the local unit test suite
+uv run python -m unittest discover -s tests
+
+# Clean stop / start (a manual stop is respected by the watchdog)
+systemctl --user stop b12x-flare-production.service
+systemctl --user start b12x-flare-production.service b12x-flare-tailscale.service
+```
+
+### Monitoring & Operational Notes
+
+- **Prometheus alerts:** Ready-to-load alert rules live in [`monitoring/flare-alerts.yml`](monitoring/flare-alerts.yml)
+  (KV pool floor, prefix-cache eviction/drop anomalies, MTP acceptance drop, passive TPS decay).
+- **Watchdog bounds:** Checks every 30 s, requires 2 consecutive failed probes, heals at most 3
+  times per 6 hours (persisted across reboots), and passively monitors batch-1 TPS decay.
+- **GB10 long-uptime / warm-reboot slowdown:** On GB10 hardware, decode throughput can decay 25–40%
+  after long uptime or warm `reboot` while clocks still read normal. A full **AC power cycle**
+  restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
+- **Rollback:** Prior pure-upstream Flare arm `39eaeabd`, earlier exported cores, and the legacy
+  vLLM-B12X service (`vllm-b12x.service`) are preserved as documented in [`docs/02-runbook.md`](docs/02-runbook.md)
+  and [`docs/64-b12x-rollback-runbook.md`](docs/64-b12x-rollback-runbook.md). Never run two owners simultaneously.
+
+---
+
+## Repository Layout
+
+```text
+recipes/         pinned model/toolchain recipe (flare-glm53.json) & production decision records
+patches/         surgical upstream patches + SHA-256 MANIFEST.json
+scripts/         Flare rank runner, production owner, strict config parser, watchdog, drift checker, benchmarks
+systemd/         reboot-persistent owner, watchdog, tailscale proxy, and cache-flush sudoers
+monitoring/      Prometheus alert rules (flare-alerts.yml)
+receipts/        current production benchmark, capacity, retrieval, and smoke receipts
+docs/            architecture, runbooks, A/B gate protocols, and full qualification history (see docs/INDEX.md)
+tests/           unit tests + minimal parser fixtures
+qualification/   archived rollback-arm patches and qualification helpers
+```
+
+Full documentation map: **[`docs/INDEX.md`](docs/INDEX.md)** · Release history: **[`CHANGELOG.md`](CHANGELOG.md)**
+
+---
+
+## Credits and Licenses
 
 Integrates NVIDIA Flare, the `nvidia/GLM-5.3-Flash-FP4-Local` checkpoint and chat template,
-vLLM, FlashInfer's experimental `b12x` kernels, and Eugene Rakhmatulin's `spark-vllm-docker`.
-Kit code is Apache-2.0; upstream components and weights keep their own terms — see
-[CREDITS.md](CREDITS.md) and [NOTICE](NOTICE). No weights, images or upstream source trees are
-redistributed.
-
-**Status:** provisional production, approved and running since 2026-11-16. Performance, capacity
-and long-context gates remain open and are tracked in [docs/63](docs/63-production-pause-checkpoint.md).
+FlashInfer (`b12x` kernels), `hyperflare-recipes`, vLLM, and Eugene Rakhmatulin's
+`spark-vllm-docker`. Kit code is Apache-2.0; upstream components and weights retain their own
+licenses — see [`CREDITS.md`](CREDITS.md) and [`NOTICE`](NOTICE). No weights, container images, or
+upstream source trees are redistributed.
