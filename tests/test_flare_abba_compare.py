@@ -15,7 +15,7 @@ class CounterbalancedReceiptTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
-        receipts = ROOT / 'receipts/flare-qualification-20261115'
+        receipts = ROOT / 'tests/fixtures'
         # Historical observations exercise the real validators; fabricated identity
         # metadata below belongs only to this CPU parser test, never a live receipt.
         for step, policy in enumerate(ORDER):

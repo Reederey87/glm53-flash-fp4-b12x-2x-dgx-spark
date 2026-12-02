@@ -10,7 +10,7 @@ from analyze_workload_trace import analyze
 
 class WorkloadTraceTests(unittest.TestCase):
     def fixture(self, policy):
-        root = ROOT / 'receipts/flare-qualification-20261115'
+        root = ROOT / 'tests/fixtures'
         rows = [json.loads(x) for x in (root / f'bounded-native-{policy}-trace.jsonl').read_text().splitlines()]
         client = [json.loads(x) for x in (root / f'bounded-native-{policy}-mixed.jsonl').read_text().splitlines()]
         return rows, [128] + [r['prompt_tokens'] for r in client if r.get('event') == 'request']

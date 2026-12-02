@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-02 — PR #26: Production provenance lock-in, repository housekeeping, and `README.md` rewrite
+
+- **Production provenance & reboot persistence (live 2× DGX Spark cluster):**
+  - Updated `local/production-decision.json` and `local/production-pin.json` on both nodes (with `.bak-20261116` snapshots) to record exact Dec 2 production digests (`arm f754cd21`, `binary_sha256 9589d250`, `core 61367345`, `core_primary_sha256 4efbb28c`, `mixed_prefill_max_tokens=512`, `observed_kv_tokens=6,879,232`) and added `recipes/flare-production-decision-20261202.json`.
+  - Synced `systemd/` units on both nodes and verified automatic reboot startup: `Linger=yes` on head & worker, `b12x-flare-production.service`, `b12x-flare-production-watchdog.timer`, and `b12x-flare-tailscale.service` all `enabled` and `active` (legacy `vllm-b12x.*` disabled), `flare_production.py verify` passing on ranks 0 & 1, `flare_watchdog.py` returning `healthy`, and both `:8001` and tailnet `:8000` endpoints healthy.
+- **Repository housekeeping & easy deployment:**
+  - Pruned `receipts/` from ~1,000 stale/superseded files down to only the **19 current production receipt files** (`flare-s10-mixed-20261202/`, `flare-s9-rowshard-20261202/`, `flare-s2b-compression-20261201/cpu/`, and `flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl`), indexed by `receipts/README.md`.
+  - Relocated the 9 parser unit-test `.jsonl` fixtures into `tests/fixtures/` so all `155/155` unit tests remain green; preserved all `docs/`; removed obsolete `.review-mtp3.txt` and added `.DS_Store` to `.gitignore`.
+  - Rewrote `env.example` for the active Flare production `.env` schema and updated `docs/02-runbook.md` header for the Dec 2 release.
+  - Rewrote `README.md` with complete receipt-backed performance tables, clear kit benefits, and an end-to-end Quick-Start deployment guide.
+
 ## 2026-12-02 — PR #25: Decode-aware mixed prefill chunk cap (`--scheduler-mixed-prefill-max-tokens`) adopted (−59% mixed p99 ITL, −73% max ITL)
 
 - Added surgical Helios/CLI patch `patches/flare-mixed-prefill-cap.patch` (registered in `patches/MANIFEST.json`, verified via SHA-256 in `scripts/flare_run.py`) and `.env` knob `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS` in `scripts/flare_config.py` / `scripts/flare_candidate.py`.
