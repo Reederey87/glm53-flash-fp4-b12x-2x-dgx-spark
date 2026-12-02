@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-02 — PR #21: Context-Parallel (`--context-parallel`) TP2 core adopted (~6.73–6.88M GPU KV tokens)
+
+- Re-exported and adopted signed TP2 context-parallel core `06963cac` (`gb10-tp2-202612020214`, `page_tokens=512`, `context_parallel=true`, `hyperflare-recipes@339ca580` + `flare@571a4471` + `flashinfer@e34540cc7`, device `85.46 / 85.32 GiB`).
+- **Physical GPU KV pool:** **6,728,192 / 6,879,232 / 6,775,808 tokens** across 3/3 cold starts (+89.5% to +93.7% vs non-CP §5, +187% to +194% vs original 2.34M; `MemFree` 5.4–6.1 GiB head / 4.2–4.8 GiB worker; graceful exit-0 on both ranks).
+- **1M-scale concurrency & retrieval:** Passed two concurrent **1,000,000-token** cold requests (`peak_active_requests=2.0`, 0 preemption, 0 OOM, `MemFree` 3.8 / 3.0 GiB, aggregate `1,919 tok/s`); 980k exact retrieval passed in **`494.58 s`** (`1,980.5 tok/s`, **13.1 s faster** than non-CP §5).
+- **Quality & throughput:** 100-item public generation corpus exceeded both vLLM and non-CP §5 (**45/50** 64-tok probes, **49/50** 1024-tok answers, 0 exhausted); API 7/7 passed; agent-cohort follow-up cache hit **96.48%** (`0.479 s` median TTFT, `97.2 ms` max p99 ITL); `decode_bench.py` c1/c2/c4/c8 `44.22 / 85.86 / 157.55–161.09 / 161.01 tok/s` (+2.0% at c8); cold 16k–128k prefill −2.3% to −4.8% vs non-CP §5 (well offset by 2× KV capacity and targeted by §9 row-shard prefill).
+- Promoted `"context_parallel": true` in `recipes/flare-glm53.json` and allowed historical provenance key `FLARE_REVISION` in `scripts/flare_config.py` (`HISTORICAL_ENV_KEYS`); 152/152 unit tests pass and 10/10 kit files verified byte-identical across Mac, head, and worker (`flare_drift_check.py`).
+
+## 2026-12-01 — PR #20: Per-position speculative acceptance metrics, agent-cohort cache harness & tested Prometheus alerts
+
+- Added `parse_per_position` / `per_position_delta` to `scripts/spec_metrics.py` and `scripts/flare_bench.py`, deterministic `scripts/flare_agent_cohort_bench.py`, and metric-validated `monitoring/flare-alerts.yml` (152/152 tests passing).
+
+## 2026-12-01 — PR #19: Kit modularization, strict `.env` config schema, drift checker, patch manifest, and docs index
+
+- Added `scripts/flare_config.py`, `scripts/flare_drift_check.py`, `patches/MANIFEST.json`, `docs/INDEX.md`, and `tests/test_flare_kit_s7.py`.
+
 ## 2026-12-01 — PR #18: CPU lossless KV compression (`ZKV1`) adopted
 
 - Ran a 3-way A/B evaluation of `--lossless-kv-compression` (`off` vs `cpu` ZKV1 vs `gpu` GKV1) on the §5 core `b01b1f09` using the matched `seed=20261201` workload (128k + 4×32k multi-turn cohorts).
