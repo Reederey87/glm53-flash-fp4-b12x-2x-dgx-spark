@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from flare_candidate import GIB, RECIPE, blockers, load_recipe, render
+from flare_candidate import GIB, RECIPE, blockers, incumbent_serving_state, load_recipe, render
 from spec_metrics import COUNTERS, counter_delta, parse_counters
 
 
@@ -32,6 +32,24 @@ class CandidateTests(unittest.TestCase):
         self.assertNotIn("<EXPORTED_CORE_PRIMARY>", peer["serve"])
         self.assertNotIn("8000", head["serve"])
         self.assertNotIn("--dangerously-approve-key", head["serve"])
+
+    def test_incumbent_serving_state_checks_flare_production_and_legacy(self):
+        self.assertEqual(
+            incumbent_serving_state(0, query_fn=lambda cmd: "active" if "b12x-flare-production.service" in cmd else "inactive"),
+            "active",
+        )
+        self.assertEqual(
+            incumbent_serving_state(1, query_fn=lambda cmd: "active" if "b12x-flare@1.service" in cmd else "inactive"),
+            "active",
+        )
+        self.assertEqual(
+            incumbent_serving_state(0, query_fn=lambda cmd: "active" if "vllm-b12x.service" in cmd else "inactive"),
+            "active",
+        )
+        self.assertEqual(
+            incumbent_serving_state(0, query_fn=lambda cmd: "inactive"),
+            "inactive",
+        )
 
     def test_relative_core_rejected(self):
         with self.assertRaisesRegex(ValueError, "absolute"):

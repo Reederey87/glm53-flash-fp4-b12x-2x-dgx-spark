@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from flare_lifecycle import check_result, native_exit, state
+from flare_lifecycle import check_result, conflicting_units, native_exit, state, valid_restore_timer
 import json
 
 
@@ -64,6 +64,21 @@ class LifecycleEvidenceTests(unittest.TestCase):
             for action in ('graceful', 'peer-failure'):
                 with self.assertRaisesRegex(ValueError, 'did not terminate'):
                     check_result(action, [stopped, remaining], [])
+
+
+    def test_rebased_production_owner_and_watchdog_timer_accepted(self):
+        self.assertTrue(valid_restore_timer('b12x-flare-production-watchdog.timer'))
+        self.assertTrue(valid_restore_timer('b12x-flare-cand-restore-20261202T010203Z.timer'))
+        self.assertFalse(valid_restore_timer('vllm-b12x-watchdog.timer'))
+        running = '\n'.join([
+            'b12x-flare-production.service loaded active exited',
+            'b12x-flare@0.service loaded active running',
+        ])
+        self.assertEqual(conflicting_units(running), [])
+        self.assertEqual(
+            conflicting_units(running + '\nvllm-b12x.service loaded active running\nb12x-flare-bench.service loaded active running'),
+            ['vllm-b12x.service', 'b12x-flare-bench.service'],
+        )
 
 
 if __name__ == '__main__':

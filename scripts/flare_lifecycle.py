@@ -81,6 +81,28 @@ def check_result(action, states, native):
         raise ValueError('unexpected peer loss was not reported as head failure')
 
 
+def valid_restore_timer(name):
+    return bool(
+        name == 'b12x-flare-production-watchdog.timer'
+        or re.fullmatch(r'b12x-flare-[a-z-]+restore-\d{8}T\d{6}Z\.timer', name)
+    )
+
+
+def conflicting_units(running_text):
+    conflicts = []
+    for line in running_text.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        unit = parts[0]
+        if unit in ('vllm-b12x.service', 'b12x-flare-production-watchdog.service') or (
+                unit.startswith('b12x-flare-')
+                and unit != 'b12x-flare-production.service'
+                and any(word in unit for word in ('bench', 'retrieval', 'memory-watch', 'prepare', 'qualify', 'restore'))):
+            conflicts.append(unit)
+    return conflicts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--action', choices=('graceful', 'peer-failure'), required=True)
@@ -89,15 +111,12 @@ def main():
     args = parser.parse_args()
     if socket.gethostname() != 'spark-a183':
         parser.error('candidate lifecycle qualification runs only on the head')
-    if re.fullmatch(r'b12x-flare-[a-z-]+restore-\d{8}T\d{6}Z\.timer', args.restore_timer) is None:
-        parser.error('expected the exact pre-armed candidate restoration timer')
+    if not valid_restore_timer(args.restore_timer):
+        parser.error('expected b12x-flare-production-watchdog.timer or an exact pre-armed candidate restoration timer')
     running = command(0, ['systemctl', '--user', 'list-units', '--state=active,activating,deactivating',
                           '--type=service', '--no-legend', '--plain'])
-    for line in running.splitlines():
-        unit = line.split()[0]
-        if unit == 'vllm-b12x.service' or (unit.startswith('b12x-flare-') and
-                any(word in unit for word in ('bench', 'retrieval', 'memory-watch', 'prepare', 'qualify', 'restore'))):
-            raise ValueError('conflicting client, memory enforcement or GPU unit: ' + unit)
+    for unit in conflicting_units(running):
+        raise ValueError('conflicting client, memory enforcement or GPU unit: ' + unit)
     timers = command(0, ['systemctl', '--user', 'list-timers', '--no-legend', '--plain'])
     active = command(0, ['systemctl', '--user', 'show', args.restore_timer, '-p', 'ActiveState', '--value'])
     if active.strip() != 'active' or not any(args.restore_timer in line.split() for line in timers.splitlines()):

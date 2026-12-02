@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 — PR #23: Rebase qualification & preflight controllers onto `b12x-flare-production.service`
+
+- Rebased `scripts/flare_candidate.py`, `scripts/flare_lifecycle.py`, `scripts/flare_scale_audit.py`, and `scripts/flare_qualify.sh` so preflight and qualification preconditions protect the active `b12x-flare-production.service` / `b12x-flare@<rank>.service` owner (while retaining legacy `vllm-b12x.service` guards) and accept `b12x-flare-production-watchdog.timer`.
+- Added unit tests in `tests/test_flare_candidate.py`, `tests/test_flare_lifecycle.py`, and `tests/test_flare_scale_audit.py` (`155/155` passing).
+
 ## 2026-12-02 — PR #22: DFly2-B6 offline feasibility & TP2 memory gate (`docs/68-dfly2-b6-offline-gate.md`)
 
 - Completed the Step 1 offline feasibility, exact safetensors byte budget, and upstream source audit for `AngelSlim/GLM-5.3-Flash-DFly2-B6` on 2× DGX Spark GB10 TP2 (`docs/68-dfly2-b6-offline-gate.md`, indexed in `docs/INDEX.md`).
