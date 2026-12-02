@@ -3,6 +3,16 @@
   "note": "Runtime-verified patches remain at their original qualification/ paths so rollback arm 127424e9 verify_native_arm() continues to pass unchanged.",
   "patches": [
     {
+      "name": "flare-mixed-prefill-cap",
+      "path": "patches/flare-mixed-prefill-cap.patch",
+      "sha256": "5459b44d7011a4951ebfe11dd1b57cbb3089f06f5bc5f0af5ed64145778ed252",
+      "status": "active",
+      "arms": [
+        "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551"
+      ],
+      "purpose": "Decode-aware prefill chunk cap (--scheduler-mixed-prefill-max-tokens) for Flare 571a4471; activates only when active decoders exist, leaving pure prefill and pure decode untouched."
+    },
+    {
       "name": "flare-prefill-latency",
       "path": "qualification/flare-prefill-latency.patch",
       "sha256": "ef027822eb59345165212b43706a181154ba67e7a75079e7e51f1ef73c6177b4",

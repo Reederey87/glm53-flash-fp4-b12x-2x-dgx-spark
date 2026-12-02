@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — PR #25: Decode-aware mixed prefill chunk cap (`--scheduler-mixed-prefill-max-tokens`) adopted (−59% mixed p99 ITL, −73% max ITL)
+
+- Added surgical Helios/CLI patch `patches/flare-mixed-prefill-cap.patch` (registered in `patches/MANIFEST.json`, verified via SHA-256 in `scripts/flare_run.py`) and `.env` knob `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS` in `scripts/flare_config.py` / `scripts/flare_candidate.py`.
+- The cap activates **only** when `has_active_decoders()` is true (limiting prefill/refresh catalog capacities and disabling two-frame nonterminal prefill stacking while decoders wait), leaving pure prefill and pure decode completely unchanged (`407/407` Helios scheduler + `213/213` `flare-cli` Rust tests + `155/155` Python kit tests passing).
+- **3-way cluster A/B (`flare_mixed_bench.py --policy balanced --reps 3` on core `61367345`):**
+  - **Uncapped (`571a4471`):** `decode_overlap` p99 ITL `1,430.1 / 1,430.2 ms`, max ITL `2,576.3 / 2,575.9 ms`, `8–11` pauses `>1 s`, `short/long` TTFT `3.45 / 28.49 s`.
+  - **`cap=1024`:** p99 ITL `759.0 / 758.9 ms` (**−46.9%**), max ITL `822.9 / 802.1 ms` (**−68.5%**), `0–1` pauses `>1 s`, `short/long` TTFT `7.90 / 39.93 s`.
+  - **`cap=512` (Adopted):** p99 ITL **`586.9 / 584.7 ms` (−59.0% / −59.1%)**, max ITL **`689.3 / 688.9 ms` (−73.2%)**, `decode1` elapsed **`28.86 s` (−16.5%)**, `unequal_burst 4k` **`1.73 s`** (`128k` `72.25 s`), pure decode `44.32 / 86.33 / 162.08 / 160.16 tok/s`, pure cold prefill `8k–128k` `2,425–2,528 tok/s`, KV pool `6,879,232`, API `7/7` passed. Operator can switch between `512`, `1024`, and `off` via append-only `.env` with no rebuild.
+
 ## 2026-12-02 — PR #24: Row-sharded prefill & ZeRO-3 RoCE attention (`--row-shard-prefill --row-shard-attention`) adopted (~6.90–7.18M GPU KV pool)
 
 - Re-exported and adopted signed TP2 context-parallel row-sharded core `61367345` (`gb10-tp2-202612020406`, `page_tokens=512`, `context_parallel=true`, `row_shard_prefill=true`, `row_shard_attention=true`, `hyperflare-recipes@339ca580` + `flare@571a4471` + `flashinfer@e34540cc7`, device `84.79 / 84.65 GiB` — `0.67 GiB/rank` lighter than §6 CP).

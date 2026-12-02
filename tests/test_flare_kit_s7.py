@@ -52,6 +52,14 @@ class StrictConfigSchemaTests(unittest.TestCase):
         self.assertNotIn("prefix_cache_disk_limit", off)
         self.assertNotIn("lossless_kv_compression", off)
 
+        # Decode-aware mixed prefill cap knob validation
+        capped = apply_env_ledger(self.recipe, ledger + "\nFLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=512\n")
+        self.assertEqual(capped["scheduler_mixed_prefill_max_tokens"], 512)
+        uncapped = apply_env_ledger(self.recipe, ledger + "\nFLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=512\nFLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=off\n")
+        self.assertNotIn("scheduler_mixed_prefill_max_tokens", uncapped)
+        with self.assertRaisesRegex(ValueError, "prefill_chunk"):
+            apply_env_ledger(self.recipe, "FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=8192\n")
+
     def test_golden_production_serve_argv_byte_identical(self):
         arm = "39eaeabdfa11c7c9e7db3bfb196a0ecfbc59ba231044d1f68fbd36e43b9b4580"
         core = "/home/nvidia/b12x-flare/cores/models/nvidia_2FGLM-5.3-Flash-FP4-Local/gb10-tp2-202612020015/model.safetensors"
