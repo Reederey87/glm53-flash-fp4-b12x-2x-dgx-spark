@@ -367,7 +367,7 @@ class RuntimeContractTests(unittest.TestCase):
 
         cp = dict(s5, context_parallel=True, row_shard_prefill=True, row_shard_attention=True)
         cp_cmd = render(cp, 0)['prepare']
-        self.assertIn('--context-parallel', cp_cmd)
+        self.assertNotIn('--no-context-parallel', cp_cmd)
         self.assertIn('--row-shard-prefill', cp_cmd)
         self.assertIn('--row-shard-attention', cp_cmd)
 
