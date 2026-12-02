@@ -106,6 +106,8 @@ SERVING_ENV_SCHEMA: dict[str, EnvKnob] = {
 }
 
 ALLOWED_ENV_KEYS = set(SERVING_ENV_SCHEMA)
+# Historical provenance-only keys present in early append-only cluster .env ledgers.
+HISTORICAL_ENV_KEYS = frozenset({"FLARE_REVISION"})
 
 
 def parse_env_ledger(text: str) -> dict[str, str]:
@@ -119,7 +121,7 @@ def parse_env_ledger(text: str) -> dict[str, str]:
         if not sep:
             continue
         key = name.strip()
-        if key.startswith("FLARE_") and key not in SERVING_ENV_SCHEMA:
+        if key.startswith("FLARE_") and key not in SERVING_ENV_SCHEMA and key not in HISTORICAL_ENV_KEYS:
             raise ValueError(f"unknown Flare serving config key in .env: {key}")
         if key in SERVING_ENV_SCHEMA:
             values[key] = value.strip()

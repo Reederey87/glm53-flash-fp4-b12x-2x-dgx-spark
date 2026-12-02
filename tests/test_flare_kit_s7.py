@@ -23,7 +23,7 @@ class StrictConfigSchemaTests(unittest.TestCase):
             parse_env_ledger("FLARE_SCHEDULER_POLICY=balanced\nFLARE_TYPO_KNOB=1\n")
 
     def test_legacy_non_flare_ledger_keys_tolerated(self):
-        ledger = "# comment\nROLLBACK_UNIT=vllm-b12x.service\nFLARE_SERVE_RESERVE_GIB=4\n"
+        ledger = "# comment\nROLLBACK_UNIT=vllm-b12x.service\nFLARE_REVISION=5a4e8679\nFLARE_SERVE_RESERVE_GIB=4\n"
         parsed = parse_env_ledger(ledger)
         self.assertEqual(parsed, {"FLARE_SERVE_RESERVE_GIB": "4"})
 

@@ -36,7 +36,7 @@ class RuntimeContractTests(unittest.TestCase):
         self.receipt = self.root/'local/export.json'
         self.plan = {'native_dense_activations': True, 'repository': self.recipe['model'],
             'revision': self.recipe['checkpoint_revision'], 'tensor_parallel': 2,
-            'max_concurrency': 4, 'prefill_chunk': 4096, 'context_parallel': False,
+            'max_concurrency': 4, 'prefill_chunk': 4096, 'context_parallel': self.recipe['context_parallel'],
             'language_model_only': True, 'speculation': {'draft_tokens': 3, 'adaptive': False}}
         receipt_data = {'schema': 1, 'core_primary': str(self.core),
             'core_primary_sha256': self.state['core_primary_sha256'],
