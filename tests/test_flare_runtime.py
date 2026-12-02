@@ -38,11 +38,15 @@ class RuntimeContractTests(unittest.TestCase):
             'revision': self.recipe['checkpoint_revision'], 'tensor_parallel': 2,
             'max_concurrency': 4, 'prefill_chunk': 4096, 'context_parallel': False,
             'language_model_only': True, 'speculation': {'draft_tokens': 3, 'adaptive': False}}
-        self.receipt.write_text(json.dumps({'schema': 1, 'core_primary': str(self.core),
+        receipt_data = {'schema': 1, 'core_primary': str(self.core),
             'core_primary_sha256': self.state['core_primary_sha256'],
             'plan': self.plan, 'argv': ['--native-dense-activations'],
             'flare_revision': self.recipe['flare_revision'],
-            'checkpoint_revision': self.recipe['checkpoint_revision']}))
+            'checkpoint_revision': self.recipe['checkpoint_revision']}
+        for key in ('hyperflare_recipes_revision', 'flashinfer_revision'):
+            if key in self.recipe:
+                receipt_data[key] = self.recipe[key]
+        self.receipt.write_text(json.dumps(receipt_data))
         self.state.update(export_receipt=str(self.receipt),
                           export_receipt_sha256=hashlib.sha256(self.receipt.read_bytes()).hexdigest())
 
@@ -355,6 +359,8 @@ class RuntimeContractTests(unittest.TestCase):
         self.assertEqual(len(s5['hyperflare_recipes_revision']), 40)
         rendered = render(s5, 0)
         self.assertTrue(rendered['cwd'].endswith('upstream/hyperflare-recipes'))
+        self.assertEqual(rendered['prepare_env'], {'B12X_W4A16_A4_PREFILL': '1'})
+        self.assertEqual(render(s5, 1)['prepare_env'], {'B12X_W4A16_A4_PREFILL': '1'})
         self.assertIn('--no-context-parallel', rendered['prepare'])
         self.assertIn('--native-dense-activations', rendered['prepare'])
         self.assertNotIn('--row-shard-prefill', rendered['prepare'])
