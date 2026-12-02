@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 — PR #22: DFly2-B6 offline feasibility & TP2 memory gate (`docs/68-dfly2-b6-offline-gate.md`)
+
+- Completed the Step 1 offline feasibility, exact safetensors byte budget, and upstream source audit for `AngelSlim/GLM-5.3-Flash-DFly2-B6` on 2× DGX Spark GB10 TP2 (`docs/68-dfly2-b6-offline-gate.md`, indexed in `docs/INDEX.md`).
+- Proved that BF16 (`−28.8%` net KV) and online MXFP8 (`−5.6%` net KV) fail the KV-neutrality gate on 121 GiB GB10 because `93.4%` (`18.00 GiB`) of the drafter is unquantized BF16 MoE experts, whereas NVFP4/MXFP4 expert quantization (`~3.03 GiB/rank`) passes (`+4.3%` net KV, `~7.02M` tokens). Parked with explicit re-entry criteria pending NVFP4/MXFP4 drafter weights and upstream `hyperflare-recipes` `glm53` DFly2 support.
+
 ## 2026-12-02 — PR #21: Context-Parallel (`--context-parallel`) TP2 core adopted (~6.73–6.88M GPU KV tokens)
 
 - Re-exported and adopted signed TP2 context-parallel core `06963cac` (`gb10-tp2-202612020214`, `page_tokens=512`, `context_parallel=true`, `hyperflare-recipes@339ca580` + `flare@571a4471` + `flashinfer@e34540cc7`, device `85.46 / 85.32 GiB`).
