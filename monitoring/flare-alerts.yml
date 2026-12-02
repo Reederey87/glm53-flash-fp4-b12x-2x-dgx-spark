@@ -1,0 +1,61 @@
+groups:
+  - name: flare_glm53_2x_dgx_spark
+    interval: 30s
+    rules:
+      - alert: FlareKVPoolBelowFloor
+        expr: flare_total_kv_tokens < 2300000
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flare KV pool dropped below the 2.3M token production floor"
+
+      - alert: FlareKVFreePagesExhausted
+        expr: (flare_free_kv_pages / clamp_min(flare_total_kv_pages, 1)) < 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Flare free KV pages below 5% of pool capacity"
+
+      - alert: FlareKVCodecVerificationFailure
+        expr: increase(flare_kv_codec_verification_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Lossless KV checkpoint codec checksum verification failed"
+
+      - alert: FlareHostCacheStoreOrFetchError
+        expr: increase(flare_host_cache_store_failed_total[5m]) > 0 or increase(flare_host_cache_fetch_failed_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Multi-host NVMe prefix cache store or fetch failure detected"
+
+      - alert: FlareBatch1DecodeTpsDecay
+        expr: |
+          (
+            rate(flare_speculative_emitted_tokens_total{batch="1",width="4"}[5m])
+            / clamp_min(rate(flare_speculative_gpu_nanoseconds_total{batch="1",width="4"}[5m]) / 1e9, 0.001)
+          ) < 34
+          and rate(flare_speculative_rounds_total{batch="1",width="4"}[5m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Batch-1 decode GPU TPS fell below 34 tok/s (check docs/65 AC-cycle decay)"
+
+      - alert: FlareSpeculativeAcceptanceDrop
+        expr: |
+          (
+            rate(flare_speculative_drafts_total{depth="1",source="mtp",outcome="accepted"}[5m])
+            / clamp_min(rate(flare_speculative_drafts_total{depth="1",source="mtp",outcome="offered"}[5m]), 1)
+          ) < 0.55
+          and rate(flare_speculative_drafts_total{depth="1",source="mtp",outcome="offered"}[5m]) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MTP depth-1 speculative acceptance rate fell below 55%"

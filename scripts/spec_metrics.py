@@ -17,6 +17,50 @@ COUNTERS = {
     },
 }
 SAMPLE = re.compile(r'^([^\s{]+)(?:\{(?:[^"}]|"(?:\\.|[^"\\])*")*\})?\s+([^\s]+)(?:\s+\S+)?(?:\s+#.*)?$')
+DEPTH_SAMPLE = re.compile(
+    r'^flare_speculative_drafts_total\{([^}]*)\}\s+([^\s]+)(?:\s+\S+)?(?:\s+#.*)?$'
+)
+LABEL_PAIR = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:\\.|[^"\\])*)"')
+
+
+def parse_per_position(text):
+    """Parse Flare per-position speculative draft counters by depth and outcome."""
+    positions = {}
+    for line in text.splitlines():
+        match = DEPTH_SAMPLE.fullmatch(line.strip())
+        if match is None:
+            continue
+        labels = dict(LABEL_PAIR.findall(match[1]))
+        depth = labels.get("depth")
+        outcome = labels.get("outcome")
+        if depth is None or outcome not in ("offered", "accepted"):
+            continue
+        value = float(match[2])
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"invalid per-position counter depth={depth} outcome={outcome}: {value}")
+        slot = positions.setdefault(depth, {"offered": 0.0, "accepted": 0.0})
+        slot[outcome] += value
+    return positions
+
+
+def per_position_delta(before, after):
+    """Return run-local offered/accepted/accept_rate per draft position."""
+    result = {}
+    for depth in sorted(set(before) | set(after), key=lambda d: (int(d) if d.isdigit() else 999, d)):
+        b = before.get(depth, {"offered": 0.0, "accepted": 0.0})
+        a = after.get(depth, {"offered": 0.0, "accepted": 0.0})
+        offered = a["offered"] - b["offered"]
+        accepted = a["accepted"] - b["accepted"]
+        if offered < 0 or accepted < 0 or not math.isfinite(offered) or not math.isfinite(accepted):
+            raise ValueError(f"per-position counter reset for depth={depth}")
+        if accepted > offered:
+            raise ValueError(f"per-position accepted exceeds offered for depth={depth}")
+        result[depth] = {
+            "offered": offered,
+            "accepted": accepted,
+            "accept_rate": (accepted / offered) if offered > 0 else None,
+        }
+    return result
 
 
 def parse_counters(text, engine):
