@@ -9,6 +9,8 @@ source "$ROOT/scripts/flare_env.sh"
 exec 9>"$ROOT/local/gpu-operation.lock"
 flock -n 9
 [[ -z "$(docker ps -q --filter 'name=^/vllm_node$')" ]]
+! systemctl --user is-active --quiet b12x-flare-production.service
+! systemctl --user is-active --quiet "b12x-flare@${rank}.service"
 uv run --offline --no-project --python /usr/bin/python3 "$ROOT/scripts/flare_candidate.py" preflight --rank "$rank"
 cd "$ROOT/upstream/flare"
 sha256sum --check "$ROOT/local/build.sha256"

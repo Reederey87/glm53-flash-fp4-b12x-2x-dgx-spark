@@ -45,12 +45,39 @@ def scale_boundary(histogram):
             'histogram': histogram}
 
 
+CONFLICTING_UNITS = frozenset({
+    'b12x-flare-production.service',
+    'b12x-flare@0.service',
+    'b12x-flare-prepare@0.service',
+    'b12x-flare-qualify@0.service',
+    'b12x-flare-build@0.service',
+    'vllm-b12x.service',
+})
+
+
+def conflicting_units(running_text):
+    conflicts = []
+    for line in running_text.splitlines():
+        parts = line.split()
+        if parts and parts[0] in CONFLICTING_UNITS:
+            conflicts.append(parts[0])
+    return conflicts
+
+
+def default_flare_revision():
+    recipe_path = Path(__file__).resolve().parents[1] / 'recipes/flare-glm53.json'
+    if recipe_path.is_file():
+        return json.loads(recipe_path.read_text()).get('flare_revision', FLARE_REVISION)
+    return FLARE_REVISION
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--upstream', type=Path, required=True)
     parser.add_argument('--snapshot', type=Path, required=True)
     parser.add_argument('--layers', required=True, help='Explicit target layers, e.g. 3,24,44; all covers 3..44')
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--flare-revision', default=default_flare_revision())
     args = parser.parse_args()
     if socket.gethostname() != 'spark-a183':
         parser.error('run this qualification on the cluster head')
@@ -62,18 +89,15 @@ def main():
     if args.snapshot.name != CHECKPOINT_REVISION:
         parser.error('expected the pinned checkpoint snapshot')
     revision = subprocess.check_output(['git', '-C', str(args.upstream), 'rev-parse', 'HEAD'], text=True).strip()
-    if revision != FLARE_REVISION:
+    if revision != args.flare_revision:
         raise ValueError('upstream revision differs from the audited decoder')
     if subprocess.check_output(['git', '-C', str(args.upstream), 'diff', '--name-only', 'HEAD'], text=True).strip():
         raise ValueError('upstream tracked sources are modified')
     # Refuse to compete with inference even though this audit does not use CUDA.
     running = subprocess.check_output(['systemctl', '--user', 'list-units', '--type=service',
                                       '--state=active,activating,deactivating', '--no-legend', '--plain'], text=True)
-    for line in running.splitlines():
-        unit = line.split()[0]
-        if unit in ('vllm-b12x.service', 'b12x-flare@0.service', 'b12x-flare-prepare@0.service',
-                    'b12x-flare-qualify@0.service', 'b12x-flare-build@0.service'):
-            raise ValueError('GPU or incumbent unit is active: ' + unit)
+    for unit in conflicting_units(running):
+        raise ValueError('GPU or production serving unit is active: ' + unit)
     sys.path.insert(0, str(args.upstream))
     import torch
     from safetensors import safe_open

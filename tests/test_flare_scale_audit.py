@@ -4,7 +4,7 @@ import struct
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from flare_scale_audit import e4m3, scale_boundary
+from flare_scale_audit import conflicting_units, default_flare_revision, e4m3, scale_boundary
 
 
 class ScaleBoundaryTests(unittest.TestCase):
@@ -50,6 +50,12 @@ class ScaleBoundaryTests(unittest.TestCase):
                 restored = struct.unpack('<e', struct.pack('<H', packed_byte << 7))[0] / (128 * factor)
                 expected = 0 if 0 < value * factor < 1 / 64 else value
                 self.assertEqual(restored, expected)
+
+
+    def test_conflicting_units_includes_flare_production_owner(self):
+        running = 'b12x-flare-production.service loaded active exited\nfoo.service loaded active running\n'
+        self.assertEqual(conflicting_units(running), ['b12x-flare-production.service'])
+        self.assertEqual(len(default_flare_revision()), 40)
 
 
 if __name__ == '__main__':
