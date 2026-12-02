@@ -47,6 +47,10 @@ class CandidateTests(unittest.TestCase):
             "active",
         )
         self.assertEqual(
+            incumbent_serving_state(0, query_fn=lambda cmd: "active" if "b12x-flare-production.service" in cmd else "inactive", include_flare_owner=False),
+            "inactive",
+        )
+        self.assertEqual(
             incumbent_serving_state(0, query_fn=lambda cmd: "inactive"),
             "inactive",
         )

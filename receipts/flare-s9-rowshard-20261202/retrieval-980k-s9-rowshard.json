@@ -1,0 +1,36 @@
+{
+  "manifest": {
+    "haystack_sha256": "e63d11acc2217c8b26d14eb15e1206c828ba224316abfa826749d950a9d5972d",
+    "chars": 4713881,
+    "target_tokens": 980000,
+    "depths": [
+      0.5
+    ],
+    "nonce": 20261209,
+    "max_tokens": 1024,
+    "chars_per_token": 4.81,
+    "reasoning_effort": "low",
+    "method": "one haystack, one planted code per depth, first query cold and the rest prefix-cached"
+  },
+  "results": [
+    {
+      "section": 12149,
+      "depth": 0.5,
+      "expected_sha256": "bd331a33a00b035b00623ddc6b4100c55c985227c7fd0a586976dbc9366c08f6",
+      "found": true,
+      "truncated": false,
+      "finish_reason": "stop",
+      "cold": true,
+      "elapsed_s": 466.443,
+      "prompt_tokens": 979545,
+      "completion_tokens": 18,
+      "cached_tokens": 9,
+      "response_sha256": "bae4936d644a7468ffc98d4cf1d9134cbb539f8ef09ca8330c5afb96ee9c87ab"
+    }
+  ],
+  "prompt_tokens_observed": 979545,
+  "decoys": 200,
+  "multi_query": null,
+  "truncated": 0,
+  "passed": true
+}

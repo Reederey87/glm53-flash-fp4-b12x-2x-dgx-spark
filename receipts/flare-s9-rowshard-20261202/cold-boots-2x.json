@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "arm": "s9-row-shard-prefill-attention",
+  "core_id": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+  "core_dir": "gb10-tp2-202612020406",
+  "core_primary_sha256": "4efbb28c77e0477a6acdd64f5ba930cd6675cd34fed06187c4c5c1062882af56",
+  "page_tokens": 512,
+  "context_parallel": true,
+  "row_shard_prefill": true,
+  "row_shard_attention": true,
+  "device_gib_rank0": 84.79,
+  "device_gib_rank1": 84.65,
+  "boots": [
+    {
+      "boot": 1,
+      "kv_pages": 14025,
+      "kv_tokens": 7180800,
+      "shared_snapshot_slots": 278,
+      "head_mem_free_kb": 5133600,
+      "head_mem_available_kb": 3805132,
+      "worker_mem_free_kb": 4191228,
+      "worker_mem_available_kb": 3435624,
+      "health": "ok"
+    },
+    {
+      "boot": 2,
+      "kv_pages": 13482,
+      "kv_tokens": 6902784,
+      "shared_snapshot_slots": 267,
+      "head_mem_free_kb": 5417732,
+      "head_mem_available_kb": 4298712,
+      "worker_mem_free_kb": 4041912,
+      "worker_mem_available_kb": 3646444,
+      "prior_rank0_exit": {"native_returncode": 0, "forced_kill": false},
+      "prior_rank1_exit": {"native_returncode": 0, "forced_kill": false},
+      "health": "ok"
+    }
+  ]
+}
