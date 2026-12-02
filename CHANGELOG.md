@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — PR #24: Row-sharded prefill & ZeRO-3 RoCE attention (`--row-shard-prefill --row-shard-attention`) adopted (~6.90–7.18M GPU KV pool)
+
+- Re-exported and adopted signed TP2 context-parallel row-sharded core `61367345` (`gb10-tp2-202612020406`, `page_tokens=512`, `context_parallel=true`, `row_shard_prefill=true`, `row_shard_attention=true`, `hyperflare-recipes@339ca580` + `flare@571a4471` + `flashinfer@e34540cc7`, device `84.79 / 84.65 GiB` — `0.67 GiB/rank` lighter than §6 CP).
+- **Physical GPU KV pool:** **`7,180,800`** (Boot 1) and **`6,902,784`** (Boot 2) tokens (`+302K–453K` over §6 CP, **2.02×** non-CP §5, **3.07×** original 2.34M; graceful exit-0 on both ranks).
+- **Cold prefill breakthrough:** **18/20 wins vs §6 CP** (`+5.4%` to `+7.9%` across `c4/c8` & `c2 32k–128k`) and **15/20 wins vs non-CP §5** (`128k`: `c1 2,352.3`, `c2 2,434.6`, `c4 2,416.7`, `c8 2,419.7 tok/s`), completely eliminating the CP prefill tax while cutting cold **980k exact retrieval** to **`466.443 s`** (`2,100.0 tok/s`, **−28.1 s** vs §6 CP, **−41.2 s** vs non-CP §5).
+- **Quality & decode:** 100-item public generation corpus `44/50` (64-tok) & **`49/50`** (1024-tok, 0 exhausted); `decode_bench.py` c1/c2/c4/c8 `42.88 / 85.39 / 161.17 (+2.3% vs §6) / 159.93 tok/s`; `agent-cohort` `99.05%` follow-up cache hit (`0.210 s` median TTFT, `92.1 ms` max p99 ITL); API `7/7` passed.
+- Promoted `"row_shard_prefill": true` and `"row_shard_attention": true` in `recipes/flare-glm53.json` and refined `incumbent_serving_state(..., include_flare_owner=...)` in `scripts/flare_candidate.py`/`scripts/flare_run.py` so `serve` does not self-block on `b12x-flare-production.service` (`155/155` tests pass).
+
 ## 2026-12-02 — PR #23: Rebase qualification & preflight controllers onto `b12x-flare-production.service`
 
 - Rebased `scripts/flare_candidate.py`, `scripts/flare_lifecycle.py`, `scripts/flare_scale_audit.py`, and `scripts/flare_qualify.sh` so preflight and qualification preconditions protect the active `b12x-flare-production.service` / `b12x-flare@<rank>.service` owner (while retaining legacy `vllm-b12x.service` guards) and accept `b12x-flare-production-watchdog.timer`.

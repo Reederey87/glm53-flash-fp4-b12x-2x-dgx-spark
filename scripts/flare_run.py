@@ -199,7 +199,7 @@ def main():
     invocation = os.environ.get('INVOCATION_ID', uuid.uuid4().hex)
     if re.fullmatch(r'[0-9a-f]{32}', invocation) is None:
         raise ValueError('invalid service invocation ID')
-    failures = blockers(recipe, inspect_host(recipe, args.rank))
+    failures = blockers(recipe, inspect_host(recipe, args.rank, include_flare_owner=(args.action != "serve")))
     running = subprocess.check_output(["docker", "ps", "-q", "--filter", "name=^/vllm_node$"], text=True).strip()
     if failures or running:
         raise RuntimeError("candidate start refused: " + "; ".join(failures + (["incumbent container running"] if running else [])))

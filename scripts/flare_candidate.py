@@ -206,15 +206,15 @@ def command_output(argv):
         return None
 
 
-def incumbent_serving_state(rank, query_fn=command_output):
-    units = ("b12x-flare-production.service", f"b12x-flare@{rank}.service", "vllm-b12x.service")
+def incumbent_serving_state(rank, query_fn=command_output, *, include_flare_owner=True):
+    units = ("b12x-flare-production.service", f"b12x-flare@{rank}.service", "vllm-b12x.service") if include_flare_owner else ("vllm-b12x.service",)
     states = [query_fn(["systemctl", "--user", "is-active", unit]) for unit in units]
     if "active" in states:
         return "active"
     return states[-1] or "inactive"
 
 
-def inspect_host(recipe, rank):
+def inspect_host(recipe, rank, *, include_flare_owner=True):
     """Read host facts without running GPU work, installing dependencies or changing services."""
     memory = {}
     if Path("/proc/meminfo").exists():
@@ -296,7 +296,7 @@ def inspect_host(recipe, rank):
         "tools": tools, "native_packages": native_packages,
         "cuda_compiler": command_output([tools["nvcc"], "--version"]) if tools["nvcc"] else None,
         "gpu_driver": command_output(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"]),
-        "incumbent_state": incumbent_serving_state(rank),
+        "incumbent_state": incumbent_serving_state(rank, include_flare_owner=include_flare_owner),
         "checkpoint_missing": missing, "source_head": source_head, "source_dirty": source_dirty,
         "lock_sha256": lock_hashes, "flashinfer_pin_matches": dependency_pin,
     }
