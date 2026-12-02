@@ -97,6 +97,18 @@ def verify_native_arm(recipe, command):
             if (not isinstance(digest, str) or len(digest) != 64
                     or any(c not in "0123456789abcdef" for c in digest)):
                 raise ValueError(f"upstream binary refresh missing valid lock digest for {name}")
+        patch_rel = data.get("patch_path")
+        patch_digest = data.get("patch_sha256")
+        if patch_rel is not None or patch_digest is not None:
+            if not isinstance(patch_rel, str) or not isinstance(patch_digest, str):
+                raise ValueError("native arm patch metadata incomplete")
+            patch_file = (root / patch_rel).resolve()
+            if not patch_file.is_relative_to(root) or not patch_file.is_file():
+                raise ValueError("native arm patch path escapes runtime_root or is missing")
+            if hashlib.sha256(patch_file.read_bytes()).hexdigest() != patch_digest:
+                raise ValueError("native arm patch digest mismatch")
+        if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
+            raise ValueError("native arm does not declare mixed prefill cap support")
     if hashlib.sha256(binary.read_bytes()).hexdigest() != data.get("binary_sha256"):
         raise ValueError("native arm binary digest mismatch")
     if str(binary) != command[0]:

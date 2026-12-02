@@ -89,6 +89,20 @@ def _parse_bool_flag(value, _recipe):
     raise ValueError(f"boolean flag must be 0/1/true/false/on/off, got {value!r}")
 
 
+def _parse_mixed_prefill_max_tokens(value, recipe):
+    if value in ("off", "0"):
+        return None
+    try:
+        tokens = int(value)
+    except ValueError as err:
+        raise ValueError("FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS must be off or a positive integer") from err
+    if tokens <= 0 or tokens > int(recipe["prefill_chunk"]):
+        raise ValueError(
+            f"FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS must be between 1 and prefill_chunk ({recipe['prefill_chunk']})"
+        )
+    return tokens
+
+
 SERVING_ENV_SCHEMA: dict[str, EnvKnob] = {
     knob.env_key: knob
     for knob in (
@@ -102,6 +116,7 @@ SERVING_ENV_SCHEMA: dict[str, EnvKnob] = {
         EnvKnob("FLARE_PREFIX_CACHE_MAX_AGE", "prefix_cache_max_age", _parse_prefix_max_age, unset_value="off"),
         EnvKnob("FLARE_LOSSLESS_KV_COMPRESSION", "lossless_kv_compression", _parse_lossless_kv_compression, unset_value="off"),
         EnvKnob("FLARE_MTP_ADAPTIVE_VERIFICATION", "mtp_adaptive_verification", _parse_bool_flag),
+        EnvKnob("FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS", "scheduler_mixed_prefill_max_tokens", _parse_mixed_prefill_max_tokens, unset_value="off"),
     )
 }
 

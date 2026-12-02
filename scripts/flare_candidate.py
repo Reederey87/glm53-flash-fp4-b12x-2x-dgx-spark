@@ -131,6 +131,13 @@ def render(recipe, rank, core=None):
     ]
     if "scheduler_policy" in recipe:
         serving += ["--scheduler-policy", policy]
+    mixed_cap = recipe.get("scheduler_mixed_prefill_max_tokens")
+    if mixed_cap is not None:
+        if type(mixed_cap) is not int or not 1 <= mixed_cap <= int(recipe["prefill_chunk"]):
+            raise ValueError("scheduler_mixed_prefill_max_tokens must be an integer between 1 and prefill_chunk")
+        if arm == "upstream":
+            raise ValueError("scheduler_mixed_prefill_max_tokens requires a verified native arm")
+        serving += ["--scheduler-mixed-prefill-max-tokens", str(mixed_cap)]
     prefix_disk = recipe.get("prefix_cache_disk", "off")
     if prefix_disk != "off":
         disk_path = Path(prefix_disk)
