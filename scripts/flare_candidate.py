@@ -88,7 +88,7 @@ def render(recipe, rank, core=None):
             "--prefill-chunk-size", str(recipe["prefill_chunk"]),
             "--mtp-draft-tokens", str(recipe["mtp_drafts"]),
             "--no-mtp-adaptive-verification",
-            "--context-parallel" if context_parallel else "--no-context-parallel",
+            *([] if context_parallel else ["--no-context-parallel"]),
             "--language-model-only", "--compile-workers", str(recipe["compile_workers"]),
         ]
         if native:
@@ -116,11 +116,15 @@ def render(recipe, rank, core=None):
         if core is not None and not Path(core).is_absolute():
             raise ValueError("core must be an absolute path to the exported primary")
         serving += [core or "<EXPORTED_CORE_PRIMARY>"]
+    adaptive_mtp = recipe.get("mtp_adaptive_verification", False)
+    if type(adaptive_mtp) is not bool:
+        raise ValueError("mtp_adaptive_verification must be a boolean")
     serving += [
         "--rank", str(rank), "--rendezvous", f'{recipe["head_address"]}:{recipe["serve_port"]}',
         "--gpus", "0", "--host", "127.0.0.1", "--port", str(recipe["api_port"]),
         "--served-model-name", recipe["model"], "--max-concurrency", str(recipe["concurrency"]),
-        "--mtp-draft-tokens", str(recipe["mtp_drafts"]), "--no-mtp-adaptive-verification",
+        "--mtp-draft-tokens", str(recipe["mtp_drafts"]),
+        "--mtp-adaptive-verification" if adaptive_mtp else "--no-mtp-adaptive-verification",
         "--memory-limit", f'-{serving_reserve}G', "--kv-cache-limit", "memory",
         "--core-cache", str(root / "cores"), "--publisher-keys", str(root / "development-publisher.json"),
         "--trust-store", str(root / "trust.toml"), "--verify-weights",

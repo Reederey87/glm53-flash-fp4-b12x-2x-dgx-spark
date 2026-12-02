@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-01 — PR #18: CPU lossless KV compression (`ZKV1`) adopted
+
+- Ran a 3-way A/B evaluation of `--lossless-kv-compression` (`off` vs `cpu` ZKV1 vs `gpu` GKV1) on the §5 core `b01b1f09` using the matched `seed=20261201` workload (128k + 4×32k multi-turn cohorts).
+- Adopted `FLARE_LOSSLESS_KV_COMPRESSION=cpu` (`ZKV1/v1/64-pivots`): **−31.34%** NVMe footprint (`3.045 GB → 2.091 GB`, `1.456×` smaller; ~291 GiB raw equivalent inside the 200 GiB/rank cap), `0.685 s` cross-restart 128k restore (`82.2×`), 0 GPU VRAM codec overhead (`3,479,296–3,514,880` KV tokens), and 0% decode regression (`45.29 / 91.58 / 157.63 / 157.42 tok/s`), outperforming `gpu` GKV1 on GB10.
+
+## 2026-12-01 — PR #17: FlashInfer `e34540cc7` + `hyperflare-recipes` `339ca580` non-CP core re-export
+
+- Added split `hyperflare-recipes` + `flare` + `flashinfer` support and `prepare_env: {"B12X_W4A16_A4_PREFILL": "1"}` (working around upstream `serve_peer` omitting `recipe.b12x_environment` on rank 1).
+- Re-exported and promoted signed TP2 non-CP core `b01b1f09` (`gb10-tp2-202612020015`, embedding `CodecLayout`, CUDA Graph `USE_NODE_PRIORITY`, RoCE X925 pinning, and SM121 FlashInfer fixes): 20/20 cold prefill wins (+1.2% to +4.9% vs §1; +2.3% to +4.5% vs §2A), 980k exact recall in `507.66 s` (−13.8 s), exact 100-item public generation parity against vLLM (`42/50` 64-tok probes, `46/50` 1024-tok answers), 1.14 GiB lighter rank-0 load, 282 fewer kernels, KV pool `3.52–3.55M`, API 7/7, graceful exit-0 on both ranks.
+
+## 2026-12-01 — PR #16: Multi-host disk-only NVMe prefix retention (Phase 2A)
+
+- Enabled `--prefix-cache-disk /home/nvidia/b12x-flare/prefix-cache --prefix-cache-disk-limit 200G --prefix-cache-memory 0 --prefix-cache-max-age 168h` on both ranks (0.4 GiB intake, `3.55–3.64M` GPU KV tokens, `>= 2×` disk headroom preflight guard).
+- Cross-restart NVMe restores: 128k `57.68 s → 0.147 s` (392×), 4×32k cohorts `56.22 s → 2.05 s` (27.5×), 980k after live worker-kill watchdog recovery `521.4 s → 1.625 s` (321×, 99.9998% cached, exact recall).
+
+## 2026-12-01 — PR #15: Production kit reliability & observability hardening
+
+- Replaced `/home/nvidia/b12x/.env` dependency with recipe-driven `flare_production.py wait-memory`, added dual-rank `Allocate cache` / `Join host prefix stores` / `flare_host_cache_*` readiness parsing, copytruncate log rotation (>100 MiB × 5), passive batch-1 decode-TPS degradation monitoring, and `flare doctor` CX7 preflight.
+
+## 2026-12-01 — PR #14: Controlled Flare runtime binary refresh (`571a4471`)
+
+- Refreshed serving binary from `5a4e8679` (`b2eb310b`, arm `127424e9`) to pure upstream Flare `571a4471` (arm `39eaeabd`, policy `balanced`): KV pool jumped `2.34M → 3.71M` (+58.7% via `#646`), constrained `host_stop` decode jumped `+2.28–2.59×` (`#619`), `strict_json` kept MTP speculation (`#626`), and `decode_bench.py` c4/c8 jumped `+68.3% / +56.3%`.
+
+## 2026-11-17 to 2026-11-20 — PRs #5–#13: Reliability, AC-cycle TPS evidence, 1M retrieval & tailnet docs
+
+- **PR #5 (`evidence/tps-ac-cycle`):** Documented post-uptime GB10 decode TPS decay and AC-cycle recovery (`docs/65-tps-regression-ac-cycle.md`, `43.04 / 83.73 / 101.10 / 99.05 tok/s`).
+- **PR #6 (`docs/readme-promo`):** Updated top-level README positioning and deployment summary.
+- **PR #7 (`improve/startup-reliability`):** Hardened Flare startup page-cache release and pre-sizing memory telemetry.
+- **PR #8 (`fix/proxy-survives-failed-start`):** Kept the Tailscale reverse proxy alive across failed startup attempts.
+- **PR #9–#10 (`docs/record-deploy-and-capacity-finding`, `docs/correct-capacity-finding`):** Recorded deployment capacity behavior and fractional-reserve blockers.
+- **PR #11–#12 (`test/one-million-context-retrieval`, `docs/record-1m-qualification`):** Qualified 1M-context retrieval at `979,581` tokens (4/4 exact with 200 decoys, `docs/66-context-retrieval-1m.md`).
+- **PR #13 (`docs/tailscale-client-access`):** Added Tailscale client access and troubleshooting guide (`docs/67-tailscale-client-access.md`).
+
 ## 2026-11-17 — PR #4: bounded recovery of a failed Flare startup
 
 - A start that observes a cache pool below the approved gate now records the attempt and exits **75**, which `Restart=on-failure` retries after 60 s. Two retries per six hours are persisted in `local/production-startup-retry/state.json`; the next failure and every non-capacity failure exit **78**, made terminal by `RestartPreventExitStatus=78`, so a restart can only be authorised by that budget.

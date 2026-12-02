@@ -17,86 +17,15 @@ from flare_candidate import (
     DURATION_SPEC_RE, RECIPE, blockers, inspect_host, load_recipe,
     parse_size_bytes, render, serving_reserve_gib,
 )
+from flare_config import ALLOWED_ENV_KEYS, apply_env_ledger
 from flare_provenance import export_receipt, verify_export_receipt
-
-
-ALLOWED_ENV_KEYS = {
-    "FLARE_SERVE_RESERVE_GIB",
-    "FLARE_SCHEDULER_POLICY",
-    "FLARE_NATIVE_ARM",
-    "FLARE_SCHEDULER_TRACE",
-    "FLARE_PREFIX_CACHE_DISK",
-    "FLARE_PREFIX_CACHE_DISK_LIMIT",
-    "FLARE_PREFIX_CACHE_MEMORY",
-    "FLARE_PREFIX_CACHE_MAX_AGE",
-    "FLARE_LOSSLESS_KV_COMPRESSION",
-}
 
 
 def serving_recipe(recipe):
     """Read explicit serving arms from the append-only ledger without shell evaluation."""
-    recipe = dict(recipe)
     ledger = Path(recipe["runtime_root"]) / ".env"
-    values = {}
-    if ledger.exists():
-        for line in ledger.read_text().splitlines():
-            name, sep, value = line.partition("=")
-            if sep and name.strip() in ALLOWED_ENV_KEYS:
-                values[name.strip()] = value.strip()
-    for name, value in values.items():
-        if name == "FLARE_SERVE_RESERVE_GIB":
-            recipe["serve_reserve_gib"] = serving_reserve_gib(value)
-        elif name == "FLARE_SCHEDULER_POLICY":
-            if value not in ("balanced", "throughput", "latency"):
-                raise ValueError("FLARE_SCHEDULER_POLICY must be balanced, throughput or latency")
-            recipe["scheduler_policy"] = value
-        elif name == "FLARE_NATIVE_ARM":
-            if value != "upstream" and (len(value) != 64 or any(c not in "0123456789abcdef" for c in value)):
-                raise ValueError("FLARE_NATIVE_ARM must be upstream or a manifest SHA256")
-            recipe["native_arm"] = value
-        elif name == "FLARE_SCHEDULER_TRACE":
-            if value != "off" and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,100}\.jsonl", value) is None:
-                raise ValueError("FLARE_SCHEDULER_TRACE must be off or a local JSONL filename")
-            recipe["scheduler_trace"] = value
-        elif name == "FLARE_PREFIX_CACHE_DISK":
-            if value == "off":
-                recipe.pop("prefix_cache_disk", None)
-            else:
-                path = Path(value)
-                root = Path(recipe["runtime_root"]).resolve()
-                if not path.is_absolute() or ".." in path.parts or not path.resolve().is_relative_to(root):
-                    raise ValueError("FLARE_PREFIX_CACHE_DISK must be off or an absolute path inside runtime_root")
-                recipe["prefix_cache_disk"] = value
-        elif name == "FLARE_PREFIX_CACHE_DISK_LIMIT":
-            if value == "off":
-                recipe.pop("prefix_cache_disk_limit", None)
-            else:
-                if parse_size_bytes(value) <= 0:
-                    raise ValueError("FLARE_PREFIX_CACHE_DISK_LIMIT must be off or a positive size like 200G")
-                recipe["prefix_cache_disk_limit"] = value
-        elif name == "FLARE_PREFIX_CACHE_MEMORY":
-            if value != "0":
-                raise ValueError("FLARE_PREFIX_CACHE_MEMORY must be 0 for multi-host serving")
-            recipe["prefix_cache_memory"] = value
-        elif name == "FLARE_PREFIX_CACHE_MAX_AGE":
-            if value == "off":
-                recipe.pop("prefix_cache_max_age", None)
-            else:
-                if DURATION_SPEC_RE.fullmatch(value) is None:
-                    raise ValueError("FLARE_PREFIX_CACHE_MAX_AGE must be off or a duration like 7d")
-                recipe["prefix_cache_max_age"] = value
-        elif name == "FLARE_LOSSLESS_KV_COMPRESSION":
-            if value not in ("off", "cpu", "gpu"):
-                raise ValueError("FLARE_LOSSLESS_KV_COMPRESSION must be off, cpu, or gpu")
-            if value == "off":
-                recipe.pop("lossless_kv_compression", None)
-            else:
-                recipe["lossless_kv_compression"] = value
-    if recipe.get("prefix_cache_disk") is None:
-        recipe.pop("prefix_cache_disk_limit", None)
-        recipe.pop("prefix_cache_memory", None)
-        recipe.pop("prefix_cache_max_age", None)
-    return recipe
+    text = ledger.read_text() if ledger.exists() else ""
+    return apply_env_ledger(recipe, text)
 
 
 def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):

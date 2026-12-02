@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "note": "Runtime-verified patches remain at their original qualification/ paths so rollback arm 127424e9 verify_native_arm() continues to pass unchanged.",
+  "patches": [
+    {
+      "name": "flare-prefill-latency",
+      "path": "qualification/flare-prefill-latency.patch",
+      "sha256": "ef027822eb59345165212b43706a181154ba67e7a75079e7e51f1ef73c6177b4",
+      "status": "rollback-arm-only",
+      "arms": [
+        "127424e92c1e5845697d85f3c34ce93fa632dd48bf3be491c868c50a9deb0243"
+      ],
+      "purpose": "Pre-refresh completion-order prefill latency patch for Flare 5a4e8679; superseded in active production by pure upstream Flare 571a4471 (arm 39eaeabd)."
+    },
+    {
+      "name": "flare-scheduler-trace",
+      "path": "qualification/flare-scheduler-trace.patch",
+      "sha256": "8ce9b2d7148c186dc3fb356efa8648c62fb5bd4a142a9d961e608a3fd93b4dbc",
+      "status": "rollback-arm-only",
+      "arms": [
+        "127424e92c1e5845697d85f3c34ce93fa632dd48bf3be491c868c50a9deb0243"
+      ],
+      "purpose": "Loss-free native scheduler JSONL trace capture for Flare 5a4e8679 diagnostic runs."
+    },
+    {
+      "name": "flare-prefill-latency-age-control",
+      "path": "qualification/flare-prefill-latency-age-control.patch",
+      "sha256": "338bbeb0722c80ce86e6fdb1928f09b369fe389c723d6dfde3627ce0201dd5cb",
+      "status": "archived-experiment",
+      "arms": [],
+      "purpose": "Historical age-control variant evaluated during Nov 2026 scheduler qualification."
+    }
+  ]
+}
