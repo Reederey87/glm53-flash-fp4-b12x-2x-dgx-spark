@@ -44,7 +44,10 @@ def serving_reserve_gib(value):
 
 def load_recipe(path):
     recipe = json.loads(Path(path).read_text())
-    for key in ("flare_revision", "flashinfer_revision", "checkpoint_revision"):
+    pin_keys = ["flare_revision", "flashinfer_revision", "checkpoint_revision"]
+    if "hyperflare_recipes_revision" in recipe:
+        pin_keys.append("hyperflare_recipes_revision")
+    for key in pin_keys:
         value = recipe[key]
         if len(value) != 40 or any(c not in "0123456789abcdef" for c in value):
             raise ValueError(f"{key} must be an immutable 40-character commit")
@@ -59,11 +62,22 @@ def render(recipe, rank, core=None):
     native = recipe.get("native_dense_activations", False)
     if type(native) is not bool:
         raise ValueError("native_dense_activations must be a boolean")
+    context_parallel = recipe.get("context_parallel", False)
+    if type(context_parallel) is not bool:
+        raise ValueError("context_parallel must be a boolean")
+    row_shard_prefill = recipe.get("row_shard_prefill", False)
+    row_shard_attention = recipe.get("row_shard_attention", False)
+    if type(row_shard_prefill) is not bool or type(row_shard_attention) is not bool:
+        raise ValueError("row_shard_prefill and row_shard_attention must be booleans")
+    if row_shard_attention and not row_shard_prefill:
+        raise ValueError("row_shard_attention requires row_shard_prefill")
     serving_reserve = serving_reserve_gib(recipe.get("serve_reserve_gib", recipe["reserve_gib"]))
     root = Path(recipe["runtime_root"])
-    source = root / "upstream/flare"
+    has_recipes = "hyperflare_recipes_revision" in recipe
+    source = root / ("upstream/hyperflare-recipes" if has_recipes else "upstream/flare")
     config = root / "config.toml"
-    uv = ["uv", "run", "--locked", "--extra", "prepare", "--extra", "test"]
+    uv = (["uv", "run", "--extra", "test"] if has_recipes
+          else ["uv", "run", "--locked", "--extra", "prepare", "--extra", "test"])
     ignition = uv + ["ignition"]
     prepare_address = f'{recipe["head_address"]}:{recipe["prepare_port"]}'
     if rank == 0:
@@ -73,15 +87,20 @@ def render(recipe, rank, core=None):
             "--max-concurrency", str(recipe["concurrency"]),
             "--prefill-chunk-size", str(recipe["prefill_chunk"]),
             "--mtp-draft-tokens", str(recipe["mtp_drafts"]),
-            "--no-mtp-adaptive-verification", "--no-context-parallel",
+            "--no-mtp-adaptive-verification",
+            "--context-parallel" if context_parallel else "--no-context-parallel",
             "--language-model-only", "--compile-workers", str(recipe["compile_workers"]),
         ]
         if native:
             prepare.append("--native-dense-activations")
+        if row_shard_prefill:
+            prepare.append("--row-shard-prefill")
+        if row_shard_attention:
+            prepare.append("--row-shard-attention")
     else:
         prepare = ignition + ["join", prepare_address, "--config", str(config),
                               "--rank", "1", "--ranks", "2"]
-    binary = source / "flare-cli/target/release/flare"
+    binary = (root / "upstream/flare/flare-cli/target/release/flare")
     arm = recipe.get("native_arm", "upstream")
     if arm != "upstream":
         if not isinstance(arm, str) or len(arm) != 64 or any(c not in "0123456789abcdef" for c in arm):
@@ -159,6 +178,8 @@ def render(recipe, rank, core=None):
     return {
         "rank": rank, "cwd": str(source), "config_path": str(config), "config_toml": config_text,
         "build_env": {"BUILD_NVEP": "0", "FLASHINFER_BUILD_NO_PIP": "1", "CUTE_DSL_ARCH": "sm_121a"},
+        # Work around upstream Flare serve_peer omitting recipe.b12x_environment on join ranks.
+        "prepare_env": {"B12X_W4A16_A4_PREFILL": "1"},
         "build": [["uv", "sync", "--locked", "--extra", "prepare", "--extra", "test"],
                   ["cargo", "build", "--release", "--locked", "--manifest-path", "flare-cli/Cargo.toml"]],
         "prepare": prepare, "serve": serving,
@@ -194,7 +215,9 @@ def inspect_host(recipe, rank):
     while not disk_path.exists():
         disk_path = disk_path.parent
     disk = shutil.disk_usage(disk_path)
-    source = root / "upstream/flare"
+    has_recipes = "hyperflare_recipes_revision" in recipe
+    stack_root = (root / "upstream/s5-stack") if (has_recipes and (root / "upstream/s5-stack/flare").is_dir()) else (root / "upstream")
+    source = stack_root / "flare"
     snapshot = Path(recipe["hub_cache"]) / "models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots" / recipe["checkpoint_revision"]
     required_files = ["model.safetensors.index.json", "config.json", "tokenizer.json", "chat_template.jinja"]
     missing = [str(snapshot / name) for name in required_files if not (snapshot / name).is_file()]
@@ -214,18 +237,47 @@ def inspect_host(recipe, rank):
     source_exists = source.is_dir()
     source_head = command_output(["git", "-C", str(source), "rev-parse", "HEAD"]) if source_exists else None
     source_dirty = command_output(["git", "-C", str(source), "status", "--porcelain"]) if source_exists else None
-    lock_hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
-                   for name in ("uv.lock", "flare-cli/Cargo.lock", "heliopause/Cargo.lock") if (source / name).is_file()}
-    dependency_pin = False
-    if (source / "pyproject.toml").is_file() and (source / "uv.lock").is_file():
-        project = tomllib.loads((source / "pyproject.toml").read_text())
-        dependencies = project.get("project", {}).get("optional-dependencies", {}).get("prepare", [])
-        expected = "https://github.com/local-inference-lab/flashinfer.git@" + recipe["flashinfer_revision"]
-        lock = tomllib.loads((source / "uv.lock").read_text())
-        dependency_pin = any(expected in dependency for dependency in dependencies) and any(
-            package.get("name") == "flashinfer-python"
-            and package.get("source", {}).get("git", "").endswith("#" + recipe["flashinfer_revision"])
-            for package in lock.get("package", []))
+    if has_recipes:
+        recipes_dir = stack_root / "hyperflare-recipes"
+        flashinfer_dir = stack_root / "flashinfer"
+        recipes_head = command_output(["git", "-C", str(recipes_dir), "rev-parse", "HEAD"]) if recipes_dir.is_dir() else None
+        recipes_dirty = command_output(["git", "-C", str(recipes_dir), "status", "--porcelain"]) if recipes_dir.is_dir() else None
+        flashinfer_head = command_output(["git", "-C", str(flashinfer_dir), "rev-parse", "HEAD"]) if flashinfer_dir.is_dir() else None
+        flashinfer_dirty = command_output(["git", "-C", str(flashinfer_dir), "status", "--porcelain"]) if flashinfer_dir.is_dir() else None
+        # Local offline split checkouts only modify pyproject.toml/uv.lock to point at local sibling repos.
+        def _only_local_pin_edits(porcelain):
+            if porcelain is None:
+                return False
+            files = {line.split()[-1] for line in porcelain.splitlines() if line.strip()}
+            return files <= {"pyproject.toml", "uv.lock"}
+        if _only_local_pin_edits(source_dirty):
+            source_dirty = ""
+        lock_sources = (
+            ("uv.lock", recipes_dir / "uv.lock"),
+            ("flare-cli/Cargo.lock", source / "flare-cli/Cargo.lock"),
+            ("heliopause/Cargo.lock", source / "heliopause/Cargo.lock"),
+        )
+        lock_hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
+                       for name, path in lock_sources if path.is_file()}
+        dependency_pin = (
+            recipes_head == recipe["hyperflare_recipes_revision"]
+            and _only_local_pin_edits(recipes_dirty)
+            and flashinfer_head == recipe["flashinfer_revision"]
+            and flashinfer_dirty == ""
+        )
+    else:
+        lock_hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
+                       for name in ("uv.lock", "flare-cli/Cargo.lock", "heliopause/Cargo.lock") if (source / name).is_file()}
+        dependency_pin = False
+        if (source / "pyproject.toml").is_file() and (source / "uv.lock").is_file():
+            project = tomllib.loads((source / "pyproject.toml").read_text())
+            dependencies = project.get("project", {}).get("optional-dependencies", {}).get("prepare", [])
+            expected = "https://github.com/local-inference-lab/flashinfer.git@" + recipe["flashinfer_revision"]
+            lock = tomllib.loads((source / "uv.lock").read_text())
+            dependency_pin = any(expected in dependency for dependency in dependencies) and any(
+                package.get("name") == "flashinfer-python"
+                and package.get("source", {}).get("git", "").endswith("#" + recipe["flashinfer_revision"])
+                for package in lock.get("package", []))
     return {
         "hostname": platform.node(), "architecture": platform.machine(), "kernel": platform.release(),
         "rank": rank, "disk_path": str(disk_path), "disk_free_bytes": disk.free, "memory_bytes": memory,

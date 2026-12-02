@@ -11,9 +11,13 @@ def sha256(path):
 def verify_plan(recipe, plan):
     expected = {'repository': recipe['model'], 'revision': recipe['checkpoint_revision'],
                 'tensor_parallel': 2, 'max_concurrency': recipe['concurrency'],
-                'prefill_chunk': recipe['prefill_chunk'], 'context_parallel': False,
+                'prefill_chunk': recipe['prefill_chunk'],
+                'context_parallel': recipe.get('context_parallel', False),
                 'language_model_only': True,
                 'native_dense_activations': recipe.get('native_dense_activations', False)}
+    for key in ('row_shard_prefill', 'row_shard_attention'):
+        if key in recipe:
+            expected[key] = recipe[key]
     for key, value in expected.items():
         if type(plan.get(key)) is not type(value) or plan[key] != value:
             raise ValueError(f'resolved plan {key} differs from recipe')
@@ -42,11 +46,16 @@ def export_receipt(recipe, command, log, previous_primaries):
     primary = (Path(entries[0]) / 'model.safetensors').resolve()
     if not primary.is_relative_to(root / 'cores') or primary in previous_primaries:
         raise ValueError('export must publish a new primary inside the candidate cache')
-    return {'schema': 1, 'evidence': 'successful local export; unsigned supplemental provenance',
-            'core_primary': str(primary), 'core_primary_sha256': sha256(primary),
-            'plan': plans[0], 'argv': command, 'log_sha256': sha256(log),
-            'flare_revision': recipe['flare_revision'],
-            'checkpoint_revision': recipe['checkpoint_revision']}
+    receipt = {'schema': 1, 'evidence': 'successful local export; unsigned supplemental provenance',
+               'core_primary': str(primary), 'core_primary_sha256': sha256(primary),
+               'plan': plans[0], 'argv': command, 'log_sha256': sha256(log),
+               'flare_revision': recipe['flare_revision'],
+               'checkpoint_revision': recipe['checkpoint_revision']}
+    if 'flashinfer_revision' in recipe:
+        receipt['flashinfer_revision'] = recipe['flashinfer_revision']
+    if 'hyperflare_recipes_revision' in recipe:
+        receipt['hyperflare_recipes_revision'] = recipe['hyperflare_recipes_revision']
+    return receipt
 
 
 def verify_export_receipt(recipe, state):
@@ -66,6 +75,11 @@ def verify_export_receipt(recipe, state):
     for key in ('flare_revision', 'checkpoint_revision'):
         if receipt.get(key) != recipe[key]:
             raise ValueError('export provenance source pin differs from recipe')
+    if 'hyperflare_recipes_revision' in recipe:
+        if receipt.get('hyperflare_recipes_revision') != recipe['hyperflare_recipes_revision']:
+            raise ValueError('export provenance hyperflare_recipes pin differs from recipe')
+        if receipt.get('flashinfer_revision') != recipe['flashinfer_revision']:
+            raise ValueError('export provenance flashinfer pin differs from recipe')
     native = recipe.get('native_dense_activations', False)
     if receipt.get('plan', {}).get('native_dense_activations') is not native:
         raise ValueError('accepted core activation option differs from recipe')
