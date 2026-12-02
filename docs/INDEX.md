@@ -17,6 +17,7 @@ Separates active operational runbooks from reference benchmarks and historical q
 - [03-gate.md](03-gate.md) — Pre-registered A/B gate definitions and speed smoke protocol.
 - [04-reasoning.md](04-reasoning.md) — Native reasoning effort template behavior (omitted=`Max`, `low`, `high`, `max`).
 - [06-alternatives.md](06-alternatives.md) — Same-checkpoint engine comparison across Flare, vLLM-B12X, and TensorFold.
+- [68-dfly2-b6-offline-gate.md](68-dfly2-b6-offline-gate.md) — Offline feasibility, exact TP2 unified-memory budget, and upstream blockers for `AngelSlim/GLM-5.3-Flash-DFly2-B6` speculative drafting.
 
 ## Historical Qualification & Investigation Records (Nov 2026)
 - `08-flare-build-window.md` through `20-flare-native-trace-gate.md` — Initial Flare build, export, precision audit, scale audits, and native scheduler patch gates.
