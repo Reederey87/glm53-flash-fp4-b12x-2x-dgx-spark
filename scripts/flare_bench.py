@@ -14,7 +14,7 @@ import threading
 import time
 import urllib.request
 
-from spec_metrics import counter_delta, parse_counters
+from spec_metrics import counter_delta, parse_counters, parse_per_position, per_position_delta
 
 
 def digest(value):
@@ -143,7 +143,8 @@ def main():
 
         def metrics():
             with urllib.request.urlopen(args.base + "/metrics", timeout=10) as response:
-                return parse_counters(response.read().decode(), args.engine)
+                raw = response.read().decode()
+                return parse_counters(raw, args.engine), (parse_per_position(raw) if args.engine == "flare" else {})
 
         for rep in range(args.reps):
             for concurrency in map(int, args.concurrency.split(",")):
@@ -167,15 +168,19 @@ def main():
                         nonce = digest([args.seed, rep, concurrency, task, i])[:24]
                         item.update(messages=[{"role": "user", "content": f"Session {nonce}. {prompt}"}], max_tokens=args.decode_tokens)
                         bodies.append(item)
-                    before = metrics()
+                    before, before_pos = metrics()
                     rows, wall = batch("/v1/chat/completions", bodies)
-                    delta = counter_delta(before, metrics(), args.engine)
-                    emit({"kind": "decode", "task": task, "rep": rep, "concurrency": concurrency,
-                          "slot_cap": args.slot_cap, "wall_s": wall, "requests": rows,
-                          "aggregate_tok_s": sum(r["completion_tokens"] for r in rows) / wall,
-                          "speculative_delta": delta,
-                          "acceptance_length": 1 + delta["accepted"] / delta["drafts"],
-                          "draft_accept_rate": delta["accepted"] / delta["draft_tokens"]})
+                    after, after_pos = metrics()
+                    delta = counter_delta(before, after, args.engine)
+                    record = {"kind": "decode", "task": task, "rep": rep, "concurrency": concurrency,
+                              "slot_cap": args.slot_cap, "wall_s": wall, "requests": rows,
+                              "aggregate_tok_s": sum(r["completion_tokens"] for r in rows) / wall,
+                              "speculative_delta": delta,
+                              "acceptance_length": 1 + delta["accepted"] / delta["drafts"],
+                              "draft_accept_rate": delta["accepted"] / delta["draft_tokens"]}
+                    if before_pos or after_pos:
+                        record["per_position_acceptance"] = per_position_delta(before_pos, after_pos)
+                    emit(record)
 
 
 if __name__ == "__main__":
