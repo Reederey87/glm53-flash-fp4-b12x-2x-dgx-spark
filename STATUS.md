@@ -736,3 +736,4 @@ Research paused; current operations, failed-attempt evidence and resume checkpoi
 - 2026-12-12 — Adopted the verified measurement, provenance and passive watchdog kit from PRs #28–30 on both Sparks. Model and production pins unchanged.
 - 2026-12-12 — [Warm-restart ABBA](receipts/flare-warm-restart-20261211/README.md) rejected removal of the failed sudo calls. One of two candidate starts met the pool target. Retained the original start script.
 - 2026-12-12 — [Targeted prefix file advice](receipts/flare-file-advice-20261212/README.md) met the warm-pool band twice, but c1 code decode fell 4.01% and 2.93%. Restored the original startup scripts and production cache on both ranks.
+- 2026-12-12 — Flare candidate readiness, production readiness and the watchdog require HTTP 200 and JSON status ok. The legacy rollback health contract is unchanged.

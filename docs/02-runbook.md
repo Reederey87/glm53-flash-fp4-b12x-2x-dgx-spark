@@ -158,3 +158,12 @@ failure. An unavailable measurement is a probe fault. Neither observation initia
 a heal. To collect just the observations, run
 `uv run --offline --no-project --python /usr/bin/python3 scripts/flare_watchdog.py --roce-report`
 on the head. Keep the watchdog at the same path on both hosts.
+
+### Readiness for sleep-capable runtimes
+
+Native Flare can return HTTP 200 while sleeping. The candidate supervisor,
+owner and watchdog require a JSON object with `status` equal to `ok`.
+For a manual check, use `curl -fsS http://127.0.0.1:8001/health | jq -e '.status=="ok"'`.
+Use the existing maintenance marker and disable periodic checks before a
+planned pause. This JSON requirement applies only to Flare. Preserve the
+empty-body HTTP 200 check on the legacy rollback port.
