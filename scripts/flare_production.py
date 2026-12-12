@@ -35,13 +35,23 @@ def fingerprints(recipe, core_bytes):
             'native_arm': recipe.get('native_arm', 'upstream')}
 
 
-def validate_pin(pin, decision_bytes, actual, rank):
+def validate_pin(pin, decision_bytes, actual, rank, *, root=ROOT):
     decision = json.loads(decision_bytes)
     if (pin.get('schema') != 1 or pin.get('decision_sha256') != digest(decision_bytes) or
             pin.get('ranks', {}).get(str(rank)) != actual or
             decision.get('native_arm') != actual['native_arm']):
         raise ValueError('production pin or qualification decision does not match runtime')
     capacity_floor(decision)
+    arm = actual['native_arm']
+    if arm != 'upstream':
+        if not re.fullmatch('[0-9a-f]{64}', arm):
+            raise ValueError('invalid production native arm')
+        manifest = json.loads((root / 'native' / arm / 'manifest.json').read_bytes())
+        if manifest.get('kind') == 'upstream-binary-refresh' or 'flare_binary_revision' in decision:
+            revision = decision.get('flare_binary_revision')
+            if (not isinstance(revision, str) or not re.fullmatch('[0-9a-f]{40}', revision)
+                    or revision != manifest.get('flare_binary_revision')):
+                raise ValueError('production binary revision differs from decision')
     return decision
 
 
@@ -377,7 +387,7 @@ def main():
         print(json.dumps(actual))
         return
     decision = validate_pin(json.loads((root / 'local/production-pin.json').read_text()),
-                 (root / 'local/production-decision.json').read_bytes(), actual, args.rank)
+                 (root / 'local/production-decision.json').read_bytes(), actual, args.rank, root=root)
     if recipe.get('scheduler_trace', 'off') != 'off':
         raise ValueError('production tracing must be off')
     # Checks the selected native executable, patch, locks, publisher and core.

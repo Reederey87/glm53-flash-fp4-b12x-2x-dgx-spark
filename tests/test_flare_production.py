@@ -118,9 +118,9 @@ class ProductionSafetyTests(unittest.TestCase):
                          enabled=True, owner='active', healthy=False)
 
     def test_recipe_core_or_decision_drift_prevents_startup(self):
-        recipe = {'native_arm': 'a' * 64, 'serve_reserve_gib': 4}
+        recipe = {'native_arm': 'upstream', 'serve_reserve_gib': 4}
         actual = fingerprints(recipe, b'accepted core')
-        decision_bytes = json.dumps({'status': 'qualified', 'native_arm': 'a' * 64}).encode()
+        decision_bytes = json.dumps({'status': 'qualified', 'native_arm': 'upstream'}).encode()
         pin = {'schema': 1, 'decision_sha256': hashlib.sha256(decision_bytes).hexdigest(),
                'ranks': {'0': actual}}
         validate_pin(pin, decision_bytes, actual, 0)

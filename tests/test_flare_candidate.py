@@ -65,8 +65,8 @@ class CandidateTests(unittest.TestCase):
                     incumbent_state="inactive", tools={"uv": "/bin/uv"},
                     native_packages={"openssl": "3.0"},
                     source_head=self.recipe["flare_revision"], source_dirty="",
-                    flashinfer_pin_matches=True,
-                    lock_sha256={"uv.lock": "a", "flare-cli/Cargo.lock": "b", "heliopause/Cargo.lock": "c"},
+                    flashinfer_pin_matches=True, resolved_flashinfer_revision=self.recipe['flashinfer_revision'],
+                    lock_sha256={"uv.lock": "a", "flare-cli/Cargo.lock": "b", "helios/Cargo.lock": "c"},
                     checkpoint_missing=[], gpu_driver="NVIDIA GB10, 580.178.04")
 
     def test_live_head_is_rejected_before_preparation(self):
