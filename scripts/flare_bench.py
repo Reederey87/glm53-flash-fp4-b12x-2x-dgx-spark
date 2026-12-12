@@ -103,6 +103,8 @@ def main():
     parser.add_argument("--concurrency", default="1,2,4,8")
     parser.add_argument("--decode-tokens", type=int, default=200)
     parser.add_argument("--slot-cap", type=int, default=4)
+    parser.add_argument("--arm-evidence", nargs=2, metavar=("HEAD", "WORKER"),
+                        help="attach both pre-launch receipts for a Flare A/B window")
     args = parser.parse_args()
     args.base = args.base.rstrip("/")
     if args.reps < 1 or args.decode_tokens < 2:
