@@ -738,3 +738,4 @@ Research paused; current operations, failed-attempt evidence and resume checkpoi
 - 2026-12-12 — [Targeted prefix file advice](receipts/flare-file-advice-20261212/README.md) met the warm-pool band twice, but c1 code decode fell 4.01% and 2.93%. Restored the original startup scripts and production cache on both ranks.
 - 2026-12-12 — Flare candidate readiness, production readiness and the watchdog require HTTP 200 and JSON status ok. The legacy rollback health contract is unchanged.
 - 2026-12-12 — Adopted [awake health checks](receipts/flare-awake-health-20261212/README.md) on both Sparks. Recovered 6,974,464 KV and API 7/7. The c4 prose p99 event gap rose 17.41% in the comparison.
+- 2026-12-12 — [Prefix payload advice](receipts/flare-prefix-payload-20261212/README.md) missed both pool checks and regressed c4 prose decode. Restored the approved kit and verified five NVMe restores.

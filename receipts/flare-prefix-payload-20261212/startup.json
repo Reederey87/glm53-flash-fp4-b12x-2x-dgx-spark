@@ -1,0 +1,227 @@
+[
+  {
+    "arm": "A1",
+    "advice": [
+      null,
+      null
+    ],
+    "helper_warnings": 2,
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120712648,
+        "MemAvailable_kb": 120229580,
+        "Cached_kb": 2691684,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 119498388,
+        "MemAvailable_kb": 119868216,
+        "Cached_kb": 3520008,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6966272,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "e1c3e37f159a558f45f0a079697532e31636020bb789abf34ced848917c9ac28"
+  },
+  {
+    "arm": "B1",
+    "advice": [
+      {
+        "offset": 65536,
+        "files": 121,
+        "bytes_advised": 17376540551,
+        "errors": 0
+      },
+      {
+        "offset": 65536,
+        "files": 121,
+        "bytes_advised": 17374659071,
+        "errors": 0
+      }
+    ],
+    "helper_warnings": 0,
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 122224488,
+        "MemAvailable_kb": 120950384,
+        "Cached_kb": 1261684,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 120705900,
+        "MemAvailable_kb": 119899632,
+        "Cached_kb": 2191064,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6974464,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "e2765e509b1a891a7b72316605daee5c36c1d001e9d89f700594cd10b283e3ff"
+  },
+  {
+    "arm": "B2",
+    "advice": [
+      {
+        "offset": 65536,
+        "files": 121,
+        "bytes_advised": 17382602321,
+        "errors": 0
+      },
+      {
+        "offset": 65536,
+        "files": 121,
+        "bytes_advised": 17381059673,
+        "errors": 0
+      }
+    ],
+    "helper_warnings": 0,
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 122536844,
+        "MemAvailable_kb": 121150592,
+        "Cached_kb": 1141904,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 120946776,
+        "MemAvailable_kb": 120156016,
+        "Cached_kb": 2216848,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6990336,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "48c655be9b71e027099af9faf73d5e8e64134c3145e387e65427212efaf5d2d5"
+  },
+  {
+    "arm": "A2",
+    "advice": [
+      null,
+      null
+    ],
+    "helper_warnings": 2,
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120698140,
+        "MemAvailable_kb": 120430264,
+        "Cached_kb": 2975412,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118487628,
+        "MemAvailable_kb": 119956860,
+        "Cached_kb": 4591220,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6966272,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "23e16f3f8416b36588407ac5edff6b29c1d76500e06213cdac44b7dad52b0fb0"
+  },
+  {
+    "arm": "restore",
+    "advice": [
+      null,
+      null
+    ],
+    "helper_warnings": 2,
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 122303204,
+        "MemAvailable_kb": 121090448,
+        "Cached_kb": 1472140,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118583860,
+        "MemAvailable_kb": 120008288,
+        "Cached_kb": 4542588,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6990336,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": null
+  }
+]

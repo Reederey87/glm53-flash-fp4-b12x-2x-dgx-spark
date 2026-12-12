@@ -1,4 +1,4 @@
-"""Release completed core and prefix file pages before the unchanged memory gate.
+"""Release completed candidate core file pages before the unchanged memory gate.
 
 Linux POSIX_FADV_DONTNEED is advisory and does not delete file data. Flush first;
 the following preflight still decides whether enough physical memory is free.
@@ -6,56 +6,9 @@ the following preflight still decides whether enough physical memory is free.
 import fcntl
 import json
 import os
-import pwd
-import stat
-import subprocess
 from pathlib import Path
-
-
-def release_prefix_payloads(directory):
-    """Keep the front of each record hot for Selene's metadata scan.
-
-    The 64 KiB window covers typical startup reads on this deployment. Larger
-    packed directories can be read back from disk. Never parse or rewrite data.
-    """
-    page = os.sysconf('SC_PAGESIZE')
-    offset = ((64 * 1024 + page - 1) // page) * page
-    report = {'offset': offset, 'files': 0, 'bytes_advised': 0, 'errors': 0}
-
-    def failed(_error):
-        report['errors'] += 1
-
-    if not directory.exists():
-        return report
-    for _, _, names, parent in os.fwalk(directory, follow_symlinks=False, onerror=failed):
-        for name in names:
-            if not name.endswith('.ckpt'):
-                continue
-            try:
-                info = os.stat(name, dir_fd=parent, follow_symlinks=False)
-                if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-                        or info.st_uid != os.getuid() or info.st_size <= offset):
-                    continue
-                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-                try:
-                    before = os.fstat(fd)
-                    if not os.path.samestat(info, before) or before.st_nlink != 1:
-                        raise RuntimeError('prefix file replaced before cache release')
-                    os.fdatasync(fd)
-                    os.posix_fadvise(fd, offset, 0, os.POSIX_FADV_DONTNEED)
-                    after = os.stat(name, dir_fd=parent, follow_symlinks=False)
-                    if (not os.path.samestat(before, after) or before.st_size != after.st_size
-                            or before.st_ctime_ns != after.st_ctime_ns
-                            or before.st_mtime_ns != after.st_mtime_ns):
-                        raise RuntimeError('prefix file changed during cache release')
-                    report['files'] += 1
-                    report['bytes_advised'] += before.st_size - offset
-                finally:
-                    os.close(fd)
-            except OSError as error:
-                # File advice is optional. The two-rank memory gate remains mandatory.
-                failed(error)
-    return report
+import pwd
+import subprocess
 
 
 def main():
@@ -88,9 +41,7 @@ def main():
                         raise RuntimeError(f'core changed during cache release: {path}')
                 files += 1
                 total += before.st_size
-        prefix = release_prefix_payloads(root / 'prefix-cache')
         print(json.dumps({'files': files, 'file_bytes_advised': total, 'data_deleted': False,
-                          'prefix_cache': prefix,
                           'memory_gate_still_required': True}))
 
 

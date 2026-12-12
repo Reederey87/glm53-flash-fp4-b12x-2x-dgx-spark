@@ -28,3 +28,5 @@ in [`docs/INDEX.md`](../docs/INDEX.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 The [targeted file-advice comparison](flare-file-advice-20261212/README.md) records the second rejected startup experiment.
 
 The [awake-health comparison](flare-awake-health-20261212/README.md) records the adopted native readiness and watchdog changes.
+
+The [prefix payload experiment](flare-prefix-payload-20261212/README.md) preserves the rejected range-advice patch and the production restore replay.
