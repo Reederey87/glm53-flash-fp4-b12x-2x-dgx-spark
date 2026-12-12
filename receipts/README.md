@@ -1,6 +1,6 @@
 # Current Production Receipts (2026-12-02 Release)
 
-Only receipts backing the active production deployment are retained here. Earlier
+See the [warm-restart experiment](flare-warm-restart-20261211/README.md) for the rejected startup change. Earlier
 qualification runs and superseded A/B arms remain in git history and are summarized
 in [`docs/INDEX.md`](../docs/INDEX.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 

@@ -71,6 +71,6 @@ The spread is ~2.26–2.39 M, so the floor rejects a substantial fraction of oth
 Two mitigations, tracked separately from this note:
 
 - bounded automatic retry of a validated shortfall (PR #4);
-- the proposed global page-cache flush was unavailable on the deployed pair.
-  The current [runbook](02-runbook.md) describes targeted core file advice and
-  the two-host memory gate.
+- flush the page cache before each start (`sync; echo 3 > /proc/sys/vm/drop_caches`, the kit's own
+  MEM-4) to reduce the variance that trips the gate. The flush belongs **before** a start; doing it
+  after one changes nothing.
