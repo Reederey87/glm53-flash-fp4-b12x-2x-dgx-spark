@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import flare_bench
 from decode_bench import acceptance
 from flare_arm_evidence import collect, load_pair, CORE_ABIS, WIRE_LAYOUTS
 from flare_candidate import RECIPE, load_recipe, inspect_host, blockers, render
@@ -205,6 +206,31 @@ class WindowTests(unittest.TestCase):
                 self.root, rank, arm, 2, "Node 0", lambda: {"bytes": 4 << 30, "median_GB_s": 230}
             )
             path.write_text(json.dumps(evidence))
+        # Exercise the actual CLI through the manifest write, stopping at warmup.
+        for paired in (True, False):
+            out = self.root / f"bench-{paired}.jsonl"
+            argv = [
+                "flare_bench.py",
+                "--base",
+                "http://localhost",
+                "--engine",
+                "flare",
+                "--tokenizer",
+                str(paths[0]),
+                "--out",
+                str(out),
+            ]
+            if paired:
+                argv += ["--arm-evidence", *map(str, paths)]
+            with (
+                patch.object(sys, "argv", argv),
+                patch.object(flare_bench, "vocabulary", return_value=[1]),
+                patch.object(flare_bench, "stream", side_effect=RuntimeError("warmup")),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "warmup"):
+                    flare_bench.main()
+            manifest = json.loads(out.read_text())["manifest"]
+            self.assertEqual(manifest.get("arm_evidence"), load_pair(paths) if paired else None)
         row = load_pair(paths)[0]
         self.assertEqual(
             (row["wire_schema"], row["proxy_abi"], row["relaunches_since_boot"]), (6, 14, 2)
