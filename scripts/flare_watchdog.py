@@ -19,6 +19,7 @@ import time
 import urllib.request
 
 from flare_production import _runtime_defaults
+from flare_run import flare_healthy
 
 ROOT = Path('/home/nvidia/b12x-flare')
 OWNER = 'b12x-flare-production.service'
@@ -279,8 +280,7 @@ def main():
             try:
                 ranks = [state('b12x-flare@0.service'),
                          state('b12x-flare@1.service', True, worker_address)]
-                with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/health', timeout=8) as response:
-                    healthy = ranks == ['active', 'active'] and response.status == 200
+                healthy = ranks == ['active', 'active'] and flare_healthy(api_port, timeout=8)
             except (OSError, subprocess.SubprocessError):
                 pass
             if healthy:

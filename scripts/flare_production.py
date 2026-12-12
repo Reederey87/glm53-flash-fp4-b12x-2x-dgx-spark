@@ -13,7 +13,7 @@ import traceback
 import urllib.request
 
 from flare_candidate import RECIPE, load_recipe
-from flare_run import serving_command, serving_recipe
+from flare_run import flare_healthy, serving_command, serving_recipe
 
 ROOT = Path('/home/nvidia/b12x-flare')
 
@@ -406,19 +406,18 @@ def main():
         states = [rank_state(rank, worker_address) for rank in (0, 1)]
         started = startup_progress(states, started)
         try:
-            with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/health', timeout=3) as response:
-                if response.status == 200 and states == ['active', 'active']:
-                    with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/metrics', timeout=5) as metrics:
-                        scrape = metrics.read().decode()
-                        capacity = validate_capacity(scrape, capacity_floor(decision))
-                        host_cache = parse_host_cache_metrics(scrape)
-                    print(json.dumps({'ranks': states, 'health': 200, 'capacity': capacity,
-                                      'memory': memory_state(),
-                                      'memory_pre_sizing': presizing_memory(),
-                                      'serve_log': collect_serve_logs(base_recipe),
-                                      'host_cache': host_cache,
-                                      'release_status': decision['status']}), flush=True)
-                    return
+            if states == ['active', 'active'] and flare_healthy(api_port, timeout=3):
+                with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/metrics', timeout=5) as metrics:
+                    scrape = metrics.read().decode()
+                    capacity = validate_capacity(scrape, capacity_floor(decision))
+                    host_cache = parse_host_cache_metrics(scrape)
+                print(json.dumps({'ranks': states, 'health': 200, 'capacity': capacity,
+                                  'memory': memory_state(),
+                                  'memory_pre_sizing': presizing_memory(),
+                                  'serve_log': collect_serve_logs(base_recipe),
+                                  'host_cache': host_cache,
+                                  'release_status': decision['status']}), flush=True)
+                return
         except OSError:
             pass
         time.sleep(2)

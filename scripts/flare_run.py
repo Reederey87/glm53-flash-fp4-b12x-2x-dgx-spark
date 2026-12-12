@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from http.client import HTTPException
 import json
 import os
 import re
@@ -19,6 +20,21 @@ from flare_candidate import (
 )
 from flare_config import ALLOWED_ENV_KEYS, apply_env_ledger
 from flare_provenance import export_receipt, verify_export_receipt
+
+
+def flare_healthy(port, *, timeout):
+    """A sleeping Flare process can return 200 but cannot serve generations."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=timeout) as response:
+            if response.status != 200:
+                return False
+            data = response.read(4097)
+            if len(data) > 4096:
+                return False
+            body = json.loads(data)
+    except (OSError, HTTPException, ValueError, RecursionError):
+        return False
+    return isinstance(body, dict) and body.get("status") == "ok"
 
 
 def serving_recipe(recipe):
@@ -286,13 +302,9 @@ def main():
                     if peer.stdout.strip() not in ("active", "activating"):
                         raise RuntimeError("serving peer exited")
                     if not ready:
-                        try:
-                            with urllib.request.urlopen(f'http://127.0.0.1:{recipe["api_port"]}/health', timeout=2) as response:
-                                ready = response.status == 200
-                        except OSError:
-                            pass
+                        ready = flare_healthy(recipe["api_port"], timeout=2)
                         if ready:
-                            print("Candidate health HTTP 200; hardware qualification remains required", flush=True)
+                            print("Candidate health HTTP 200, status ok; hardware qualification remains required", flush=True)
                         elif time.monotonic() > deadline:
                             raise RuntimeError("candidate readiness timed out")
             time.sleep(2)
