@@ -1,0 +1,13 @@
+2026-12-12 EST. Flare 0c(c), native health predicate only. No admin or proxy change.
+A = 6339108 runtime. SHA-256 run, production and watchdog:
+0be63043c4e22b1649df3f782bc0fd8a3d4d136986f0c17e4c09b2590a099b5f
+5a1bb77680755e51441f708266cc9b55597ac3fe918acec992c327d75a3e3ff0
+31f7c0af7de04cc46b4280b58880d1e5dcc0a2583ea66f73dd055975c65a4817
+B = 5008b88 (merged ebb0ae6), HTTP 200 with JSON status ok in all three checks. SHA-256 in same order:
+22092bf09aa27e97c7dba5b380c845f1bcfe308062f50d0c47c8871e86abac39
+5e9f3d70e220a6a85b92840eb26bb3f3a5334e0a4353ee0495fab75036888aa8
+19863e13c6424d3a1062c6e4c5722d11a65f0b08a9beb9af4487b3cac9e58308
+ABBA via production owner on same boot. Keep original prefix-cache at before-A1-cache and use isolated empty disk directories at each start. No change to pins, environment, binary f754cd21 (571a4471, wire6, ABI14), core 61367345, checkpoint 76348ddb, TP2 CP row-shard, 4 slots, MTP3, chunk4096, mixed cap512, balanced, reserve4, CPU ZKV1 200GiB/rank, Max default. Capture both idle probes, launch hashes, owner readiness, both rank commands, timer, proxy and new candidate health log.
+Require sleeping, non-200 and malformed fixture rejection on B, awake checks on both arms, owner first attempt pool >=4200000, pins and 10/10 drift per arm, startup API 7/7 and active watchdog. Stop load on either MemFree below 1572864 KiB, observation error or loss of health. Do not judge incomplete data.
+Full matrix per launch using flare_bench.py d5e8929 seed 2026121203 with paired rank evidence. Warm once. Match every input hash, cold 8192 16384 32768 65536 131072 at c1/2/4/8 with cap4, prose/code 200-token decode, p99 event gap, aggregate counter and depth deltas. Reject a robust >2% loss (both order-pairs exceed 2% at same point or median paired change worse than -2%) for per-request prefill, aggregate decode, acceptance length or acceptance rate.
+Restore original disk cache on both stopped ranks after A2. Roll back via saved A files and hashes. Keep B only after passing checks and confirming production recovery per owner approval. No adoption of an access policy or claim of peer verification.
