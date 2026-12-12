@@ -26,3 +26,5 @@ in [`docs/INDEX.md`](../docs/INDEX.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 | [`flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl`](flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl) | Simultaneous `2 × 1,000,000`-token cold concurrent admission on context-parallel TP2 with 0 preemptions and 0 OOMs. |
 
 The [targeted file-advice comparison](flare-file-advice-20261212/README.md) records the second rejected startup experiment.
+
+The [awake-health comparison](flare-awake-health-20261212/README.md) records the adopted native readiness and watchdog changes.

@@ -1,0 +1,182 @@
+[
+  {
+    "arm": "A1",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 121476628,
+        "MemAvailable_kb": 120390572,
+        "Cached_kb": 1712832,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118171840,
+        "MemAvailable_kb": 119908568,
+        "Cached_kb": 4887664,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6990336,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200; hardware qualification remains required",
+    "raw_matrix_sha256": "153882ece7846cb242524b0f0cfddca62fc2c7afe210ee298828a8f72d5e7c26"
+  },
+  {
+    "arm": "B1",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120267784,
+        "MemAvailable_kb": 120600976,
+        "Cached_kb": 3533872,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118450480,
+        "MemAvailable_kb": 120246736,
+        "Cached_kb": 4950020,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7013888,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "142013b674e78aafc30b027995ab324ae60d8b6de1b62a77fe9ba3f6423cf1e1"
+  },
+  {
+    "arm": "B2",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120443096,
+        "MemAvailable_kb": 120403784,
+        "Cached_kb": 3156672,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118377948,
+        "MemAvailable_kb": 120060948,
+        "Cached_kb": 4831632,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7013888,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": "c4e6e1c0eeda5bb98284fb7ad406365071ee6fcc443a8500993a60e059e3c52c"
+  },
+  {
+    "arm": "A2",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120475684,
+        "MemAvailable_kb": 120459480,
+        "Cached_kb": 3165452,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118359308,
+        "MemAvailable_kb": 119813884,
+        "Cached_kb": 4594468,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6958592,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200; hardware qualification remains required",
+    "raw_matrix_sha256": "0a3e896dc111e010d21d6527ef90a192082e9ceff6408c1a005bb4fb41d6a742"
+  },
+  {
+    "arm": "restore",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 121165964,
+        "MemAvailable_kb": 120485976,
+        "Cached_kb": 2410980,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118689044,
+        "MemAvailable_kb": 119759008,
+        "Cached_kb": 4211276,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 6974464,
+    "ranks": [
+      "active",
+      "active"
+    ],
+    "health": 200,
+    "launcher_check": "Candidate health HTTP 200, status ok; hardware qualification remains required",
+    "raw_matrix_sha256": null
+  }
+]
