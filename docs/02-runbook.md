@@ -113,3 +113,37 @@ Read docs/63 and the ignored canonical `spec/TODO.md`. Rebase old controllers
 onto the current Flare owner, register a new gate and rollback, and perform Exa
 MCP lookup plus local source review before critical changes. Do not run the
 staged warmup or capacity windows blindly. Do not change host driver/kernel.
+
+## A/B arm receipts
+
+Stage the catalog `patches/MANIFEST.json` alongside any selected runtime patch on **both**
+hosts before updating the verification scripts. A refreshed binary with a patch must
+match the catalog path and digest. Production also checks the binary revision against
+the approved decision. A candidate can use a different revision.
+
+During an approved window, after stopping both ranks and passing the idle memory
+gate, collect one pre-launch receipt per host. Use a new directory for every launch.
+Run from the runtime root, with the selected arm already in the ledger.
+
+```bash
+source scripts/flare_env.sh
+uv run --offline --no-project --python upstream/s5-stack/hyperflare-recipes/.venv/bin/python \
+  scripts/flare_arm_evidence.py --rank "${rank:?}" --out "${window:?}/rank-$rank.json"
+```
+
+Copy the worker receipt to the head. For each Flare A/B measurement pass
+`--arm-evidence "$window/rank-0.json" "$window/rank-1.json"` to `flare_bench.py` and
+`decode_bench.py`. Omission is for standalone diagnostics only. Keep both original
+receipts. Check the launched binaries, cores and boot IDs before interpreting rates.
+The probe times seven 4 GiB reads with a CUDA reduction and reports effective GB/s.
+The relaunch count uses prior systemd rank starts this boot, including failed starts
+that reached the supervisor. Manual launches and rotated journal history can bias it.
+Wire layouts come from the first value of Helios parallel `wire.rs::layout` at the
+manifest revision. The core ID selects the exported proxy ABI. Audit new IDs before
+adding them to the tables. Stream p99 is the nearest-rank gap between output events,
+which can contain multiple tokens under speculation.
+
+Split exports use the recipes project's uv environment and the matching sibling
+engine's Cargo manifest. A lockless Python project needs an immutable FlashInfer
+source or a path to the pinned clean sibling. Keep the resulting uv.lock and
+`local/build.sha256` together. Preserve prior build evidence before rebuilding.

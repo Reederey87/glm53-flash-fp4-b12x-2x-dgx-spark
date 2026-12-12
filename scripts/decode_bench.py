@@ -19,11 +19,9 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-SPEC = {
-    "accepted": "vllm:spec_decode_num_accepted_tokens_total",
-    "draft_tokens": "vllm:spec_decode_num_draft_tokens_total",
-    "drafts": "vllm:spec_decode_num_drafts_total",
-}
+from flare_arm_evidence import load_pair
+from spec_metrics import counter_delta, parse_counters, parse_per_position, per_position_delta
+
 CODE_PROMPT = (
     "Write a Python function `merge_intervals(intervals)` that merges overlapping "
     "closed intervals, handles an empty list, sorts by start, and returns a new list. "
@@ -59,25 +57,36 @@ def sse(url: str, body: dict) -> dict:
     return {"first": first, "end": time.perf_counter(), "usage": usage}
 
 
-def metrics(base: str) -> dict:
-    out = {v: 0.0 for v in SPEC.values()}
-    try:
-        with urllib.request.urlopen(f"{base}/metrics", timeout=10) as r:
-            for line in r.read().decode().splitlines():
-                if not line or line.startswith("#"):
-                    continue
-                parts = line.rsplit(" ", 1)
-                if len(parts) != 2:
-                    continue
-                name = parts[0].split("{", 1)[0]
-                if name in out:
-                    try:
-                        out[name] += float(parts[1])
-                    except ValueError:
-                        pass
-    except Exception:  # noqa: BLE001
-        return {}
-    return out
+def metrics(base: str) -> str:
+    with urllib.request.urlopen(f"{base}/metrics", timeout=10) as response:
+        return response.read().decode()
+
+
+def acceptance(before: str, after: str) -> dict:
+    engine = "flare" if "flare_speculative_drafts_total{" in before + after else "vllm"
+    positions = {}
+    if engine == "flare":
+        start, end = parse_per_position(before), parse_per_position(after)
+        if not start or not end:
+            raise ValueError("missing Flare position scrape")
+        positions = per_position_delta(start, end)
+    if positions and "flare_draft_request_rounds_total " not in before + after:
+        # Position-only exporters offer one depth-1 token per draft-bearing round.
+        drafts = positions["1"]["offered"]
+        accepted = sum(p["accepted"] for p in positions.values())
+        offered = sum(p["offered"] for p in positions.values())
+        if not drafts or not offered:
+            raise ValueError("speculative counters did not advance")
+    else:
+        # Flare's aggregate verification counts exclude proposals clipped at EOS.
+        counts = counter_delta(parse_counters(before, engine), parse_counters(after, engine), engine)
+        accepted, offered, drafts = counts["accepted"], counts["draft_tokens"], counts["drafts"]
+    return {
+        "accepted": accepted, "draft_tokens": offered, "drafts": drafts,
+        "accept_length": round(1 + accepted / drafts, 4),
+        "accept_rate": round(accepted / offered, 4),
+        "per_position_acceptance": positions,
+    }
 
 
 def one_round(base: str, model: str, conc: int, tokens: int) -> dict:
@@ -115,19 +124,12 @@ def one_round(base: str, model: str, conc: int, tokens: int) -> dict:
     per_req = statistics.mean([c / max(s, 1e-9) for c, s in
                                zip([((r["usage"] or {}).get("completion_tokens") or 0) for r in out], spans)]) \
         if spans else 0.0
-    acc = dec = drf = None
-    if m0 and m1:
-        acc = m1[SPEC["accepted"]] - m0[SPEC["accepted"]]
-        dec = m1[SPEC["draft_tokens"]] - m0[SPEC["draft_tokens"]]
-        drf = m1[SPEC["drafts"]] - m0[SPEC["drafts"]]
     return {
         "concurrency": conc, "ok": len(out), "errors": errs,
         "completion_tokens": completion,
         "aggregate_tok_s": round(agg, 3),
         "per_request_tok_s": round(per_req, 3),
-        "accepted": acc, "draft_tokens": dec, "drafts": drf,
-        "accept_length": round(1 + acc / drf, 4) if acc is not None and drf else None,
-        "accept_rate": round(acc / dec, 4) if acc is not None and dec else None,
+        **acceptance(m0, m1),
     }
 
 
@@ -140,6 +142,8 @@ def main() -> int:
     ap.add_argument("--concurrency", default="1,2,4,8")
     ap.add_argument("--label", required=True)
     ap.add_argument("--out", default="receipts")
+    ap.add_argument("--arm-evidence", nargs=2, metavar=("HEAD", "WORKER"),
+                    help="attach both pre-launch receipts for a Flare A/B window")
     args = ap.parse_args()
     base = args.base.rstrip("/")
     os.makedirs(args.out, exist_ok=True)
@@ -147,6 +151,8 @@ def main() -> int:
     result = {"label": args.label, "stamp": stamp, "base": base, "reps": args.reps,
               "tokens": args.tokens, "rounds": [], "medians": {}}
 
+    if args.arm_evidence:
+        result["arm_evidence"] = load_pair(args.arm_evidence)
     print(f"[b12x] decode bench {args.label}: {args.reps} reps at c={args.concurrency}")
     sse(f"{base}/v1/chat/completions", {"model": args.model,
         "messages": [{"role": "user", "content": "warmup"}], "max_tokens": 4,

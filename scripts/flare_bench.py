@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.request
 
+from flare_arm_evidence import load_pair
 from spec_metrics import counter_delta, parse_counters, parse_per_position, per_position_delta
 
 
@@ -44,6 +45,7 @@ def stream(base, route, body):
     first = None
     usage = None
     text = []
+    arrivals = []
     done = False
     with urllib.request.urlopen(request, timeout=1800) as response:
         for raw in response:
@@ -63,8 +65,9 @@ def stream(base, route, body):
                 delta = choice.get("delta") or {}
                 piece = choice.get("text") or delta.get("content") or delta.get("reasoning_content") or delta.get("reasoning")
                 if piece:
+                    arrivals.append(time.perf_counter())
                     if first is None:
-                        first = time.perf_counter()
+                        first = arrivals[-1]
                     text.append(piece)
     end = time.perf_counter()
     if not done or first is None or not usage or not usage.get("completion_tokens"):
@@ -73,8 +76,10 @@ def stream(base, route, body):
     if type(cached) is not int or cached < 0:
         raise ValueError("cached-token observation missing or invalid")
     span = end - first
+    gaps = sorted((b - a) * 1000 for a, b in zip(arrivals, arrivals[1:]))
     return {"prompt_tokens": usage["prompt_tokens"], "cached_tokens": cached,
             "completion_tokens": usage["completion_tokens"], "ttft_s": first - start,
+            "p99_itl_ms": gaps[(99 * len(gaps) - 1) // 100] if gaps else None,
             "elapsed_s": end - start, "decode_span_s": span,
             "decode_tok_s": usage["completion_tokens"] / span if span > 0 else None,
             "output_sha256": hashlib.sha256("".join(text).encode()).hexdigest()}
@@ -109,6 +114,8 @@ def main():
                 "reps": args.reps, "decode_budget": args.decode_tokens,
                 "decode_rate_definition": "completion_tokens / (stream_end - first_output); includes first burst",
                 "qualification": "measurement only; no adoption decision"}
+    if args.arm_evidence:
+        manifest["arm_evidence"] = load_pair(args.arm_evidence)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as output:
         output.write(json.dumps({"manifest": manifest}) + "\n")

@@ -107,6 +107,11 @@ def verify_native_arm(recipe, command):
                 raise ValueError("native arm patch path escapes runtime_root or is missing")
             if hashlib.sha256(patch_file.read_bytes()).hexdigest() != patch_digest:
                 raise ValueError("native arm patch digest mismatch")
+            catalog = json.loads((root / "patches/MANIFEST.json").read_text())
+            matches = [p for p in catalog["patches"] if p["path"] == patch_rel]
+            if (catalog.get("schema") != 1 or len(matches) != 1
+                    or matches[0]["sha256"] != patch_digest):
+                raise ValueError("native arm patch path or digest differs from MANIFEST.json")
         if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
             raise ValueError("native arm does not declare mixed prefill cap support")
     if hashlib.sha256(binary.read_bytes()).hexdigest() != data.get("binary_sha256"):
@@ -199,6 +204,14 @@ def stop_peer(ssh, unit, allow_drain):
     subprocess.run(ssh + ['systemctl', '--user', 'stop', unit], timeout=65, check=False)
 
 
+def prepare_launch(recipe, rank):
+    plan = render(recipe, rank)
+    argv = plan["prepare"]
+    # The build unit installed the extras. Keep the complete ignition subcommand.
+    return (["uv", "run", "--no-sync", *argv[argv.index("ignition"):]],
+            Path(plan["cwd"]), {**os.environ, **plan["prepare_env"]})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "serve"))
@@ -217,10 +230,9 @@ def main():
         raise RuntimeError("candidate start refused: " + "; ".join(failures + (["incumbent container running"] if running else [])))
     subprocess.run(["sha256sum", "--check", str(root / "local/build.sha256")],
                    cwd=root / "upstream/flare", check=True)
+    cwd, env = root / "upstream/flare", None
     if args.action == "prepare":
-        command = render(recipe, args.rank)["prepare"]
-        # Dependencies have already been installed and verified by the build unit.
-        command[2:7] = ["--no-sync"]  # replace --locked/extra prepare/extra test
+        command, cwd, env = prepare_launch(recipe, args.rank)
     else:
         check_prefix_cache_disk_headroom(recipe)
         state = json.loads((root / "local/accepted-core.json").read_text())
@@ -252,7 +264,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     try:
         output = {} if export_log is None else {"stdout": export_log, "stderr": subprocess.STDOUT}
-        child = subprocess.Popen(command, cwd=root / "upstream/flare", **output)
+        child = subprocess.Popen(command, cwd=cwd, env=env, **output)
         deadline = time.monotonic() + 900
         ready = False
         while not stopping and child.poll() is None:

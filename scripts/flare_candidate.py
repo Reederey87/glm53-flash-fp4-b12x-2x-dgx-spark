@@ -57,6 +57,54 @@ def load_recipe(path):
     return recipe
 
 
+CARGO_LOCKS = ("flare-cli/Cargo.lock", "helios/Cargo.lock")
+
+
+def stack_directory(recipe):
+    upstream = Path(recipe["runtime_root"]) / "upstream"
+    if "hyperflare_recipes_revision" in recipe and (upstream / "s5-stack/flare").is_dir():
+        return upstream / "s5-stack"
+    return upstream
+
+
+def resolved_flashinfer(project, sibling, sibling_head):
+    """Bind the actual uv source, including lockless local split checkouts."""
+    config = project / "pyproject.toml"
+    if not config.is_file():
+        return None
+    doc = tomllib.loads(config.read_text())
+    declared = doc.get("tool", {}).get("uv", {}).get("sources", {}).get("flashinfer-python", {})
+    if not isinstance(declared, dict):
+        return None
+    path = declared.get("path")
+    if path:
+        if (project / path).resolve() != sibling.resolve():
+            return None
+        revision = sibling_head
+    else:
+        revision = declared.get("rev")
+        for dep in doc.get("project", {}).get("optional-dependencies", {}).get("prepare", []):
+            if dep.startswith("flashinfer-python") and "flashinfer.git@" in dep:
+                revision = dep.rsplit("@", 1)[1]
+    lock = project / "uv.lock"
+    if lock.is_file():
+        entries = [p["source"] for p in tomllib.loads(lock.read_text()).get("package", [])
+                   if p["name"] == "flashinfer-python"]
+        if len(entries) != 1:
+            return None
+        src = entries[0]
+        if path:
+            actual = src.get("editable") or src.get("directory")
+            if not actual or (project / actual).resolve() != sibling.resolve():
+                return None
+        else:
+            pinned = src.get("git", "").partition("#")[2]
+            if revision and pinned != revision:
+                return None
+            revision = pinned
+    return revision if revision and re.fullmatch("[a-f0-9]{40}", revision) else None
+
+
 def render(recipe, rank, core=None):
     """Return argv arrays and required files, not shell commands to evaluate."""
     native = recipe.get("native_dense_activations", False)
@@ -74,10 +122,12 @@ def render(recipe, rank, core=None):
     serving_reserve = serving_reserve_gib(recipe.get("serve_reserve_gib", recipe["reserve_gib"]))
     root = Path(recipe["runtime_root"])
     has_recipes = "hyperflare_recipes_revision" in recipe
-    source = root / ("upstream/hyperflare-recipes" if has_recipes else "upstream/flare")
+    stack = stack_directory(recipe)
+    source = stack / ("hyperflare-recipes" if has_recipes else "flare")
     config = root / "config.toml"
-    uv = (["uv", "run", "--extra", "test"] if has_recipes
-          else ["uv", "run", "--locked", "--extra", "prepare", "--extra", "test"])
+    locked = ["--locked"] if (source / "uv.lock").is_file() else []
+    extras = ([] if has_recipes else ["--extra", "prepare"]) + ["--extra", "test"]
+    uv = ["uv", "run", *locked, *extras]
     ignition = uv + ["ignition"]
     prepare_address = f'{recipe["head_address"]}:{recipe["prepare_port"]}'
     if rank == 0:
@@ -191,8 +241,8 @@ def render(recipe, rank, core=None):
         "build_env": {"BUILD_NVEP": "0", "FLASHINFER_BUILD_NO_PIP": "1", "CUTE_DSL_ARCH": "sm_121a"},
         # Work around upstream Flare serve_peer omitting recipe.b12x_environment on join ranks.
         "prepare_env": {"B12X_W4A16_A4_PREFILL": "1"},
-        "build": [["uv", "sync", "--locked", "--extra", "prepare", "--extra", "test"],
-                  ["cargo", "build", "--release", "--locked", "--manifest-path", "flare-cli/Cargo.toml"]],
+        "build": [["uv", "sync", *locked, *extras],
+                  ["cargo", "build", "--release", "--locked", "--manifest-path", str(stack / "flare/flare-cli/Cargo.toml")]],
         "prepare": prepare, "serve": serving,
         "requirements": [
             "Both ranks must pass preflight before build/preparation; production must be stopped first.",
@@ -235,7 +285,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
         disk_path = disk_path.parent
     disk = shutil.disk_usage(disk_path)
     has_recipes = "hyperflare_recipes_revision" in recipe
-    stack_root = (root / "upstream/s5-stack") if (has_recipes and (root / "upstream/s5-stack/flare").is_dir()) else (root / "upstream")
+    stack_root = stack_directory(recipe)
     source = stack_root / "flare"
     snapshot = Path(recipe["hub_cache"]) / "models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots" / recipe["checkpoint_revision"]
     required_files = ["model.safetensors.index.json", "config.json", "tokenizer.json", "chat_template.jinja"]
@@ -271,32 +321,20 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
             return files <= {"pyproject.toml", "uv.lock"}
         if _only_local_pin_edits(source_dirty):
             source_dirty = ""
-        lock_sources = (
-            ("uv.lock", recipes_dir / "uv.lock"),
-            ("flare-cli/Cargo.lock", source / "flare-cli/Cargo.lock"),
-            ("heliopause/Cargo.lock", source / "heliopause/Cargo.lock"),
-        )
-        lock_hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
-                       for name, path in lock_sources if path.is_file()}
-        dependency_pin = (
-            recipes_head == recipe["hyperflare_recipes_revision"]
-            and _only_local_pin_edits(recipes_dirty)
-            and flashinfer_head == recipe["flashinfer_revision"]
-            and flashinfer_dirty == ""
-        )
+        checkout_ok = (recipes_head == recipe["hyperflare_recipes_revision"]
+                       and _only_local_pin_edits(recipes_dirty)
+                       and flashinfer_head == recipe["flashinfer_revision"]
+                       and flashinfer_dirty == "")
     else:
-        lock_hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
-                       for name in ("uv.lock", "flare-cli/Cargo.lock", "heliopause/Cargo.lock") if (source / name).is_file()}
-        dependency_pin = False
-        if (source / "pyproject.toml").is_file() and (source / "uv.lock").is_file():
-            project = tomllib.loads((source / "pyproject.toml").read_text())
-            dependencies = project.get("project", {}).get("optional-dependencies", {}).get("prepare", [])
-            expected = "https://github.com/local-inference-lab/flashinfer.git@" + recipe["flashinfer_revision"]
-            lock = tomllib.loads((source / "uv.lock").read_text())
-            dependency_pin = any(expected in dependency for dependency in dependencies) and any(
-                package.get("name") == "flashinfer-python"
-                and package.get("source", {}).get("git", "").endswith("#" + recipe["flashinfer_revision"])
-                for package in lock.get("package", []))
+        recipes_dir = source
+        flashinfer_dir, flashinfer_head = stack_root / "flashinfer", None
+        checkout_ok = True
+    revision = resolved_flashinfer(recipes_dir, flashinfer_dir, flashinfer_head)
+    dependency_pin = checkout_ok and revision == recipe["flashinfer_revision"]
+    locks = {name: source / name for name in CARGO_LOCKS}
+    locks["uv.lock"] = recipes_dir / "uv.lock"
+    lock_hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
+                   for name, path in locks.items() if path.is_file()}
     return {
         "hostname": platform.node(), "architecture": platform.machine(), "kernel": platform.release(),
         "rank": rank, "disk_path": str(disk_path), "disk_free_bytes": disk.free, "memory_bytes": memory,
@@ -305,6 +343,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
         "gpu_driver": command_output(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"]),
         "incumbent_state": incumbent_serving_state(rank, include_flare_owner=include_flare_owner),
         "checkpoint_missing": missing, "source_head": source_head, "source_dirty": source_dirty,
+        "resolved_flashinfer_revision": revision,
         "lock_sha256": lock_hashes, "flashinfer_pin_matches": dependency_pin,
     }
 
@@ -329,9 +368,10 @@ def blockers(recipe, facts):
             failures.append(f"missing pkg-config development package: {key}")
     if facts["source_head"] != recipe["flare_revision"] or facts["source_dirty"] != "":
         failures.append("candidate source is absent, dirty or not at the pinned Flare revision")
-    if len(facts["lock_sha256"]) != 3:
+    if not set(CARGO_LOCKS).issubset(facts["lock_sha256"]):
         failures.append("candidate dependency lockfiles are incomplete")
-    if not facts["flashinfer_pin_matches"]:
+    if (not facts["flashinfer_pin_matches"]
+            or facts["resolved_flashinfer_revision"] != recipe["flashinfer_revision"]):
         failures.append("FlashInfer dependency declaration/lock do not match the candidate pin")
     if facts["checkpoint_missing"]:
         failures.append("checkpoint assets/shards are incomplete")
