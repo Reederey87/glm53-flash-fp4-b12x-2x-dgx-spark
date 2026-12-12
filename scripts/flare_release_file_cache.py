@@ -1,4 +1,4 @@
-"""Release completed core and prefix-cache file pages before the unchanged memory gate.
+"""Release completed candidate core file pages before the unchanged memory gate.
 
 Linux POSIX_FADV_DONTNEED is advisory and does not delete file data. Flush first;
 the following preflight still decides whether enough physical memory is free.
@@ -8,49 +8,7 @@ import json
 import os
 from pathlib import Path
 import pwd
-import stat
 import subprocess
-
-
-def advise_files(directory, pattern):
-    """Advise stable regular files without following symlinks or reading contents."""
-    if directory.resolve() != directory.absolute():
-        raise RuntimeError(f'unexpected symlink in cache directory: {directory}')
-    files = total = 0
-    for path in directory.rglob(pattern):
-        if path.is_symlink() or not path.is_file():
-            continue
-        if not path.resolve().is_relative_to(directory):
-            raise RuntimeError(f'path escaped cache directory: {path}')
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        try:
-            before = os.fstat(fd)
-            if not stat.S_ISREG(before.st_mode):
-                raise RuntimeError(f'not a regular cache file: {path}')
-            os.fsync(fd)
-            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
-            after = path.stat(follow_symlinks=False)
-            for field in ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns'):
-                if getattr(before, field) != getattr(after, field):
-                    raise RuntimeError(f'file changed during cache release: {path}')
-            files += 1
-            total += before.st_size
-        finally:
-            os.close(fd)
-    return {'files': files, 'file_bytes_advised': total}
-
-
-def release(root, recipe):
-    cores = advise_files(root / 'cores', '*')
-    disk = recipe.get('prefix_cache_disk')
-    prefix = {'files': 0, 'file_bytes_advised': 0}
-    if disk and disk != 'off':
-        directory = Path(disk)
-        if directory == root or not directory.resolve().is_relative_to(root):
-            raise RuntimeError('prefix cache must be inside the runtime root')
-        prefix = advise_files(directory, '*.ckpt')
-    return {**cores, 'prefix_cache': prefix, 'data_deleted': False,
-            'memory_gate_still_required': True}
 
 
 def main():
@@ -66,12 +24,25 @@ def main():
                                         check=True, capture_output=True, text=True)
                 if result.stdout.strip() not in ('inactive', 'failed'):
                     raise RuntimeError(f'{unit} is not stopped')
-        from flare_candidate import RECIPE, load_recipe
-        from flare_run import serving_recipe
-        recipe = serving_recipe(load_recipe(RECIPE))
-        if Path(recipe['runtime_root']) != root:
-            raise RuntimeError('runtime root differs from recipe')
-        print(json.dumps(release(root, recipe)))
+        cores = root / 'cores'
+        files, total = 0, 0
+        for path in cores.rglob('*'):
+            if path.is_symlink() or not path.is_file():
+                continue
+            if not path.resolve().is_relative_to(cores):
+                raise RuntimeError(f'path escaped candidate cores: {path}')
+            with path.open('rb') as file:
+                before = os.fstat(file.fileno())
+                os.fsync(file.fileno())
+                os.posix_fadvise(file.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+                after = os.fstat(file.fileno())
+                for field in ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns'):
+                    if getattr(before, field) != getattr(after, field):
+                        raise RuntimeError(f'core changed during cache release: {path}')
+                files += 1
+                total += before.st_size
+        print(json.dumps({'files': files, 'file_bytes_advised': total, 'data_deleted': False,
+                          'memory_gate_still_required': True}))
 
 
 if __name__ == '__main__':
