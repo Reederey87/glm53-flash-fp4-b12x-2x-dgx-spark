@@ -27,11 +27,11 @@ Cluster-side sanity check, which must pass *before* blaming the client:
 systemctl --user is-active b12x-flare-tailscale.service      # want: active
 systemctl --user is-active b12x-flare-production.service     # want: active
 ss -tlnp | grep -E ':8000|:8001'                             # 8000 on 100.125.23.98, 8001 on 127.0.0.1
-curl -s -o /dev/null -w '%{http_code}\n' http://100.125.23.98:8000/health   # want: 200
+curl -fsS http://100.125.23.98:8000/health | jq -e '.status == "ok"'
 curl -s http://100.125.23.98:8000/v1/models | head -c 200
 ```
 
-If `/health` through `100.125.23.98:8000` is **200 on the host** but unreachable
+If `/health` through `100.125.23.98:8000` reports **ok on the host** but unreachable
 from the Mac, the fault is client-side or tailnet-side — not the model.
 
 ## What the client MacBook needs
@@ -64,6 +64,24 @@ from the Mac, the fault is client-side or tailnet-side — not the model.
    that looks like a network fault. Use `--max-time 900` for long prompts, or
    stream.
 
+## External acceptance check
+
+**Pending.** A local check on the head or through an SSH tunnel cannot
+qualify the peer route. After an admin filter is deployed, run the following
+on a distinct device with a routed Tailscale IPv4 address and the CLI installed.
+
+```bash
+uv run python scripts/flare_peer_check.py --head 100.125.23.98
+```
+
+The client binds to its own tailnet address and connects directly. It requires
+awake JSON health before and after the probe, a positive KV gauge, HTTP 401 or
+403 on unauthenticated `POST /v1/sleep`, and answer content followed by
+a normal stop and `[DONE]` on a streamed generation. The sleep body supplies
+invalid level and timeout values. Flare v0.7.4 rejects both before it can
+suspend serving. A 400 or 404 fails the gate. The incumbent TCP relay cannot
+pass this test. This probe assumes generation without a client key.
+
 ## Diagnostic ladder (run in order, stop at the first failure)
 
 ```bash
@@ -77,7 +95,7 @@ ping -c 3 100.125.23.98
 nc -vz 100.125.23.98 8000
 
 # 4. Does the proxy answer HTTP?
-curl -sS -m 10 -o /dev/null -w '%{http_code}\n' http://100.125.23.98:8000/health
+curl -fsS -m 10 http://100.125.23.98:8000/health | jq -e '.status == "ok"'
 
 # 5. Does model discovery work?
 curl -sS -m 10 http://100.125.23.98:8000/v1/models | head -c 300
