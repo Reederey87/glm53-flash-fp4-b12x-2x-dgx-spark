@@ -732,3 +732,6 @@ Research paused; current operations, failed-attempt evidence and resume checkpoi
 - 2026-12-11 — Added a CPU-only Python 3.12 unittest workflow for pull requests and main, plus a locked Ruff dev dependency. No cluster credentials or deployment steps.
 - 2026-12-11 — Corrected Flare decode counters, split-stack export and verification in the kit. Added idle per-rank evidence collection and production revision checks. Runtime deployment requires the patch catalog on both hosts.
 - 2026-12-11 — Added passive native process uptime and RoCE sequence warnings to both ranks' watchdog reporting. No new restart trigger.
+
+- 2026-12-12 — Adopted the verified measurement, provenance and passive watchdog kit from PRs #28–30 on both Sparks. Model and production pins unchanged.
+- 2026-12-12 — [Warm-restart ABBA](receipts/flare-warm-restart-20261211/README.md) rejected removal of the failed sudo calls. One of two candidate starts met the pool target. Retained the original start script.
