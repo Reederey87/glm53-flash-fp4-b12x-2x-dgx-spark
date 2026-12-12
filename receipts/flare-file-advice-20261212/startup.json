@@ -1,0 +1,218 @@
+[
+  {
+    "arm": "A1",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 120205916,
+        "MemAvailable_kb": 119909456,
+        "Cached_kb": 2872876,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 120007568,
+        "MemAvailable_kb": 119917416,
+        "Cached_kb": 3131164,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7006208,
+    "delta_pct": -1.6742,
+    "helper_warnings": 2,
+    "advice": [
+      {
+        "files": 1047,
+        "file_bytes_advised": 1104417298338,
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      },
+      {
+        "files": 669,
+        "file_bytes_advised": 730498166209,
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      }
+    ],
+    "raw_matrix_sha256": "c569fadcb1bf7ca0323c5395acabd2c0b02c646e7e5a1f81da60dfdb3913e63c",
+    "minimum_free_kib": [
+      1839956,
+      1818288
+    ]
+  },
+  {
+    "arm": "B1",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 122096976,
+        "MemAvailable_kb": 120883848,
+        "Cached_kb": 1430048,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 121693920,
+        "MemAvailable_kb": 120627248,
+        "Cached_kb": 1773768,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7164928,
+    "delta_pct": 0.5533,
+    "helper_warnings": 0,
+    "advice": [
+      {
+        "files": 1047,
+        "file_bytes_advised": 1104417298338,
+        "prefix_cache": {
+          "files": 161,
+          "file_bytes_advised": 17385831118
+        },
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      },
+      {
+        "files": 669,
+        "file_bytes_advised": 730498166209,
+        "prefix_cache": {
+          "files": 161,
+          "file_bytes_advised": 17384222591
+        },
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      }
+    ],
+    "raw_matrix_sha256": "b862d30d59cc21c295a4687480e81d5b8c4932c3550a689e0042b719b60c3ed9",
+    "minimum_free_kib": [
+      3462688,
+      1806216
+    ]
+  },
+  {
+    "arm": "B2",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 122559976,
+        "MemAvailable_kb": 121168624,
+        "Cached_kb": 1163296,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 121715408,
+        "MemAvailable_kb": 120677704,
+        "Cached_kb": 1821004,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7180800,
+    "delta_pct": 0.776,
+    "helper_warnings": 0,
+    "advice": [
+      {
+        "files": 1047,
+        "file_bytes_advised": 1104417298338,
+        "prefix_cache": {
+          "files": 161,
+          "file_bytes_advised": 17386718387
+        },
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      },
+      {
+        "files": 669,
+        "file_bytes_advised": 730498166209,
+        "prefix_cache": {
+          "files": 161,
+          "file_bytes_advised": 17385452928
+        },
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      }
+    ],
+    "raw_matrix_sha256": "f07baafc4bd5139efb74115b85374539ab15736be0e1fe9253106657c6aa5a46",
+    "minimum_free_kib": [
+      2160480,
+      1813516
+    ]
+  },
+  {
+    "arm": "A2",
+    "api_checks": {
+      "identity_and_context": true,
+      "sampling_range_contract": true,
+      "native_reasoning_template": true,
+      "tool_roundtrip": true,
+      "structured_output": true,
+      "observed_prefix_reuse": true,
+      "cancel_and_recover": true
+    },
+    "pre_sizing": {
+      "head": {
+        "MemTotal_kb": 127598640,
+        "MemFree_kb": 121254484,
+        "MemAvailable_kb": 120602668,
+        "Cached_kb": 2619648,
+        "min_free_kbytes": 1048576
+      },
+      "worker": {
+        "MemTotal_kb": 127598700,
+        "MemFree_kb": 118970924,
+        "MemAvailable_kb": 120255780,
+        "Cached_kb": 4477292,
+        "min_free_kbytes": 1048576
+      }
+    },
+    "pool": 7053824,
+    "delta_pct": -1.006,
+    "helper_warnings": 2,
+    "advice": [
+      {
+        "files": 1047,
+        "file_bytes_advised": 1104417298338,
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      },
+      {
+        "files": 669,
+        "file_bytes_advised": 730498166209,
+        "data_deleted": false,
+        "memory_gate_still_required": true
+      }
+    ],
+    "raw_matrix_sha256": "888e7500eaf4497fb6b8cd6de66e3179ed9f1cdf8b7e5e9de8cf1b6722c4f9a2",
+    "minimum_free_kib": [
+      1844660,
+      1806812
+    ]
+  }
+]
