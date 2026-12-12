@@ -14,6 +14,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -191,6 +192,72 @@ def ensure_proxy(enabled):
         return 'error'
 
 
+def native_uptime(rank):
+    """Find the native child inside the rank unit, excluding uv and the supervisor."""
+    unit = f'b12x-flare@{rank}.service'
+    group = command(['systemctl', '--user', 'show', unit, '-p', 'ControlGroup', '--value'])
+    if not group or not group.endswith('/' + unit):
+        return None
+    pids = (Path('/sys/fs/cgroup') / group.lstrip('/') / 'cgroup.procs').read_text().split()
+    for pid in pids:
+        try:
+            proc = Path('/proc') / pid
+            if (proc / 'comm').read_text().strip() != 'flare':
+                continue
+            # Field 22 is the start tick. The comm field can contain spaces.
+            ticks = int((proc / 'stat').read_text().rsplit(')', 1)[1].split()[19])
+            return max(0, int(time.clock_gettime(time.CLOCK_BOOTTIME) - ticks / os.sysconf('SC_CLK_TCK')))
+        except FileNotFoundError:
+            continue
+    return None
+
+
+def roce_sample(root, rank):
+    phrase = 'sequence space exhausted'
+    log = root / 'logs' / f'serve-rank{rank}.log'
+    hit = subprocess.run(['grep', '-Fiq', phrase, str(log)], timeout=4, capture_output=True)
+    journal = subprocess.run(['journalctl', '--user', '-b', '--no-pager', '-q', '-n', '1',
+                              '-g', phrase, '--case-sensitive=no', '-o', 'cat'],
+                             timeout=4, capture_output=True)
+    exhausted = hit.returncode == 0 or bool(journal.stdout)
+    sample = {'rank': rank, 'sequence_exhausted': exhausted}
+    if hit.returncode not in (0, 1) or journal.returncode not in (0, 1) or journal.stderr:
+        sample['scan_error'] = True
+    try:
+        uptime = native_uptime(rank)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        uptime = None
+    sample['process_uptime_seconds'] = uptime
+    if exhausted:
+        sample['severity'] = 'CRITICAL'
+        sample['recommendation'] = 'RoCE sequence limit reached, inspect both ranks'
+    elif uptime is not None and uptime > 7 * 86400:
+        sample['severity'] = 'WARNING'
+        sample['recommendation'] = 'Schedule a planned two-rank restart'
+    return sample
+
+
+def roce_report(root, worker_address):
+    """Passive evidence only. A bad probe must never count as failed health."""
+    rows = []
+    for rank in (0, 1):
+        try:
+            if rank == 0:
+                sample = roce_sample(root, rank)
+            else:
+                sample = json.loads(command([
+                    'ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
+                    f'nvidia@{worker_address}', '/home/nvidia/.local/bin/uv', 'run',
+                    '--offline', '--no-project', '--python', '/usr/bin/python3',
+                    str(Path(__file__).resolve()), '--roce-rank', '1']))
+                if not isinstance(sample, dict) or sample.get('rank') != rank:
+                    raise ValueError('invalid worker report')
+        except (OSError, ValueError, subprocess.SubprocessError):
+            sample = {'rank': rank, 'scan_error': True}
+        rows.append(sample)
+    return rows
+
+
 def main():
     root, worker_address, api_port, hosts = _runtime_defaults()
     if socket.gethostname() != hosts[0]:
@@ -230,6 +297,7 @@ def main():
                             save(tps_path, curr)
                 except (OSError, ValueError, json.JSONDecodeError):
                     pass
+        roce = roce_report(root, worker_address) if not maintenance and enabled else []
         # Bound serve-rank{0,1}.log disk growth via copytruncate (best-effort).
         rotated = {'head': False, 'worker': False}
         try:
@@ -264,7 +332,7 @@ def main():
         proxy = ensure_proxy(enabled and not maintenance)
         save(path, updated)
         report = {'action': action, 'owner': owner, 'healthy': healthy,
-                  'proxy': proxy, 'attempts_in_window': len(updated['attempts'])}
+                  'proxy': proxy, 'roce': roce, 'attempts_in_window': len(updated['attempts'])}
         if any(rotated.values()):
             report['rotated_logs'] = rotated
         if tps_status is not None:
@@ -277,4 +345,12 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] in (['--roce-rank', '0'], ['--roce-rank', '1']):
+        print(json.dumps(roce_sample(ROOT, int(sys.argv[2]))))
+    elif sys.argv[1:] == ['--roce-report']:
+        root, worker, _, _ = _runtime_defaults()
+        print(json.dumps(roce_report(root, worker)))
+    elif sys.argv[1:]:
+        raise SystemExit('unknown watchdog arguments')
+    else:
+        main()

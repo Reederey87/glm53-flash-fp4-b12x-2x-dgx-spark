@@ -147,3 +147,14 @@ Split exports use the recipes project's uv environment and the matching sibling
 engine's Cargo manifest. A lockless Python project needs an immutable FlashInfer
 source or a path to the pinned clean sibling. Keep the resulting uv.lock and
 `local/build.sha256` together. Preserve prior build evidence before rebuilding.
+
+### RoCE warning on the ABI-14 release
+
+The watchdog's `roce` array records native process uptime per rank. Above seven
+days, plan a maintenance restart. A `CRITICAL` observation means the current boot
+journal or an active rank log contains a sequence exhaustion error. Check timestamps
+and both ranks before intervening, since append-only logs can retain an earlier
+failure. An unavailable measurement is a probe fault. Neither observation initiates
+a heal. To collect just the observations, run
+`uv run --offline --no-project --python /usr/bin/python3 scripts/flare_watchdog.py --roce-report`
+on the head. Keep the watchdog at the same path on both hosts.
