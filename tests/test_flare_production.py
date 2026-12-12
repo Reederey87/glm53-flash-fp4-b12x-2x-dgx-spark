@@ -12,6 +12,15 @@ from flare_production import fingerprints, validate_pin, rollback_due, validate_
 
 
 class ProductionSafetyTests(unittest.TestCase):
+    def test_unprivileged_release_precedes_gate_and_presizing_evidence(self):
+        owner = (Path(__file__).resolve().parents[1] / 'scripts/flare_production.sh').read_text()
+        self.assertNotIn('sudo', owner)
+        self.assertNotIn('cache flush unavailable', owner)
+        self.assertEqual(owner.count('flare_release_file_cache.py'), 2)
+        self.assertLess(owner.rindex('flare_release_file_cache.py'), owner.index('wait-memory'))
+        self.assertLess(owner.index('wait-memory'), owner.index('head-meminfo.txt'))
+        self.assertLess(owner.index('worker-meminfo.txt'), owner.index('start-ranks'))
+
     def test_dispatches_worker_before_head_without_clearing_failure_budget(self):
         with patch('flare_production.subprocess.run') as run:
             start_ranks()
