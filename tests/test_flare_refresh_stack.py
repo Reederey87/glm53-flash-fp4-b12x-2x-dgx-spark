@@ -56,12 +56,24 @@ class RefreshStackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "lock drift"):
             stack.verified_lock(copy)
 
+    def test_pillow_pin_and_lock_must_agree(self):
+        before = FLASH + '\n"Pillow==12.3.0",'
+        self.assertIn('"Pillow==13.0.0",', stack.pin_project("flare", before))
+        with self.assertRaisesRegex(ValueError, "Pillow"):
+            stack.pin_project("flare", FLASH)
+        with self.assertRaisesRegex(ValueError, "Pillow"):
+            stack.check_lock(
+                stack.LOCK.read_text().replace('version = "13.0.0"', 'version = "12.3.0"')
+            )
+
     def test_pin_only_clean_checkouts_then_audit(self):
         def fake_git(path, *args):
             if args[0] == "rev-parse":
                 return stack.REVISIONS[path.name]
             if args[0] == "show":
-                return FLASH + ("\n" + IGNITION if path.name == "hyperflare-recipes" else "")
+                return FLASH + (
+                    "\n" + IGNITION if path.name == "hyperflare-recipes" else '\n"Pillow==12.3.0",'
+                )
             return ""
 
         for name in stack.REVISIONS:
@@ -88,6 +100,7 @@ class RefreshStackTests(unittest.TestCase):
         cli.parent.mkdir(parents=True)
         cli.touch()
         paths = [
+            venv / "lib/PIL/__init__.py",
             venv,
             cli,
             self.project / "hyperflare_recipes/__init__.py",
@@ -96,12 +109,17 @@ class RefreshStackTests(unittest.TestCase):
             venv / "lib/flare_heliopause.so",
         ]
         with patch.object(
-            stack.subprocess, "check_output", return_value=json.dumps(paths, default=str)
+            stack.subprocess,
+            "check_output",
+            return_value=json.dumps([stack.PILLOW, *paths], default=str),
         ) as probe:
             stack.verify_environment(self.project, {})
+            probe.return_value = json.dumps(["12.3.0", *paths], default=str)
+            with self.assertRaisesRegex(ValueError, "Pillow"):
+                stack.verify_environment(self.project, {})
             for i in range(len(paths)):
                 bad = paths.copy()
                 bad[i] = self.old / paths[i].name
-                probe.return_value = json.dumps(bad, default=str)
+                probe.return_value = json.dumps([stack.PILLOW, *bad], default=str)
                 with self.assertRaisesRegex(ValueError, "escaped"):
                     stack.verify_environment(self.project, {})
