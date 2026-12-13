@@ -18,6 +18,8 @@ in [`docs/INDEX.md`](../docs/INDEX.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Receipt Index
 
+- [2026-12-13 incumbent text smoke](flare-vision-text-control-20261213/README.md) before the image window.
+
 | Directory | What it verifies |
 |---|---|
 | [`flare-s10-mixed-20261202/`](flare-s10-mixed-20261202/) | Active binary arm `f754cd21`: 3-way mixed-load A/B (`off` vs `1024` vs `512` — **−59% p99 ITL**, **−73% max ITL**), pure decode (`44.32 / 86.33 / 162.08 / 160.16 tok/s`), pure cold prefill (`8k–128k`), and 7/7 API smoke (`api-smoke-cap512.json`). |

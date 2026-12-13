@@ -1,0 +1,1 @@
+Text incumbent smoke only, not a paired window. 3 full reps, 200 tokens, unique cold prompts, stop on first health error, invocation change or <1.5GiB MemFree. No adoption decision.
