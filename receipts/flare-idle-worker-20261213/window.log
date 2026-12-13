@@ -1,0 +1,30 @@
+recipes/flare-glm53.json: OK
+scripts/flare_candidate.py: OK
+scripts/flare_production.py: OK
+scripts/flare_production.sh: OK
+scripts/flare_provenance.py: OK
+scripts/flare_run.py: OK
+verified rank 1 candidate
+recipes/flare-glm53.json: OK
+scripts/flare_candidate.py: OK
+scripts/flare_production.py: OK
+scripts/flare_production.sh: OK
+scripts/flare_provenance.py: OK
+scripts/flare_run.py: OK
+verified rank 0 candidate
+stopping b12x-flare-production.service
+{"rank":0,"native_returncode":0,"shutdown_requested":true,"forced_kill":false}
+{"rank":1,"native_returncode":0,"shutdown_requested":false,"forced_kill":false}
+both ranks stopped
+starting through owner
+Result=success
+NRestarts=0
+ActiveState=active
+InvocationID=4e71cb53649c488aaaff71cfe3936fa4
+{"status":"ok"}
+flare_active_requests 0
+flare_total_kv_pages 13653
+flare_kv_page_tokens 512
+flare_total_kv_tokens 6990336
+[{"name":"identity_and_context","passed":true},{"name":"sampling_range_contract","passed":true},{"name":"native_reasoning_template","passed":true},{"name":"tool_roundtrip","passed":true},{"name":"structured_output","passed":true},{"name":"observed_prefix_reuse","passed":true},{"name":"cancel_and_recover","passed":true}]
+monitor exit 0

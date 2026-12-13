@@ -1,5 +1,7 @@
 # Current Production Receipts (2026-12-02 Release)
 
+The [unprivileged startup repeat](flare-idle-worker-20261213/README.md) passed on December 13 with 6,990,336 KV tokens.
+
 See the [warm-restart experiment](flare-warm-restart-20261211/README.md) for the rejected startup change. Earlier
 qualification runs and superseded A/B arms remain in git history and are summarized
 in [`docs/INDEX.md`](../docs/INDEX.md) and [`CHANGELOG.md`](../CHANGELOG.md).
