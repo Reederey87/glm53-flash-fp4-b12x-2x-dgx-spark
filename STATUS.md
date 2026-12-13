@@ -1,4 +1,4 @@
-2026-12-13 UTC — Removed the two unavailable privileged cache calls from the Flare startup kit. File advice, memory thresholds and startup smoke remain unchanged.
+2026-12-13 UTC — Both Sparks passed the isolated image export kit checks and text receipt verification. Restored the prior startup files after the [capacity gate](receipts/flare-unprivileged-start-20261213/README.md) missed. No binary or core switch.
 
 2026-12-13 UTC — Added opt-in image export to the Flare kit and a candidate recipes patch for `d14ddc9c`. Both shipped recipes remain text-only. No runtime change in this PR.
 

@@ -136,6 +136,11 @@ between all three points via `.env` with zero rebuild
    ```bash
    sudo loginctl enable-linger "$USER"
    ```
+5. *(Recommended)* Install the passwordless page-cache flush helper on **both** nodes so cold starts always get maximum KV capacity:
+   ```bash
+   sudo install -m 0755 scripts/b12x-drop-caches /usr/local/sbin/b12x-drop-caches
+   sudo install -m 0440 systemd/b12x-flare-cache-flush.sudoers /etc/sudoers.d/b12x-flare-cache-flush
+   ```
 
 ### Step 1 — Clone the Kit & Configure `.env` (Both Nodes)
 
@@ -302,7 +307,7 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
 recipes/         pinned model/toolchain recipe (flare-glm53.json) & production decision records
 patches/         surgical upstream patches + SHA-256 MANIFEST.json
 scripts/         Flare rank runner, production owner, strict config parser, watchdog, drift checker, benchmarks
-systemd/         reboot-persistent owner, watchdog and tailscale proxy
+systemd/         reboot-persistent owner, watchdog, tailscale proxy, and cache-flush sudoers
 monitoring/      Prometheus alert rules (flare-alerts.yml)
 receipts/        current production benchmark, capacity, retrieval, and smoke receipts
 docs/            architecture, runbooks, A/B gate protocols, and full qualification history (see docs/INDEX.md)
