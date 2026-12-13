@@ -47,6 +47,42 @@ overhead. Image slots limit simultaneous requests, not images per prompt.
 If a gate fails, restore the saved text recipe, core and pin under the same
 verified binary and restore the text cache before restarting through the owner.
 
+### Isolate the refreshed text and image exporter
+
+Use the [reviewed source revisions](../receipts/flare-074-source-check-20261213/sources.json)
+for the next **text** export after the binary window passes. Keep the accepted
+`upstream/s5-stack` for rollback. The old `flare_prepare_recipes_env.sh` is
+specific to that stack and checks out its legacy pins in place.
+
+During the idle preparation window, stage the reviewed scripts and
+[`recipes/flare-074/uv.lock`](../recipes/flare-074/uv.lock) on both ranks.
+Use fresh full clones named `flare`, `flashinfer` and `hyperflare-recipes`
+under `upstream/stack-074`, detached at the three recorded revisions.
+Set the matching `flare_revision`, `flashinfer_revision` and
+`hyperflare_recipes_revision` in the window recipe. Keep the qualified native
+arm in the ledger. Archive the previous recipe and pin on both ranks.
+
+Run as `nvidia` from the runtime root on each idle Spark after both memory
+gates pass. The first command that changes project metadata is `pin`. Run it
+once per fresh set of clones. Capture both JSON outputs in the window receipt.
+
+```bash
+set -euo pipefail
+source scripts/flare_env.sh
+stack="$PWD/upstream/stack-074"
+py=/home/nvidia/.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/bin/python3
+uv run --offline --no-project --python /usr/bin/python3 python scripts/flare_refresh_stack.py pin "$stack"
+(cd "$stack/hyperflare-recipes" && uv sync --locked --extra test --python "$py")
+uv run --offline --no-project --python /usr/bin/python3 python scripts/flare_refresh_stack.py verify "$stack"
+```
+
+Compare the receipts across ranks. Retain this exact stack for the subsequent
+image window. The preparation supervisor checks the native arm, import paths
+and locked sources before dispatch. Verify the lock digest in the new export
+receipt. Review [the dry runs and remaining checks](../receipts/flare-074-source-check-20261213/README.md)
+before scheduling downtime. Returning to the original recipe selects the old
+stack again.
+
 ### Image smoke on the isolated candidate
 
 Use the head's isolated test kit and a fresh output directory. Prepare its

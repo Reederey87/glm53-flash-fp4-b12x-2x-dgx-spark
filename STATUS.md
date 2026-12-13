@@ -1,3 +1,5 @@
+2026-12-13 UTC — Isolated the v0.7.4 export sources and froze the candidate lock in the kit. Both Sparks selected the same 97 packages during metadata-only dry runs. No installation or service change.
+
 2026-12-13 UTC — Added the isolated Flare image smoke and a locked optional Pillow group in the kit. The production environment and serving dependencies are unchanged.
 
 2026-12-13 UTC — Both Sparks passed the isolated image export kit checks and text receipt verification. Restored the prior startup files after the [capacity gate](receipts/flare-unprivileged-start-20261213/README.md) missed. No binary or core switch.

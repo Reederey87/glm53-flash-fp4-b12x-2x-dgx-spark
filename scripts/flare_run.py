@@ -70,9 +70,10 @@ def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):
 def verify_native_arm(recipe, command):
     """Verify an immutable host-policy or upstream-refreshed binary without replacing the pinned exporter."""
     arm = recipe.get("native_arm", "upstream")
+    refreshed = recipe.get("vision") or recipe.get("flare_revision") == VISION_FLARE
     if arm == "upstream":
-        if recipe.get("vision"):
-            raise ValueError("vision requires the verified v0.7.4 native arm")
+        if refreshed:
+            raise ValueError("refreshed export requires the verified v0.7.4 native arm")
         return
     root = Path(recipe["runtime_root"]).resolve()
     directory = root / "native" / arm
@@ -86,9 +87,9 @@ def verify_native_arm(recipe, command):
     kind = data.get("kind")
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
-    if recipe.get("vision") and (kind != "upstream-binary-refresh"
-                                 or data.get("flare_binary_revision") != VISION_FLARE):
-        raise ValueError("vision requires the verified v0.7.4 native arm")
+    if refreshed and (kind != "upstream-binary-refresh"
+                      or data.get("flare_binary_revision") != VISION_FLARE):
+        raise ValueError("refreshed export requires the verified v0.7.4 native arm")
     if kind == "prefill-latency":
         if data.get("flare_revision") != recipe["flare_revision"]:
             raise ValueError("native arm source revision mismatch")
@@ -293,6 +294,11 @@ def main():
                    cwd=root / "upstream/flare", check=True)
     if args.action == "prepare":
         command, cwd, env = prepare_launch(recipe, args.rank)
+        if recipe["flare_revision"] == VISION_FLARE:
+            served = serving_recipe(recipe)
+            verify_native_arm(served, render(served, args.rank)["serve"])
+            from flare_refresh_stack import verify_environment
+            verify_environment(cwd, env)
         with prepare_sources(recipe, cwd, env) as patch_sha:
             return supervise(args, recipe, command, cwd, env, invocation, patch_sha)
     else:
