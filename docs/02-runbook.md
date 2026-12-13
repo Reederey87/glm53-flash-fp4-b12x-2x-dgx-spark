@@ -191,13 +191,12 @@ Flare sizes the KV pool from `MemAvailable`, and on an integrated GB10 that figu
 includes reclaimable page cache, so the pool a start obtains depends on cache state
 as much as on the release. Two consequences, both handled by the start path:
 
-- **Flush before sizing.** `scripts/flare_production.sh` calls
-  `sudo -n /usr/local/sbin/b12x-drop-caches` (from `scripts/b12x-drop-caches`) just
-  before the memory gate. Install it once per node with the matching
-  `systemd/b12x-flare-cache-flush.sudoers` entry; an absent helper only warns, so a
-  node without it still starts. The readiness line now records `MemAvailable`,
-  `Cached`, `MemFree` and `min_free_kbytes` beside the pool, so a low draw is
-  attributable instead of mysterious.
+- **Check memory on both ranks.** Startup advises the kernel to release eligible
+  file pages and waits for free and available memory. There is no privileged
+  cache flush. [Warm restarts](../receipts/flare-warm-restart-20261211/README.md)
+  have yielded around 1–2% fewer KV tokens than a cold boot. Compare
+  `MemAvailable`, `Cached`, `MemFree` and `min_free_kbytes` in the readiness
+  receipt before attributing a pool change to the binary.
 - **The smoke tolerates traffic.** `cancel_and_recover` needs an idle server; it
   waits up to `--cancel-wait` seconds (180 in the start path) instead of 10, so a
   stray client request cannot fail a boot. Contention still fails the check rather
