@@ -9,6 +9,9 @@ package = false
 
 [dependency-groups]
 dev = ["ruff>=0.14"]
+vision = [
+    "pillow>=12.0",
+]
 
 [tool.ruff]
 target-version = "py312"

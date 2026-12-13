@@ -47,6 +47,48 @@ overhead. Image slots limit simultaneous requests, not images per prompt.
 If a gate fails, restore the saved text recipe, core and pin under the same
 verified binary and restore the text cache before restarting through the owner.
 
+### Image smoke on the isolated candidate
+
+Use the head's isolated test kit and a fresh output directory. Prepare its
+optional dependencies with `uv sync --locked --group vision`. Keep the memory
+guard running on both ranks and exclude other clients. Record both native
+identities, the observed pool and the actual mixed-load p99 from the matched
+text export. Set `RUN` to a fresh public test identifier, `OUT` to the receipt
+directory and `P99` to that baseline in seconds.
+
+1. On a fresh vision cache, collect four fixed-seed single-request references.
+
+   ```bash
+   uv run --locked --group vision python scripts/flare_vision_smoke.py solo \
+     --run "$RUN" --out "$OUT/solo.json"
+   ```
+
+2. Via the normal owner procedure, preserve the first cache and start the same
+   candidate with empty caches on both ranks. This forces tower work on the
+   concurrent replay. Run format, rejection, TTFT, interference, feature-window
+   and follow-up checks.
+
+   ```bash
+   uv run --locked --group vision python scripts/flare_vision_smoke.py matrix \
+     --run "$RUN" --prior "$OUT/solo.json" --baseline-p99-s "$P99" --out "$OUT/matrix.json"
+   ```
+
+3. Restart through the owner, retaining the matrix disk cache. Verify the pool
+   and the presence of new `.input` records. Replay the follow-up and change the
+   prefix to exercise prepared input reads even on a full KV hit.
+
+   ```bash
+   uv run --locked --group vision python scripts/flare_vision_smoke.py replay \
+     --run "$RUN" --prior "$OUT/matrix.json" --out "$OUT/replay.json"
+   ```
+
+The client accepts only the local native service on port 8001. It records
+hashes and client SSE delivery times. A burst may include several tokens.
+The 1024×768 limit is the baseline p99 plus 150 ms. The 4K maximum is 3 s.
+Every text stream must advance during the image request. Check successful exit
+and `passed` for each phase. A synthetic color fixture tests transport and cache
+behavior. Score the private owner set separately and keep it out of receipts.
+
 ## Startup, shutdown and health
 
 Run as `nvidia` on spark1, from the runtime `/home/nvidia/b12x-flare`:
