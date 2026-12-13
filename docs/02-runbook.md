@@ -10,6 +10,43 @@ arm `f754cd21` (`flare@571a4471` + `patches/flare-mixed-prefill-cap.patch`,
 `61367345` (~6.9–7.2M physical GPU KV tokens), and 200 GiB/rank NVMe prefix caching with
 CPU ZKV1 lossless compression.
 
+## Image input qualification
+
+Both shipped recipes default to `"vision": false`. Leave `image_concurrency`
+absent for text, including when rolling back. The export uses
+`--language-model-only` and the resolved plan records zero image slots.
+Existing text recipe fingerprints remain valid.
+
+**Keep the current core and binary text-only.** First qualify the cap-512 port
+on Flare v0.7.4 (`1204b6d1`), then adopt a fresh text export with matching
+ignition and frozen recipes and FlashInfer pins. Confirm [#708](https://github.com/NVIDIA/hyperflare-inference/pull/708),
+#683 and #689 in that toolchain. The worker continuation fix needs both the
+binary and a re-export. Save the new text core, pin, ledger and cache as the
+rollback. Register the gates and get the owner's go before the vision window.
+
+For the separate image export, change only the new text recipe's `vision` to
+`true` and add `"image_concurrency": 1`. Supply an integer from 1 through
+`concurrency`. Keep native dense activations enabled. Stage
+[`MANIFEST.json`](../patches/MANIFEST.json) and the
+[candidate patch](../patches/recipes-glm53-vision-a16.patch) under `patches/`
+on both ranks. The patch targets recipes `d14ddc9c`. If the frozen pin changes,
+recheck upstream and update the manifest and patch before export.
+
+Use the preparation units. The supervisor verifies and patches temporary
+copies on both ranks and checks import resolution. Only the head's export
+gets `--image-concurrency 1`. The rendered argv alone skips patch staging.
+Match both logged patch digests to the manifest and the new export receipt.
+Check the receipt's plan for `language_model_only=false` and
+`image_concurrency=1`. Neither the join command nor `flare run` takes these flags.
+
+Before promotion verify the model advertises images, test base64 data URLs,
+refusals and multi-window cache reuse, and measure text parity, memory, image
+latency and interference. Include owner images, restart, drift, watchdog and
+the upstream continuation tests. The 32 MiB body limit includes base64
+overhead. Image slots limit simultaneous requests, not images per prompt.
+If a gate fails, restore the saved text recipe, core and pin under the same
+verified binary and restore the text cache before restarting through the owner.
+
 ## Startup, shutdown and health
 
 Run as `nvidia` on spark1, from the runtime `/home/nvidia/b12x-flare`:

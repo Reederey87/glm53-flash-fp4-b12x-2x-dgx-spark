@@ -19,7 +19,7 @@ This trial does not re-quantize to EXL3 or substitute another checkpoint.
 | Dense/shared projections | `load_linear_group` requires compatible stored formats, and `load_mixed_linear_group` separates incompatible ones. Layer norms retain stored precision; mHC parameters convert to FP32 for execution. | Per-projection bindings and full-model numerical qualification. |
 | MLA absorption | Eleven target `kv_b_proj` matrices are BF16 in `native-QB.safetensors`; `mla.py` uses `BatchedUnquantizedProjection` for tensor weights and a separate packed/scaled path for MXFP8. MTP absorption has FP8 storage. | Match actual exported bindings to headers; compare resulting attention numerics. |
 | MTP/vocabulary | Layer 45 is loaded separately through its declared formats. The vocabulary head has FP8 storage, so the conditional auto-NVFP4 draft-head conversion for a plain tensor head does not apply to this checkpoint. No draft-head override is requested. | Export metadata, native speculation/state regression and acceptance deltas. |
-| Vision | `--language-model-only` omits vision loading. | Vision requires a separate qualification window. |
+| Vision | The default `--language-model-only` skips the tower. The [candidate](../patches/recipes-glm53-vision-a16.patch) pins only the 76 W4A16 MLP and merger projections to A16 because they lack activation scales. It preserves quantized MXFP8 attention and the language model’s native dense setting. | [Separate export and qualification](02-runbook.md#image-input-qualification) on the refreshed stack. Image quality and serving cost remain unmeasured. |
 
 Important source discrepancy: the indexed
 [TP layout document](https://github.com/NVIDIA/hyperflare-inference/blob/main/docs/tp-checkpoint-layout.md)

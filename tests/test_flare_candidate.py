@@ -24,6 +24,7 @@ class CandidateTests(unittest.TestCase):
         self.assertIn("export", head["prepare"])
         self.assertIn("join", peer["prepare"])
         self.assertIn("--language-model-only", head["prepare"])
+        self.assertNotIn("--image-concurrency", head["prepare"])
         self.assertNotIn("--no-context-parallel", head["prepare"])
         non_cp_head = render(dict(self.recipe, context_parallel=False), 0, "/data/core/model.safetensors")
         self.assertIn("--no-context-parallel", non_cp_head["prepare"])

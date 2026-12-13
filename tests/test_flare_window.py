@@ -76,6 +76,13 @@ class WindowTests(unittest.TestCase):
                     (expected, self.project, {"PATH": "/bin", "B12X_W4A16_A4_PREFILL": "1"}),
                 )
 
+        vision = dict(self.recipe, vision=True, image_concurrency=1)
+        index = head.index("--language-model-only")
+        head[index:index+1] = ["--image-concurrency", "1"]
+        for rank, expected in enumerate([head, worker]):
+            self.assertEqual(prepare_launch(vision, rank)[0], expected)
+            self.assertEqual(render(vision, rank)["serve"], render(self.recipe, rank)["serve"])
+
     def test_lockless_preflight_resolves_local_checkout(self):
         (self.project / "pyproject.toml").write_text(
             '[tool.uv.sources]\nflashinfer-python = {path="../flashinfer", editable=true}\n'

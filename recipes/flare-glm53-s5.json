@@ -15,6 +15,7 @@
   "prefill_chunk": 4096,
   "mtp_drafts": 3,
   "context_parallel": false,
+  "vision": false,
   "native_dense_activations": true,
   "compile_workers": 2,
   "reserve_gib": 4,

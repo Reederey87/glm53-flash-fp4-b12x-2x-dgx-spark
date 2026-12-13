@@ -17,6 +17,7 @@
   "context_parallel": true,
   "row_shard_prefill": true,
   "row_shard_attention": true,
+  "vision": false,
   "native_dense_activations": true,
   "compile_workers": 2,
   "reserve_gib": 4,

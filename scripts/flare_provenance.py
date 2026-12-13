@@ -3,17 +3,59 @@ import hashlib
 import json
 from pathlib import Path
 
+from flare_candidate import image_slots
+
+VISION_FLARE = "1204b6d1e03941487feb877e937a622cb47aea5b"
+VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
+VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
+
 
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def vision_patch(recipe):
+    """Bind the patch to the reviewed split exporter and verify its local bytes."""
+    if not image_slots(recipe):
+        return None
+    if recipe['flare_revision'] != VISION_FLARE:
+        raise ValueError('vision requires the reviewed v0.7.4 exporter with #708')
+    root = Path(recipe['runtime_root'])
+    catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
+    entries = [p for p in catalog['patches'] if p['path'] == VISION_PATCH]
+    if (catalog.get('schema') != 1 or len(entries) != 1
+            or entries[0]['hyperflare_recipes_revision'] != recipe.get('hyperflare_recipes_revision')
+            or entries[0]['sha256'] != sha256(root / VISION_PATCH)):
+        raise ValueError('vision patch pin or digest differs from MANIFEST.json')
+    return entries[0]
+
+
+def verify_export_argv(recipe, argv):
+    if not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv):
+        raise ValueError('invalid export argv')
+    slots = image_slots(recipe)
+    expected = ['--image-concurrency', str(slots)] if slots else ['--language-model-only']
+    flags = {'--image-concurrency', '--language-model-only', '--no-language-model-only',
+             '--native-dense-activations', '--no-native-dense-activations'}
+    selected = []
+    for i, arg in enumerate(argv):
+        if arg.partition('=')[0] in flags:
+            selected.append(arg)
+            if arg == '--image-concurrency':
+                selected.extend(argv[i+1:i+2])
+    if recipe.get('native_dense_activations', False):
+        expected.append('--native-dense-activations')
+    if sorted(selected) != sorted(expected):
+        raise ValueError('export argv differs from vision or activation options')
+
+
 def verify_plan(recipe, plan):
+    slots = image_slots(recipe)
     expected = {'repository': recipe['model'], 'revision': recipe['checkpoint_revision'],
                 'tensor_parallel': 2, 'max_concurrency': recipe['concurrency'],
                 'prefill_chunk': recipe['prefill_chunk'],
                 'context_parallel': recipe.get('context_parallel', False),
-                'language_model_only': True,
+                'language_model_only': not slots, 'image_concurrency': slots,
                 'native_dense_activations': recipe.get('native_dense_activations', False)}
     for key in ('row_shard_prefill', 'row_shard_attention'):
         if key in recipe:
@@ -26,7 +68,7 @@ def verify_plan(recipe, plan):
         raise ValueError('resolved speculation differs from recipe')
 
 
-def export_receipt(recipe, command, log, previous_primaries):
+def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sha256=None):
     """Called only after successful export; bind its resolved plan to a new core."""
     plans, entries = [], []
     for line in Path(log).read_text().splitlines():
@@ -40,8 +82,10 @@ def export_receipt(recipe, command, log, previous_primaries):
     if plans[0].get('native_dense_activations') is not native:
         raise ValueError('resolved native activation option differs from recipe')
     verify_plan(recipe, plans[0])
-    if ('--native-dense-activations' in command) != native:
-        raise ValueError('export argv differs from resolved activation option')
+    verify_export_argv(recipe, command)
+    patch = vision_patch(recipe)
+    if recipes_patch_sha256 != (patch['sha256'] if patch else None):
+        raise ValueError('applied recipes patch differs from recipe')
     root = Path(recipe['runtime_root']).resolve()
     primary = (Path(entries[0]) / 'model.safetensors').resolve()
     if not primary.is_relative_to(root / 'cores') or primary in previous_primaries:
@@ -55,6 +99,8 @@ def export_receipt(recipe, command, log, previous_primaries):
         receipt['flashinfer_revision'] = recipe['flashinfer_revision']
     if 'hyperflare_recipes_revision' in recipe:
         receipt['hyperflare_recipes_revision'] = recipe['hyperflare_recipes_revision']
+    if patch:
+        receipt['recipes_patch_sha256'] = recipes_patch_sha256
     return receipt
 
 
@@ -84,5 +130,8 @@ def verify_export_receipt(recipe, state):
     if receipt.get('plan', {}).get('native_dense_activations') is not native:
         raise ValueError('accepted core activation option differs from recipe')
     verify_plan(recipe, receipt['plan'])
-    if ('--native-dense-activations' in receipt.get('argv', [])) != native:
-        raise ValueError('accepted export argv differs from activation option')
+    verify_export_argv(recipe, receipt.get('argv'))
+    patch = vision_patch(recipe)
+    if (('recipes_patch_sha256' in receipt) != bool(patch)
+            or patch and receipt['recipes_patch_sha256'] != patch['sha256']):
+        raise ValueError('accepted recipes patch differs from recipe')

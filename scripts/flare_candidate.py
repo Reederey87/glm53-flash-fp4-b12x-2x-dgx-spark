@@ -42,6 +42,23 @@ def serving_reserve_gib(value):
     return int(value) if value == int(value) else value
 
 
+def image_slots(recipe):
+    """Resolve export-only image capacity. Text recipes must omit the knob."""
+    vision = recipe.get("vision", False)
+    if type(vision) is not bool:
+        raise ValueError("vision must be a boolean")
+    if not vision:
+        if "image_concurrency" in recipe:
+            raise ValueError("image_concurrency requires vision")
+        return 0
+    slots = recipe.get("image_concurrency")
+    if type(slots) is not int or not 1 <= slots <= recipe["concurrency"]:
+        raise ValueError("vision requires integer image_concurrency from 1 to concurrency")
+    if recipe.get("native_dense_activations") is not True:
+        raise ValueError("vision requires native_dense_activations")
+    return slots
+
+
 def load_recipe(path):
     recipe = json.loads(Path(path).read_text())
     pin_keys = ["flare_revision", "flashinfer_revision", "checkpoint_revision"]
@@ -54,6 +71,7 @@ def load_recipe(path):
     root = Path(recipe["runtime_root"])
     if not root.is_absolute() or root == Path("/home/nvidia/b12x") or ".." in root.parts:
         raise ValueError("runtime_root must be an absolute isolated candidate directory")
+    image_slots(recipe)
     return recipe
 
 
@@ -107,6 +125,7 @@ def resolved_flashinfer(project, sibling, sibling_head):
 
 def render(recipe, rank, core=None):
     """Return argv arrays and required files, not shell commands to evaluate."""
+    slots = image_slots(recipe)
     native = recipe.get("native_dense_activations", False)
     if type(native) is not bool:
         raise ValueError("native_dense_activations must be a boolean")
@@ -139,7 +158,8 @@ def render(recipe, rank, core=None):
             "--mtp-draft-tokens", str(recipe["mtp_drafts"]),
             "--no-mtp-adaptive-verification",
             *([] if context_parallel else ["--no-context-parallel"]),
-            "--language-model-only", "--compile-workers", str(recipe["compile_workers"]),
+            *(["--image-concurrency", str(slots)] if slots else ["--language-model-only"]),
+            "--compile-workers", str(recipe["compile_workers"]),
         ]
         if native:
             prepare.append("--native-dense-activations")

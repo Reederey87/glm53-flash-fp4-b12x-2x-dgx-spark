@@ -39,10 +39,11 @@ class RuntimeContractTests(unittest.TestCase):
             'max_concurrency': 4, 'prefill_chunk': 4096, 'context_parallel': self.recipe['context_parallel'],
             'row_shard_prefill': self.recipe.get('row_shard_prefill', False),
             'row_shard_attention': self.recipe.get('row_shard_attention', False),
-            'language_model_only': True, 'speculation': {'draft_tokens': 3, 'adaptive': False}}
+            'language_model_only': True, 'image_concurrency': 0,
+            'speculation': {'draft_tokens': 3, 'adaptive': False}}
         receipt_data = {'schema': 1, 'core_primary': str(self.core),
             'core_primary_sha256': self.state['core_primary_sha256'],
-            'plan': self.plan, 'argv': ['--native-dense-activations'],
+            'plan': self.plan, 'argv': ['--language-model-only', '--native-dense-activations'],
             'flare_revision': self.recipe['flare_revision'],
             'checkpoint_revision': self.recipe['checkpoint_revision']}
         for key in ('hyperflare_recipes_revision', 'flashinfer_revision'):
@@ -69,7 +70,7 @@ class RuntimeContractTests(unittest.TestCase):
         log = self.root/'export.log'
         log.write_text(json.dumps({'plan': self.plan})+'\n'
                        +'Exported cache entry: '+str(self.core.parent)+'\n')
-        command = ['ignition', 'export', '--native-dense-activations']
+        command = ['ignition', 'export', '--language-model-only', '--native-dense-activations']
         receipt = export_receipt(self.recipe, command, log, set())
         self.assertEqual(receipt['core_primary_sha256'], self.state['core_primary_sha256'])
         with self.assertRaisesRegex(ValueError, 'new primary'):
