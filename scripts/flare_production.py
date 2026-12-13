@@ -29,6 +29,9 @@ def digest(data):
 
 
 def fingerprints(recipe, core_bytes):
+    # Existing approved text pins predate the explicit default.
+    if recipe.get('vision') is False:
+        recipe = {k: v for k, v in recipe.items() if k != 'vision'}
     return {'recipe_sha256': digest(json.dumps(recipe, sort_keys=True,
                                               separators=(',', ':')).encode()),
             'core_state_sha256': digest(core_bytes),

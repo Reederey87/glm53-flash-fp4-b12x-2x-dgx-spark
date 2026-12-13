@@ -39,6 +39,17 @@
       "status": "archived-experiment",
       "arms": [],
       "purpose": "Historical age-control variant evaluated during Nov 2026 scheduler qualification."
+    },
+    {
+      "name": "recipes-glm53-vision-a16",
+      "path": "patches/recipes-glm53-vision-a16.patch",
+      "sha256": "c3dc2e9e184aca9db1868d969fc82787a1ec7a4a8fe9e0ad940cd5138ddbdd9b",
+      "status": "candidate",
+      "arms": [],
+      "purpose": "Keep W4A16 GLM vision MLP and merger activations at A16 during native dense export.",
+      "hyperflare_recipes_revision": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
+      "source_sha256": "127cc11373a3c3d2c5861c00be253524068304cb741702d9797f77ff439723b4",
+      "patched_sha256": "58925d0da536a23b51224688d3a3d957a547fda2172149eac910164c23d87363"
     }
   ]
 }

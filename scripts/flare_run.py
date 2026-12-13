@@ -1,5 +1,6 @@
 """Candidate-only preparation/serving lifecycle; invoked by user systemd units."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 from http.client import HTTPException
@@ -10,6 +11,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 import urllib.request
 import uuid
@@ -19,7 +21,10 @@ from flare_candidate import (
     parse_size_bytes, render, serving_reserve_gib,
 )
 from flare_config import ALLOWED_ENV_KEYS, apply_env_ledger
-from flare_provenance import export_receipt, verify_export_receipt
+from flare_provenance import (
+    VISION_FLARE, VISION_PATCH, VISION_SOURCE, export_receipt, sha256,
+    verify_export_receipt, vision_patch,
+)
 
 
 def flare_healthy(port, *, timeout):
@@ -66,6 +71,8 @@ def verify_native_arm(recipe, command):
     """Verify an immutable host-policy or upstream-refreshed binary without replacing the pinned exporter."""
     arm = recipe.get("native_arm", "upstream")
     if arm == "upstream":
+        if recipe.get("vision"):
+            raise ValueError("vision requires the verified v0.7.4 native arm")
         return
     root = Path(recipe["runtime_root"]).resolve()
     directory = root / "native" / arm
@@ -79,6 +86,9 @@ def verify_native_arm(recipe, command):
     kind = data.get("kind")
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
+    if recipe.get("vision") and (kind != "upstream-binary-refresh"
+                                 or data.get("flare_binary_revision") != VISION_FLARE):
+        raise ValueError("vision requires the verified v0.7.4 native arm")
     if kind == "prefill-latency":
         if data.get("flare_revision") != recipe["flare_revision"]:
             raise ValueError("native arm source revision mismatch")
@@ -228,6 +238,41 @@ def prepare_launch(recipe, rank):
             Path(plan["cwd"]), {**os.environ, **plan["prepare_env"]})
 
 
+@contextmanager
+def prepare_sources(recipe, project, env):
+    """Overlay only the vision export, including the peer and compiler children."""
+    patch = vision_patch(recipe)
+    if not patch:
+        yield None
+        return
+    with tempfile.TemporaryDirectory(prefix="glm53-vision-") as directory:
+        overlay = Path(directory)
+        shutil.copytree(project / "hyperflare_recipes", overlay / "hyperflare_recipes",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        target = overlay / VISION_SOURCE
+        if sha256(target) != patch["source_sha256"]:
+            raise ValueError("unexpected GLM vision source before patch")
+        payload = (Path(recipe["runtime_root"]) / VISION_PATCH).read_bytes()
+        digest = hashlib.sha256(payload).hexdigest()
+        if digest != patch["sha256"]:
+            raise ValueError("vision patch changed during preparation")
+        subprocess.run(["git", "apply", "--whitespace=error", "-"], cwd=overlay,
+                       input=payload, check=True)
+        if sha256(target) != patch["patched_sha256"]:
+            raise ValueError("unexpected GLM vision source after patch")
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (directory, env.get("PYTHONPATH"))))
+        # Check the import in the very same uv environment as the ignition entry point.
+        probe = subprocess.check_output(
+            ["uv", "run", "--no-sync", "python", "-P", "-c",
+             "import hyperflare_recipes as r; print(r.__file__)"],
+            cwd=project, env=env, text=True,
+        )
+        if Path(probe.strip()).resolve().parent != target.parents[2].resolve():
+            raise ValueError("ignition environment did not select the patched recipes")
+        print(json.dumps({"recipes_patch_sha256": digest, "vision_sha256": sha256(target)}), flush=True)
+        yield digest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "serve"))
@@ -246,13 +291,20 @@ def main():
         raise RuntimeError("candidate start refused: " + "; ".join(failures + (["incumbent container running"] if running else [])))
     subprocess.run(["sha256sum", "--check", str(root / "local/build.sha256")],
                    cwd=root / "upstream/flare", check=True)
-    cwd, env = root / "upstream/flare", None
     if args.action == "prepare":
         command, cwd, env = prepare_launch(recipe, args.rank)
+        with prepare_sources(recipe, cwd, env) as patch_sha:
+            return supervise(args, recipe, command, cwd, env, invocation, patch_sha)
     else:
+        cwd, env = root / "upstream/flare", None
         check_prefix_cache_disk_headroom(recipe)
         state = json.loads((root / "local/accepted-core.json").read_text())
         command = serving_command(recipe, args.rank, state)
+    return supervise(args, recipe, command, cwd, env, invocation, None)
+
+
+def supervise(args, recipe, command, cwd, env, invocation, patch_sha):
+    root = Path(recipe["runtime_root"])
     print(json.dumps({"action": args.action, "rank": args.rank, "argv": command}), flush=True)
     unit = ("b12x-flare-prepare@1.service" if args.action == "prepare" else "b12x-flare@1.service")
     ssh = ["ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "nvidia@" + recipe["worker_address"]]
@@ -309,7 +361,8 @@ def main():
                             raise RuntimeError("candidate readiness timed out")
             time.sleep(2)
         if args.action == "prepare" and args.rank == 0 and not stopping and child.returncode == 0:
-            receipt = export_receipt(recipe, command, log_path, previous_primaries)
+            receipt = export_receipt(recipe, command, log_path, previous_primaries,
+                                     recipes_patch_sha256=patch_sha)
             receipt_path = root / "local" / (log_path.stem + ".json")
             receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")
             print(f"Export provenance awaiting acceptance: {receipt_path}", flush=True)
