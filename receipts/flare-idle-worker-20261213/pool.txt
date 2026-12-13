@@ -1,0 +1,4 @@
+flare_active_requests 0
+flare_total_kv_pages 13653
+flare_kv_page_tokens 512
+flare_total_kv_tokens 6990336
