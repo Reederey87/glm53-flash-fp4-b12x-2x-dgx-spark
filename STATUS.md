@@ -1,4 +1,4 @@
-2026-12-13 UTC — Pinned Pillow 13.0.0 in the candidate preparation stack and raised the optional image-test dependency floor to 13.0.0. Existing Flare environments remain unchanged.
+2026-12-13 UTC — Pinned Pillow 13.0.0 in the candidate preparation stack and raised the optional image-test dependency floor to 13.0.0. Both Sparks passed 18/18 focused tests using isolated wheel-only environments in `local/vision-074-20261213/pillow-1da3796/kit/.venv`. Existing Flare environments remain unchanged.
 
 2026-12-13 UTC — Isolated the v0.7.4 export sources and froze the candidate lock in the kit. Both Sparks selected the same 97 packages during metadata-only dry runs. No installation or service change.
 

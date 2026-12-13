@@ -1,10 +1,34 @@
 # Export dependency review on 2026-12-13
 
+## Current candidate with Pillow 13
+
+[New source receipt](sources-pillow13.json) for the shared text and image
+preparation environment. The reviewed pins and ancestor checks are unchanged.
+The ignition project requires Pillow 13.0.0 in place of its upstream 12.3.0
+pin for the [Pillow security fixes](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html#security).
+Only the ignition requirement and the Pillow package changed in the export
+lock. The pin and verification digests matched on fresh full checkouts.
+The locked Linux ARM64 dry run selected 97 packages.
+
+Both Sparks ran a frozen dependency dry run in
+`local/vision-074-20261213/pillow-1da3796/metadata/`. Each plan included
+97 packages and indicated 35 downloads before the isolated test. The only
+registry version change from the earlier plan was Pillow. The sorted
+`plan.txt` package lines on both machines hashed to
+`8d4d5ce5792503b12316a34850fcd1d4662c3c5f8e0839e47d82e7d890c4831b`.
+
+A separate `kit/.venv` on each Spark installed only the ARM64 Pillow 13.0.0
+wheel. All 18 focused tests passed on each host, including static JPEG,
+PNG, WebP and GIF fixtures. No production packages changed. A full export
+environment sync, native qualification and live image checks remain pending.
+
+## Earlier dependency dry run before the Pillow correction
+
 The [source receipt](sources.json) comes from three independent full checkouts.
 Each commit was verified with `git merge-base --is-ancestor`. In order these
 cover Flare #708, #683 and #689, recipes #300 and #131, and FlashInfer #318
 and #357. The pin and verify commands produced identical results. The
-[export lock](../../recipes/flare-074/uv.lock) resolves 105 packages across
+original export lock resolved 105 packages across
 targets. A locked Linux ARM64 dry run on the full trees selected 97 packages
 for Python 3.12 with the test extra.
 

@@ -1,0 +1,27 @@
+{
+  "revisions": {
+    "flare": "1204b6d1e03941487feb877e937a622cb47aea5b",
+    "hyperflare-recipes": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
+    "flashinfer": "068de258d189fce487505cdfe032e6ab9f052d1c"
+  },
+  "ancestors": {
+    "flare": [
+      "452c36866041a79bbc949d65dd0a8f29f1cdc5de",
+      "0fca993805e7e3ec204d2cf78430946ebf556f76",
+      "9cd0cfadd167da2474db809bb49081df054583e0"
+    ],
+    "hyperflare-recipes": [
+      "063508a1949a188ea7872ba13050ba25792a6a87",
+      "50080ae34ed9fd279554a2551052ab6af0eb342b"
+    ],
+    "flashinfer": [
+      "314f72d4f262a84d527bd4ceea61fa08c8f4aa3f",
+      "9073e670fa824379f1c12691e8e35141582e812e"
+    ]
+  },
+  "sha256": {
+    "flare/pyproject.toml": "108e94f93e4cac145212d9142aadfd8b82dbfa052f1897bc81f3d8a4deb7ca0c",
+    "hyperflare-recipes/pyproject.toml": "0d9aa36423c46ad83c7eab3f051d9114cc05c6747db0849ab85922a24db2e120",
+    "hyperflare-recipes/uv.lock": "e691a420a3d3f4bb715b0f29d387232cc84ae52aa3334dacace167af7090d42f"
+  }
+}
