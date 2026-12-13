@@ -201,6 +201,14 @@ class WindowTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "binary revision"):
                     validate_pin(pin, data, actual, 0, root=self.root)
 
+    def test_074_patch_revision_and_wire(self):
+        root = RECIPE.parents[1]
+        patches = json.loads((root / "patches/MANIFEST.json").read_bytes())["patches"]
+        cap, = [p for p in patches if p["name"] == "flare-074-mixed-prefill-cap"]
+        self.assertEqual(cap["status"], "candidate")
+        self.assertEqual(WIRE_LAYOUTS[cap["flare_binary_revision"]], 10)
+        self.assertEqual(WIRE_LAYOUTS["026d20da3e6e043a0da8268be737b6e416006fba"], 6)
+
     def test_arm_receipts(self):
         arm, _ = self.arm()
         (self.root / "local").mkdir()

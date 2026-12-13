@@ -14,6 +14,7 @@ from flare_run import serving_recipe
 # First value serialized by helios/src/execution/parallel/wire.rs::layout.
 WIRE_LAYOUTS = {
     "571a44712a281dd2b523585ad57a8811405d063d": 6,
+    "026d20da3e6e043a0da8268be737b6e416006fba": 6,
     "1204b6d1e03941487feb877e937a622cb47aea5b": 10,
 }
 # Exported proxy contract, distinct from the highest ABI supported by a binary.
