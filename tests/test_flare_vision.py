@@ -8,7 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from flare_candidate import RECIPE, load_recipe, render
+from flare_candidate import RECIPE, load_recipe, render, stack_directory
+from flare_refresh_stack import LOCK, LOCK_SHA256
 from flare_production import fingerprints
 from flare_provenance import (
     VISION_FLARE, VISION_PATCH, VISION_SOURCE, export_receipt, sha256,
@@ -25,7 +26,11 @@ class VisionTests(unittest.TestCase):
         self.text = dict(load_recipe(RECIPE), runtime_root=str(self.root))
         self.vision = dict(self.text, vision=True, image_concurrency=2,
                            flare_revision=VISION_FLARE,
+                           flashinfer_revision="068de258d189fce487505cdfe032e6ab9f052d1c",
                            hyperflare_recipes_revision="d14ddc9c90bb98e4367119d809f8cb51c58a265e")
+        project = stack_directory(self.vision) / "hyperflare-recipes"
+        project.mkdir(parents=True)
+        shutil.copyfile(LOCK, project / "uv.lock")
         self.manifest = self.root / "patches/MANIFEST.json"
         self.manifest.parent.mkdir()
         for path in (VISION_PATCH, "patches/MANIFEST.json"):
@@ -134,6 +139,9 @@ class VisionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "patch"):
                 verify(dict(receipt, recipes_patch_sha256="0"*64))
             if slots:
+                self.assertEqual(receipt["export_lock_sha256"], LOCK_SHA256)
+                with self.assertRaisesRegex(ValueError, "lock"):
+                    verify(dict(receipt, export_lock_sha256="0"*64))
                 with self.assertRaisesRegex(ValueError, "patch"):
                     verify({k: v for k, v in receipt.items() if k != "recipes_patch_sha256"})
             for bad in [dict(plan, image_concurrency=not slots), dict(plan, image_concurrency=1),

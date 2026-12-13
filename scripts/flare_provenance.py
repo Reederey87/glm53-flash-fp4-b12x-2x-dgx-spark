@@ -3,9 +3,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from flare_candidate import image_slots
+from flare_candidate import REFRESH_FLARE, image_slots, stack_directory
 
-VISION_FLARE = "1204b6d1e03941487feb877e937a622cb47aea5b"
+VISION_FLARE = REFRESH_FLARE
 VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
 VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
 
@@ -20,6 +20,8 @@ def vision_patch(recipe):
         return None
     if recipe['flare_revision'] != VISION_FLARE:
         raise ValueError('vision requires the reviewed v0.7.4 exporter with #708')
+    from flare_refresh_stack import validate_recipe
+    validate_recipe(recipe)
     root = Path(recipe['runtime_root'])
     catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
     entries = [p for p in catalog['patches'] if p['path'] == VISION_PATCH]
@@ -99,6 +101,10 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
         receipt['flashinfer_revision'] = recipe['flashinfer_revision']
     if 'hyperflare_recipes_revision' in recipe:
         receipt['hyperflare_recipes_revision'] = recipe['hyperflare_recipes_revision']
+    if recipe['flare_revision'] == REFRESH_FLARE:
+        from flare_refresh_stack import verified_lock
+        lock = stack_directory(recipe) / "hyperflare-recipes/uv.lock"
+        receipt['export_lock_sha256'] = hashlib.sha256(verified_lock(lock)).hexdigest()
     if patch:
         receipt['recipes_patch_sha256'] = recipes_patch_sha256
     return receipt
@@ -126,6 +132,11 @@ def verify_export_receipt(recipe, state):
             raise ValueError('export provenance hyperflare_recipes pin differs from recipe')
         if receipt.get('flashinfer_revision') != recipe['flashinfer_revision']:
             raise ValueError('export provenance flashinfer pin differs from recipe')
+    if recipe['flare_revision'] == REFRESH_FLARE:
+        from flare_refresh_stack import verified_lock
+        lock = stack_directory(recipe) / "hyperflare-recipes/uv.lock"
+        if receipt.get('export_lock_sha256') != hashlib.sha256(verified_lock(lock)).hexdigest():
+            raise ValueError('export provenance dependency lock mismatch')
     native = recipe.get('native_dense_activations', False)
     if receipt.get('plan', {}).get('native_dense_activations') is not native:
         raise ValueError('accepted core activation option differs from recipe')

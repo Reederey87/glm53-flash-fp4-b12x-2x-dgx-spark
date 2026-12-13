@@ -14,6 +14,7 @@ import sys
 import tomllib
 
 GIB = 1 << 30
+REFRESH_FLARE = "1204b6d1e03941487feb877e937a622cb47aea5b"
 RECIPE = Path(__file__).resolve().parents[1] / "recipes/flare-glm53.json"
 
 
@@ -80,6 +81,11 @@ CARGO_LOCKS = ("flare-cli/Cargo.lock", "helios/Cargo.lock")
 
 def stack_directory(recipe):
     upstream = Path(recipe["runtime_root"]) / "upstream"
+    if recipe.get("flare_revision") == REFRESH_FLARE:
+        from flare_refresh_stack import RELEASE_DIR, validate_recipe
+
+        validate_recipe(recipe)
+        return upstream / RELEASE_DIR
     if "hyperflare_recipes_revision" in recipe and (upstream / "s5-stack/flare").is_dir():
         return upstream / "s5-stack"
     return upstream
@@ -351,6 +357,10 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
         checkout_ok = True
     revision = resolved_flashinfer(recipes_dir, flashinfer_dir, flashinfer_head)
     dependency_pin = checkout_ok and revision == recipe["flashinfer_revision"]
+    if recipe["flare_revision"] == REFRESH_FLARE:
+        from flare_refresh_stack import audit
+
+        audit(stack_root)
     locks = {name: source / name for name in CARGO_LOCKS}
     locks["uv.lock"] = recipes_dir / "uv.lock"
     lock_hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
