@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
-# Build and verify an immutable pure-upstream Flare binary refresh arm on a Spark.
-# Usage: flare_build_binary_arm.sh <BUNDLE_PATH> <COMMIT_40HEX> <KIT_COMMIT_40HEX> [OUT_LAB_DIR]
+# Build and verify an immutable upstream or capped Flare binary refresh arm on a Spark.
+# Usage: flare_build_binary_arm.sh <BUNDLE_PATH> <COMMIT_40HEX> <KIT_COMMIT_40HEX> [OUT_LAB_DIR] [CAP_PATCH_RELATIVE_PATH]
 set -euo pipefail
 ROOT=/home/nvidia/b12x-flare
-BUNDLE=$1
+BUNDLE=$(realpath "$1")
 COMMIT=$2
 KIT_COMMIT=$3
+CAP_PATCH=${5:-}
 LAB=${4:-"$ROOT/local/upstream-binary-${COMMIT:0:8}-$(date -u +%Y%m%dT%H%M%SZ)"}
 
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
 [[ "$KIT_COMMIT" =~ ^[0-9a-f]{40}$ ]]
 [[ -f "$BUNDLE" ]]
 [[ ! -e "$LAB" ]]
+LAB=$(realpath -m "$LAB")
 
 source "$ROOT/scripts/flare_env.sh"
+# Never build in the post-stop transient on a unified-memory host.
+awk '/^MemFree:/ {free=$2} /^MemAvailable:/ {avail=$2}
+     END {exit !(free >= 94371840 && avail >= 104857600)}' /proc/meminfo ||
+    { echo "Binary build requires 90 GiB free and 100 GiB available" >&2; exit 1; }
 export CUDA_VISIBLE_DEVICES=
 
 mkdir -p "$LAB"
@@ -21,6 +27,25 @@ git clone --no-checkout "$BUNDLE" "$LAB/src"
 git -C "$LAB/src" checkout --detach "$COMMIT"
 actual_head=$(git -C "$LAB/src" rev-parse HEAD)
 [[ "$actual_head" == "$COMMIT" ]]
+
+if [[ -n "$CAP_PATCH" ]]; then
+    [[ "$CAP_PATCH" == patches/flare-074-mixed-prefill-cap.patch ]]
+    uv run --offline --no-project --python /usr/bin/python3 python - "$ROOT" "$COMMIT" "$CAP_PATCH" "$LAB" <<'PYCAP'
+import hashlib, json, sys
+from pathlib import Path
+
+root, revision, name, lab = sys.argv[1:]
+catalog = json.loads((Path(root) / "patches/MANIFEST.json").read_bytes())
+entries = [p for p in catalog["patches"] if p["path"] == name]
+patch = (Path(root) / name).read_bytes()
+if (catalog["schema"] != 1 or len(entries) != 1
+        or entries[0]["flare_binary_revision"] != revision
+        or entries[0]["sha256"] != hashlib.sha256(patch).hexdigest()):
+    raise ValueError("prefill cap patch or binary revision differs from manifest")
+(Path(lab) / "cap.patch").write_bytes(patch)
+PYCAP
+    git -C "$LAB/src" apply --index --whitespace=error "$LAB/cap.patch"
+fi
 
 # Fetch any crates needed for this newer locked revision (does not mutate Cargo.lock).
 sha256sum "$LAB/src/helios/Cargo.lock" "$LAB/src/flare-cli/Cargo.lock" > "$LAB/locks.before"
@@ -30,9 +55,15 @@ sha256sum -c "$LAB/locks.before"
 
 TARGET_DIR="$ROOT/local/upstream-binary-target-${COMMIT:0:8}"
 
-# Offline locked CPU test suite for key scheduler, grammar, stop, and CLI contracts.
+# Old binary-only arms predate the native Rust RoCE feature.
+features=runtime-core,server
+if grep -q '^roce =' "$LAB/src/helios/Cargo.toml"; then
+    features+=,roce
+fi
+# Include the decoded feature-token continuation tests in addition to scheduling.
 cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/helios/Cargo.toml" \
-    --target-dir "$TARGET_DIR" --features server --lib scheduler:: -- --test-threads=1
+    --target-dir "$TARGET_DIR" --features "$features" --lib -- \
+    scheduler:: model::tests:: --test-threads=2
 cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/flare-cli/Cargo.toml" \
     --target-dir "$TARGET_DIR" --bin flare -- --test-threads=1
 
@@ -43,6 +74,10 @@ sha256sum -c "$LAB/locks.before"
 
 BIN="$TARGET_DIR/release/flare"
 "$BIN" --version
+"$BIN" run --help >"$LAB/run-help.txt"
+if [[ -n "$CAP_PATCH" ]]; then
+    grep -F -- '--scheduler-mixed-prefill-max-tokens' "$LAB/run-help.txt"
+fi
 
 # Dry-load existing signed core metadata with the new binary (CPU-only inspect).
 if [[ -f "$ROOT/local/accepted-core.json" ]]; then
@@ -58,7 +93,7 @@ fi
 
 # Publish immutable native/<arm_sha256>/{flare,manifest.json} atomically.
 /home/nvidia/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python - \
-    "$LAB" "$BIN" "$COMMIT" "$KIT_COMMIT" <<'PY'
+    "$LAB" "$BIN" "$COMMIT" "$KIT_COMMIT" "$CAP_PATCH" <<'PY'
 import hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 
@@ -76,8 +111,11 @@ manifest = {
         'flare-cli/Cargo.lock': sha(lab / 'src/flare-cli/Cargo.lock'),
     },
     'rustc': subprocess.check_output(['rustc', '--version'], text=True).strip(),
-    'qualification': 'CPU tests, release build, and core inspect passed; cluster A/B pending',
+    'qualification': 'CPU tests and release build passed; cluster A/B pending',
 }
+if sys.argv[5]:
+    manifest.update(patch_path=sys.argv[5], patch_sha256=sha(lab / 'cap.patch'),
+                    supports_mixed_prefill_cap=True)
 data = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
 arm = hashlib.sha256(data).hexdigest()
 dest = root / 'native' / arm

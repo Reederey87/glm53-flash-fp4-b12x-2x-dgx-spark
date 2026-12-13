@@ -50,6 +50,15 @@
       "hyperflare_recipes_revision": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
       "source_sha256": "127cc11373a3c3d2c5861c00be253524068304cb741702d9797f77ff439723b4",
       "patched_sha256": "58925d0da536a23b51224688d3a3d957a547fda2172149eac910164c23d87363"
+    },
+    {
+      "name": "flare-074-mixed-prefill-cap",
+      "path": "patches/flare-074-mixed-prefill-cap.patch",
+      "sha256": "cd7e7a85c8a487447a3ee100c6dea2ff59ce5673685c6f22e2846b712d2a522f",
+      "status": "candidate",
+      "arms": [],
+      "flare_binary_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
+      "purpose": "Keep the decode-aware prefill cap on Flare v0.7.4, including discovery, feedback and packed prefill paths."
     }
   ]
 }

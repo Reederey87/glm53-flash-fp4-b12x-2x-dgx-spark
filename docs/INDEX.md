@@ -19,6 +19,8 @@ Separates active operational runbooks from reference benchmarks and historical q
 - [06-alternatives.md](06-alternatives.md) — Same-checkpoint engine comparison across Flare, vLLM-B12X, and TensorFold.
 - [68-dfly2-b6-offline-gate.md](68-dfly2-b6-offline-gate.md) — Offline feasibility, exact TP2 unified-memory budget, and upstream blockers for `AngelSlim/GLM-5.3-Flash-DFly2-B6` speculative drafting.
 
+- [69-flare-vision-export-audit.md](69-flare-vision-export-audit.md) — Export controls and worker prerequisites for image input.
+
 ## Historical Qualification & Investigation Records (Nov 2026)
 - `08-flare-build-window.md` through `20-flare-native-trace-gate.md` — Initial Flare build, export, precision audit, scale audits, and native scheduler patch gates.
 - `21-*` through `53-*` — Layer-by-layer numerical verification, MTP replay diagnostics, ABBA mixed-load experiments, and paired generation setup.
