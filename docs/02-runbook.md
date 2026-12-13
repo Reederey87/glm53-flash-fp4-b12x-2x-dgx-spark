@@ -58,6 +58,11 @@ During the idle preparation window, stage the reviewed scripts and
 [`recipes/flare-074/uv.lock`](../recipes/flare-074/uv.lock) on both ranks.
 Use fresh full clones named `flare`, `flashinfer` and `hyperflare-recipes`
 under `upstream/stack-074`, detached at the three recorded revisions.
+The pin step also updates the upstream preparation requirement from
+Pillow 12.3.0 to 13.0.0 on both refreshed arms for the
+[13.0.0 security fixes](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html#security).
+Use the new lock digest in both receipts. Keep the running rollback
+environment intact.
 Set the matching `flare_revision`, `flashinfer_revision` and
 `hyperflare_recipes_revision` in the window recipe. Keep the qualified native
 arm in the ledger. Archive the previous recipe and pin on both ranks.

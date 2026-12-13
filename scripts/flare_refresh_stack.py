@@ -34,8 +34,9 @@ LOCAL = {
     "flare-heliopause": {"directory": "../flare/heliopause"},
 }
 RELEASE_DIR = "stack-074"
+PILLOW = "13.0.0"
 LOCK = Path(__file__).resolve().parents[1] / "recipes/flare-074/uv.lock"
-LOCK_SHA256 = "4098691c8d3020abe53b971a969e2e1f53aecc49d8cbce65af4012f3ad403b69"
+LOCK_SHA256 = "e691a420a3d3f4bb715b0f29d387232cc84ae52aa3334dacace167af7090d42f"
 
 
 def validate_recipe(recipe):
@@ -49,6 +50,12 @@ def pin_project(name, text):
     if text.count(old) != 1:
         raise ValueError("unexpected FlashInfer dependency declaration")
     text = text.replace(old, 'flashinfer-python = { path = "../flashinfer", editable = true }')
+    if name == "flare":
+        # Pin only the Python preparation dependency, identically on both export arms.
+        old = '"Pillow==12.3.0",'
+        if text.count(old) != 1:
+            raise ValueError("unexpected upstream Pillow declaration")
+        text = text.replace(old, f'"Pillow=={PILLOW}",')
     if name == "hyperflare-recipes":
         old = 'ignition = { git = "https://github.com/NVIDIA/hyperflare-inference.git", branch = "main" }'
         if text.count(old) != 1:
@@ -63,6 +70,8 @@ def pin_project(name, text):
 
 def check_lock(lock):
     packages = tomllib.loads(lock)["package"]
+    if [p.get("version") for p in packages if p["name"] == "pillow"] != [PILLOW]:
+        raise ValueError("uv.lock must select the reviewed Pillow version")
     for name, source in LOCAL.items():
         matches = [p["source"] for p in packages if p["name"] == name]
         if matches != [source]:
@@ -88,8 +97,9 @@ def verify_environment(project, env):
     if venv.is_symlink() or not executable.is_file():
         raise ValueError("missing dedicated Ignition environment")
     probe = """import importlib.util, json, shutil, sys
+import PIL
 modules = ("hyperflare_recipes", "ignition", "flashinfer", "flare_heliopause")
-print(json.dumps([sys.prefix, shutil.which("ignition"),
+print(json.dumps([PIL.__version__, PIL.__file__, sys.prefix, shutil.which("ignition"),
                   *(importlib.util.find_spec(m).origin for m in modules)]))
 """
     paths = json.loads(
@@ -100,10 +110,13 @@ print(json.dumps([sys.prefix, shutil.which("ignition"),
             text=True,
         )
     )
-    prefix, cli, recipes, ignition, flashinfer, bridge = (Path(s).resolve() for s in paths)
+    if paths[0] != PILLOW:
+        raise ValueError("installed Pillow differs from the reviewed export lock")
+    pil, prefix, cli, recipes, ignition, flashinfer, bridge = (Path(s).resolve() for s in paths[1:])
     base = project.parent
     if (
         prefix != venv
+        or not pil.is_relative_to(venv)
         or cli != executable
         or recipes.parent != project / "hyperflare_recipes"
         or ignition.parent != base / "flare/ignition"
@@ -118,7 +131,7 @@ def git(path, *args):
 
 
 def audit(base, *, pin=False):
-    """Permit exactly the two local-source substitutions and the generated lock."""
+    """Allow only the reviewed local sources, preparation dependency and lock."""
     if base.name != RELEASE_DIR or base.resolve() != base.absolute():
         raise ValueError("need a dedicated, non-symlinked stack-074 directory")
     updates = {}
