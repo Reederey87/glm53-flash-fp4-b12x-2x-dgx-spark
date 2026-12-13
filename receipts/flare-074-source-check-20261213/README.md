@@ -49,3 +49,22 @@ Both selected PyTorch 2.14.1+cu132, torchvision 0.29.1+cu132, cuBLAS
 reads the lock without checking project freshness. The full on-node
 `--locked` sync, native build, dual-HCA compile, actual imports and export
 tests remain open. The incumbent stayed on the original stack throughout.
+
+## Pinned checkpoint metadata
+
+Both Sparks tested the refreshed preflight from `e9e081a` against the installed
+[NVIDIA snapshot](https://huggingface.co/nvidia/GLM-5.3-Flash-FP4-Local/tree/76348ddb2be2e35e39ecfc00e75dc07703f4f3d5).
+The 35,266,806-byte [index](https://huggingface.co/nvidia/GLM-5.3-Flash-FP4-Local/blob/76348ddb2be2e35e39ecfc00e75dc07703f4f3d5/model.safetensors.index.json)
+matched the Hub's linked SHA-256
+`1981941b2fabb9271ae3a3cb76be6ea41927f730b6633471d3c147106703aeea`
+before JSON parsing. Both ranks resolved 295,041 entries to 42 distinct files
+totalling 177,463,841,024 bytes. The head used the shared blob store and the
+worker used repository-local blobs. Both passed seven focused tests.
+Logs are in `local/vision-074-20261213/check-index-e9e081a/check.log` per rank.
+
+This check covers index identity, file locations and existence. It does not
+hash every weight shard. Keep the native weight verification enabled.
+[GHSA-4j2p-28q2-5m79](https://github.com/advisories/GHSA-4j2p-28q2-5m79)
+remains open for the preparation dependency Accelerate 1.14.0. No patched
+release was listed on 2026-12-13. Use only the pinned snapshot in this
+environment. This validation does not patch the dependency.
