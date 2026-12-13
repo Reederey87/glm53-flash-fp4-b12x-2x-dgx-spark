@@ -44,6 +44,45 @@ class RefreshStackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dedicated"):
             stack.audit(self.old, pin=True)
 
+    def test_pinned_index_and_hub_layouts(self):
+        hub = self.root / "hub"
+        repo = hub / "models--nvidia--GLM-5.3-Flash-FP4-Local"
+        snapshot = repo / "snapshots" / stack.CHECKPOINT
+        (snapshot / "tensors").mkdir(parents=True)
+        (repo / "blobs").mkdir()
+        shared = hub / "blobs/aa" / ("a" * 64)
+        shared.parent.mkdir(parents=True)
+        shared.write_bytes(b"shard")
+        (repo / "blobs/weight").symlink_to(shared)
+        (snapshot / "model.safetensors").symlink_to(repo / "blobs/weight")
+        (snapshot / "tensors/native-QB.safetensors").write_bytes(b"native")
+        expected = {"weight": "model.safetensors", "native": "tensors/native-QB.safetensors"}
+        data = json.dumps({"weight_map": expected}).encode()
+        index = repo / "blobs/index"
+        index.write_bytes(data)
+        (snapshot / "model.safetensors.index.json").symlink_to(index)
+        with (
+            patch.object(stack, "INDEX_SIZE", len(data)),
+            patch.object(stack, "INDEX_SHA256", hashlib.sha256(data).hexdigest()),
+        ):
+            self.assertEqual(stack.verified_weight_map(snapshot), expected)
+            shared.unlink()
+            outside = self.root / "elsewhere"
+            outside.write_bytes(b"outside")
+            shared.symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "outside"):
+                stack.verified_weight_map(snapshot)
+            index.write_bytes(b"!" * len(data))
+            with self.assertRaisesRegex(ValueError, "digest"):
+                stack.verified_weight_map(snapshot)
+            index.write_bytes(b"!")
+            with self.assertRaisesRegex(ValueError, "size"):
+                stack.verified_weight_map(snapshot)
+
+    def test_refreshed_checkpoint_cannot_float(self):
+        with self.assertRaisesRegex(ValueError, "checkpoint"):
+            stack_directory(dict(self.refresh, checkpoint_revision="0" * 40))
+
     def test_lock_is_portable_and_exact(self):
         contents = stack.verified_lock(stack.LOCK)
         self.assertEqual(hashlib.sha256(contents).hexdigest(), stack.LOCK_SHA256)

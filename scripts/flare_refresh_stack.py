@@ -3,10 +3,14 @@
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import tomllib
 from pathlib import Path
 
+CHECKPOINT = "76348ddb2be2e35e39ecfc00e75dc07703f4f3d5"
+INDEX_SHA256 = "1981941b2fabb9271ae3a3cb76be6ea41927f730b6633471d3c147106703aeea"
+INDEX_SIZE = 35_266_806
 REVISIONS = {
     "flare": "1204b6d1e03941487feb877e937a622cb47aea5b",
     "hyperflare-recipes": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
@@ -40,9 +44,49 @@ LOCK_SHA256 = "e691a420a3d3f4bb715b0f29d387232cc84ae52aa3334dacace167af7090d42f"
 
 
 def validate_recipe(recipe):
+    if (
+        recipe.get("checkpoint_revision") != CHECKPOINT
+        or recipe.get("model") != "nvidia/GLM-5.3-Flash-FP4-Local"
+    ):
+        raise ValueError("unreviewed GLM checkpoint")
     for name, rev in REVISIONS.items():
         if recipe.get(name.replace("-", "_") + "_revision") != rev:
             raise ValueError(f"v0.7.4 export requires reviewed {name} pin {rev}")
+
+
+def verified_weight_map(snapshot):
+    """Authenticate the index before parsing. Permit both Hub blob layouts on the Sparks."""
+    repo = snapshot.parents[1]
+    hub = repo.parent.resolve(strict=True)
+    if snapshot.resolve(strict=True) != hub / repo.name / "snapshots" / CHECKPOINT:
+        raise ValueError("unexpected checkpoint snapshot path")
+
+    def resolve(name):
+        file = (snapshot / name).resolve(strict=True)
+        shared = file.parent == hub / "blobs" / file.name[:2] and re.fullmatch(
+            "[0-9a-f]{64}", file.name
+        )
+        if not (
+            file.is_relative_to(snapshot.resolve())
+            or file.parent == hub / repo.name / "blobs"
+            or shared
+        ):
+            raise ValueError("checkpoint file outside the pinned cache")
+        if not file.is_file() or not file.stat().st_size:
+            raise ValueError("missing or empty checkpoint file")
+        return file
+
+    index = resolve("model.safetensors.index.json")
+    if index.stat().st_size != INDEX_SIZE:
+        raise ValueError("checkpoint index size differs from the pinned revision")
+    with index.open("rb") as f:
+        data = f.read(INDEX_SIZE + 1)
+    if hashlib.sha256(data).hexdigest() != INDEX_SHA256:
+        raise ValueError("checkpoint index digest differs from the pinned revision")
+    weights = json.loads(data)["weight_map"]
+    for name in set(weights.values()):
+        resolve(name)
+    return weights
 
 
 def pin_project(name, text):

@@ -318,7 +318,12 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
     missing = [str(snapshot / name) for name in required_files if not (snapshot / name).is_file()]
     index = snapshot / "model.safetensors.index.json"
     if index.is_file():
-        weight_map = json.loads(index.read_text()).get("weight_map", {})
+        if recipe["flare_revision"] == REFRESH_FLARE:
+            from flare_refresh_stack import verified_weight_map
+
+            weight_map = verified_weight_map(snapshot)
+        else:
+            weight_map = json.loads(index.read_text()).get("weight_map", {})
         if not weight_map:
             missing.append("checkpoint weight_map is empty")
         for name in sorted(set(weight_map.values())):
