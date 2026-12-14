@@ -1,3 +1,7 @@
+2026-12-14 UTC — Built two native binary variants on the idle head and verified both on each Spark. [Rejected stock v0.7.4](receipts/flare-074-abba-20261214/README.md) after four matched launches. Restored f754cd21, both stores, pins, watchdog and proxy. Capped variant stayed offline.
+
+2026-12-14 UTC — Tested scheduler pricing variants in disposable ARM64 containers on the Mac. Removed the test containers and stopped the temporary VM. No Spark installation or runtime change from the CPU tests.
+
 2026-12-13 UTC — Restarted only the idle worker user WirePlumber unit before [qualifying the no-sudo startup](receipts/flare-idle-worker-20261213/README.md) on both Sparks. Runtime files match fb71e26, pool 6,990,336, API 7/7, drift 10/10. Native text binary and core unchanged.
 
 2026-12-13 UTC — Pinned Pillow 13.0.0 in the candidate preparation stack and raised the optional image-test dependency floor to 13.0.0. Both Sparks passed 18/18 focused tests using isolated wheel-only environments in `local/vision-074-20261213/pillow-1da3796/kit/.venv`. Existing Flare environments remain unchanged.

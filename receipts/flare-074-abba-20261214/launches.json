@@ -1,0 +1,1269 @@
+{
+  "cp0": {
+    "raw_speed_sha256": "5c786483ebf650b7b87d28e873e5115161b9d9bba11e2b0b3484fa556962877f",
+    "raw_mixed_sha256": "3dbdbe3d87f2a36ff8fdf812a858019ae24a9bfe4ef951f9d5335c6f51b80d85",
+    "controls": [
+      {
+        "rank": 0,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "0",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      },
+      {
+        "rank": 1,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "1",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "identity_and_context",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "sampling_range_contract",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "native_reasoning_template",
+        "passed": true,
+        "effort": "Max"
+      },
+      {
+        "name": "tool_roundtrip",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "structured_output",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "observed_prefix_reuse",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "cancel_and_recover",
+        "passed": true,
+        "effort": null
+      }
+    ],
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    },
+    "kv_tokens": 6942720,
+    "native_exits": [
+      {
+        "rank": 0,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T12:08:45.538679+00:00"
+      },
+      {
+        "rank": 1,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T12:08:45.849556+00:00"
+      }
+    ],
+    "prior_exits_per_rank": 24,
+    "psr_and_allowed_cpus": [
+      [
+        [
+          "flare",
+          11,
+          null
+        ],
+        [
+          "flare-roce",
+          7,
+          null
+        ],
+        [
+          "flare-model",
+          4,
+          null
+        ]
+      ],
+      [
+        [
+          "flare",
+          5,
+          null
+        ],
+        [
+          "flare-roce",
+          7,
+          null
+        ]
+      ]
+    ],
+    "deltas": {
+      "speed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 16935604890,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 168105088,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 4958777045522,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 5564128595,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 10214207811,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 5956,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 22,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 16,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 4972743797588,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 90,
+        "flare_http_requests_total{api=\"completions\"}": 226,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_prefill_tokens_total": 11431881,
+        "flare_generated_tokens_total": 18233,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 406,
+        "flare_graph_launches_total{kind=\"init\"}": 304,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 2991,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 461,
+        "flare_graph_launches_total{kind=\"speculative\"}": 2238,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_active_requests": 0
+      },
+      "mixed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 2910715269,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 12294768,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 539307218387,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 1351225169,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 1159,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 1,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 540117667427,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 6,
+        "flare_http_requests_total{api=\"completions\"}": 70,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_prefill_tokens_total": 1081722,
+        "flare_generated_tokens_total": 3149,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 82,
+        "flare_graph_launches_total{kind=\"init\"}": 76,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 393,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 86,
+        "flare_graph_launches_total{kind=\"speculative\"}": 605,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_active_requests": 0
+      }
+    }
+  },
+  "cp1": {
+    "raw_speed_sha256": "a9465accec71237d1b702ea2d551425c6fb9c0cb459301c86a977226ad0b2a2d",
+    "raw_mixed_sha256": "1f790193029cc02b63ee14699bc8c7cd00aaa2f66502c675370e2a8ee0417029",
+    "controls": [
+      {
+        "rank": 0,
+        "manifest": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+        "sha256": "85c9108680ed62ab2b4f80065051e78932b73e4c7f608920fef8d3026dadeee2",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "off",
+        "controls": {
+          "--rank": "0",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      },
+      {
+        "rank": 1,
+        "manifest": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+        "sha256": "85c9108680ed62ab2b4f80065051e78932b73e4c7f608920fef8d3026dadeee2",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "off",
+        "controls": {
+          "--rank": "1",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "identity_and_context",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "sampling_range_contract",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "native_reasoning_template",
+        "passed": true,
+        "effort": "Max"
+      },
+      {
+        "name": "tool_roundtrip",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "structured_output",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "observed_prefix_reuse",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "cancel_and_recover",
+        "passed": true,
+        "effort": null
+      }
+    ],
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    },
+    "kv_tokens": 6958592,
+    "native_exits": [
+      {
+        "rank": 0,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T13:45:24.222891+00:00"
+      },
+      {
+        "rank": 1,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T13:45:25.676600+00:00"
+      }
+    ],
+    "prior_exits_per_rank": 25,
+    "psr_and_allowed_cpus": [
+      [
+        [
+          "flare",
+          18,
+          "0-19"
+        ],
+        [
+          "flare-roce",
+          5,
+          "5-9,15-19"
+        ],
+        [
+          "flare-model",
+          17,
+          "5-9,15-19"
+        ]
+      ],
+      [
+        [
+          "flare",
+          7,
+          "5-9,15-19"
+        ],
+        [
+          "flare-roce",
+          16,
+          "5-9,15-19"
+        ]
+      ]
+    ],
+    "deltas": {
+      "speed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 16884168778,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 166231840,
+        "flare_host_cache_background_gate_wait_nanoseconds_total": 0,
+        "flare_host_cache_background_gate_quanta_total": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 5065226386438,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 7999277405,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 10723584734,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 6258,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 24,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 12,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 5082593022687,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 90,
+        "flare_http_requests_total{api=\"completions\"}": 226,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_http_requests_total{api=\"images_generations\"}": 0,
+        "flare_http_requests_total{api=\"images_edits\"}": 0,
+        "flare_prefill_tokens_total": 11431881,
+        "flare_generated_tokens_total": 18233,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 406,
+        "flare_graph_launches_total{kind=\"init\"}": 310,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 3343,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 457,
+        "flare_graph_launches_total{kind=\"speculative\"}": 2184,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_encode\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_denoise\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_decode\"}": 0,
+        "flare_active_requests": 0
+      },
+      "mixed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 2899555312,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 12134800,
+        "flare_host_cache_background_gate_wait_nanoseconds_total": 0,
+        "flare_host_cache_background_gate_quanta_total": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 530437700212,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 1708734947,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 1149,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 1,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 531773696148,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 6,
+        "flare_http_requests_total{api=\"completions\"}": 70,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_http_requests_total{api=\"images_generations\"}": 0,
+        "flare_http_requests_total{api=\"images_edits\"}": 0,
+        "flare_prefill_tokens_total": 1081722,
+        "flare_generated_tokens_total": 3149,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 82,
+        "flare_graph_launches_total{kind=\"init\"}": 75,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 380,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 86,
+        "flare_graph_launches_total{kind=\"speculative\"}": 609,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_encode\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_denoise\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_decode\"}": 0,
+        "flare_active_requests": 0
+      }
+    }
+  },
+  "cp2": {
+    "raw_speed_sha256": "9c702fb30cbdf5bb0be973cd5221c4e3c22b43a287c4011717707bf421a86ba5",
+    "raw_mixed_sha256": "a3bb14e8e0abcf8cecedf5b0fbccb8e6fcb45afd5d4a3420a2617d8352c86885",
+    "controls": [
+      {
+        "rank": 0,
+        "manifest": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+        "sha256": "85c9108680ed62ab2b4f80065051e78932b73e4c7f608920fef8d3026dadeee2",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "off",
+        "controls": {
+          "--rank": "0",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      },
+      {
+        "rank": 1,
+        "manifest": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+        "sha256": "85c9108680ed62ab2b4f80065051e78932b73e4c7f608920fef8d3026dadeee2",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "off",
+        "controls": {
+          "--rank": "1",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "identity_and_context",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "sampling_range_contract",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "native_reasoning_template",
+        "passed": true,
+        "effort": "Max"
+      },
+      {
+        "name": "tool_roundtrip",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "structured_output",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "observed_prefix_reuse",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "cancel_and_recover",
+        "passed": true,
+        "effort": null
+      }
+    ],
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    },
+    "kv_tokens": 6886912,
+    "native_exits": [
+      {
+        "rank": 0,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T15:21:22.568193+00:00"
+      },
+      {
+        "rank": 1,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T15:21:23.937695+00:00"
+      }
+    ],
+    "prior_exits_per_rank": 26,
+    "psr_and_allowed_cpus": [
+      [
+        [
+          "flare",
+          5,
+          "0-19"
+        ],
+        [
+          "flare-roce",
+          8,
+          "5-9,15-19"
+        ],
+        [
+          "flare-model",
+          19,
+          "5-9,15-19"
+        ]
+      ],
+      [
+        [
+          "flare",
+          8,
+          "5-9,15-19"
+        ],
+        [
+          "flare-roce",
+          7,
+          "5-9,15-19"
+        ]
+      ]
+    ],
+    "deltas": {
+      "speed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 17026847927,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 162811776,
+        "flare_host_cache_background_gate_wait_nanoseconds_total": 0,
+        "flare_host_cache_background_gate_quanta_total": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 5045061260780,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 8084337719,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 11136797152,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 6180,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 24,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 12,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 5062534840523,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 90,
+        "flare_http_requests_total{api=\"completions\"}": 226,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_http_requests_total{api=\"images_generations\"}": 0,
+        "flare_http_requests_total{api=\"images_edits\"}": 0,
+        "flare_prefill_tokens_total": 11431881,
+        "flare_generated_tokens_total": 18233,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 406,
+        "flare_graph_launches_total{kind=\"init\"}": 311,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 3230,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 454,
+        "flare_graph_launches_total{kind=\"speculative\"}": 2221,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_encode\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_denoise\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_decode\"}": 0,
+        "flare_active_requests": 0
+      },
+      "mixed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 2933316177,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 11580848,
+        "flare_host_cache_background_gate_wait_nanoseconds_total": 0,
+        "flare_host_cache_background_gate_quanta_total": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 531287034656,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 0,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 1126,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 0,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 0,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 530823611435,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 6,
+        "flare_http_requests_total{api=\"completions\"}": 70,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_http_requests_total{api=\"images_generations\"}": 0,
+        "flare_http_requests_total{api=\"images_edits\"}": 0,
+        "flare_prefill_tokens_total": 1081722,
+        "flare_generated_tokens_total": 3149,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 82,
+        "flare_graph_launches_total{kind=\"init\"}": 69,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 366,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 86,
+        "flare_graph_launches_total{kind=\"speculative\"}": 605,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_encode\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_denoise\"}": 0,
+        "flare_graph_launches_total{kind=\"diffusion_decode\"}": 0,
+        "flare_active_requests": 0
+      }
+    }
+  },
+  "cp3": {
+    "raw_speed_sha256": "65b698ba4db13802d3513dcf96914c763853ef71c842fbef78c842a0677ebf42",
+    "raw_mixed_sha256": "563b4b2f338db25a4b53394f461233859dac28541937b17f54afbb4d22dac06f",
+    "controls": [
+      {
+        "rank": 0,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "0",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      },
+      {
+        "rank": 1,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "1",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "identity_and_context",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "sampling_range_contract",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "native_reasoning_template",
+        "passed": true,
+        "effort": "Max"
+      },
+      {
+        "name": "tool_roundtrip",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "structured_output",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "observed_prefix_reuse",
+        "passed": true,
+        "effort": null
+      },
+      {
+        "name": "cancel_and_recover",
+        "passed": true,
+        "effort": null
+      }
+    ],
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    },
+    "kv_tokens": 6863360,
+    "native_exits": [
+      {
+        "rank": 0,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T16:56:28.276456+00:00"
+      },
+      {
+        "rank": 1,
+        "native_returncode": 0,
+        "forced_kill": false,
+        "time": "2026-12-14T16:56:25.333091+00:00"
+      }
+    ],
+    "prior_exits_per_rank": 27,
+    "psr_and_allowed_cpus": [
+      [
+        [
+          "flare",
+          9,
+          "0-19"
+        ],
+        [
+          "flare-roce",
+          17,
+          "5-9,15-19"
+        ],
+        [
+          "flare-model",
+          4,
+          "0-19"
+        ]
+      ],
+      [
+        [
+          "flare",
+          16,
+          "0-19"
+        ],
+        [
+          "flare-roce",
+          9,
+          "5-9,15-19"
+        ]
+      ]
+    ],
+    "deltas": {
+      "speed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 17339944388,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 166475840,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 4969156887874,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 3022220539,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 10089594373,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 5995,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 19,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 29,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 4980555213787,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 90,
+        "flare_http_requests_total{api=\"completions\"}": 226,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_prefill_tokens_total": 11431881,
+        "flare_generated_tokens_total": 18233,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 404,
+        "flare_graph_launches_total{kind=\"init\"}": 297,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 2994,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 452,
+        "flare_graph_launches_total{kind=\"speculative\"}": 2300,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_active_requests": 0
+      },
+      "mixed": {
+        "flare_kv_codec_transform_nanoseconds_total{placement=\"cpu\"}": 2776049712,
+        "flare_host_cache_restores_total{tier=\"gpu\"}": 0,
+        "flare_host_cache_restores_total{tier=\"dram\"}": 0,
+        "flare_host_cache_restores_total{tier=\"nvme\"}": 0,
+        "flare_checkpoint_extra_work_nanoseconds_total": 11930144,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"ordinary\"}": 535182072913,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"discovery\"}": 1124561220,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"timing_refresh\"}": 860867372,
+        "flare_scheduler_execution_nanoseconds_total{reason=\"acceptance_learning\"}": 0,
+        "flare_scheduler_executions_total{reason=\"ordinary\"}": 1146,
+        "flare_scheduler_executions_total{reason=\"discovery\"}": 3,
+        "flare_scheduler_executions_total{reason=\"timing_refresh\"}": 1,
+        "flare_scheduler_executions_total{reason=\"acceptance_learning\"}": 0,
+        "flare_replay_gpu_nanoseconds_total": 536698080339,
+        "flare_replay_readiness_wait_nanoseconds_total": 0,
+        "flare_replay_readiness_samples_total": 0,
+        "flare_http_requests_total{api=\"chat\"}": 6,
+        "flare_http_requests_total{api=\"completions\"}": 70,
+        "flare_http_requests_total{api=\"messages\"}": 0,
+        "flare_http_requests_total{api=\"responses\"}": 0,
+        "flare_http_requests_total{api=\"count_tokens\"}": 0,
+        "flare_prefill_tokens_total": 1081722,
+        "flare_generated_tokens_total": 3149,
+        "flare_cache_reused_tokens_total": 0,
+        "flare_host_cache_stored_total": 82,
+        "flare_graph_launches_total{kind=\"init\"}": 69,
+        "flare_graph_launches_total{kind=\"restore\"}": 0,
+        "flare_graph_launches_total{kind=\"resume\"}": 0,
+        "flare_graph_launches_total{kind=\"prefill\"}": 387,
+        "flare_graph_launches_total{kind=\"decode\"}": 0,
+        "flare_graph_launches_total{kind=\"vision\"}": 0,
+        "flare_graph_launches_total{kind=\"snapshot\"}": 86,
+        "flare_graph_launches_total{kind=\"speculative\"}": 608,
+        "flare_graph_launches_total{kind=\"mixed\"}": 0,
+        "flare_active_requests": 0
+      }
+    }
+  },
+  "restored": {
+    "controls": [
+      {
+        "rank": 0,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "0",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      },
+      {
+        "rank": 1,
+        "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+        "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+        "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+        "cap": "512",
+        "controls": {
+          "--rank": "1",
+          "--max-concurrency": "4",
+          "--mtp-draft-tokens": "3",
+          "--memory-limit": "-4G",
+          "--scheduler-policy": "balanced",
+          "--prefix-cache-memory": "0",
+          "--lossless-kv-compression": "cpu",
+          "--prefix-cache-disk-limit": "200G",
+          "--prefix-cache-max-age": "168h"
+        }
+      }
+    ],
+    "kv_tokens": 6950400,
+    "checks": [
+      {
+        "name": "identity_and_context",
+        "passed": true
+      },
+      {
+        "name": "sampling_range_contract",
+        "passed": true
+      },
+      {
+        "name": "native_reasoning_template",
+        "passed": true
+      },
+      {
+        "name": "tool_roundtrip",
+        "passed": true
+      },
+      {
+        "name": "structured_output",
+        "passed": true
+      },
+      {
+        "name": "observed_prefix_reuse",
+        "passed": true
+      },
+      {
+        "name": "cancel_and_recover",
+        "passed": true
+      }
+    ],
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    }
+  },
+  "graph_fields": [
+    "name",
+    "token_capacity",
+    "estimated_duration_ns",
+    "batch_capacity",
+    "node_count",
+    "packed_tokens"
+  ],
+  "prefill_graphs": [
+    [
+      "prefill4096",
+      4096,
+      0,
+      1,
+      5627,
+      4096
+    ],
+    [
+      "prefill4096-no-mtp",
+      4096,
+      0,
+      1,
+      5575,
+      4096
+    ],
+    [
+      "prefill3584",
+      3584,
+      0,
+      1,
+      6044,
+      3584
+    ],
+    [
+      "prefill3072",
+      3072,
+      0,
+      1,
+      5634,
+      3072
+    ],
+    [
+      "prefill2560",
+      2560,
+      0,
+      1,
+      5224,
+      2560
+    ],
+    [
+      "prefill3584-no-mtp",
+      3584,
+      0,
+      1,
+      6012,
+      3584
+    ],
+    [
+      "prefill3072-no-mtp",
+      3072,
+      0,
+      1,
+      5602,
+      3072
+    ],
+    [
+      "prefill2048",
+      2048,
+      0,
+      1,
+      4752,
+      2048
+    ],
+    [
+      "prefill2560-no-mtp",
+      2560,
+      0,
+      1,
+      5192,
+      2560
+    ],
+    [
+      "prefill2048-no-mtp",
+      2048,
+      0,
+      1,
+      4720,
+      2048
+    ],
+    [
+      "prefill1536",
+      1536,
+      0,
+      1,
+      4343,
+      1536
+    ],
+    [
+      "prefill1536-no-mtp",
+      1536,
+      0,
+      1,
+      4311,
+      1536
+    ],
+    [
+      "prefill1024",
+      1024,
+      0,
+      1,
+      3917,
+      1024
+    ],
+    [
+      "prefill1024-no-mtp",
+      1024,
+      0,
+      1,
+      3885,
+      1024
+    ],
+    [
+      "prefill512",
+      512,
+      0,
+      1,
+      3148,
+      512
+    ],
+    [
+      "prefill512-no-mtp",
+      512,
+      0,
+      1,
+      3116,
+      512
+    ],
+    [
+      "prefill256",
+      256,
+      0,
+      1,
+      3281,
+      256
+    ],
+    [
+      "prefill256-no-mtp",
+      256,
+      0,
+      1,
+      3248,
+      256
+    ],
+    [
+      "prefill128-no-mtp",
+      128,
+      0,
+      1,
+      3248,
+      128
+    ],
+    [
+      "prefill128",
+      128,
+      0,
+      1,
+      3281,
+      128
+    ],
+    [
+      "prefill4096",
+      4096,
+      0,
+      1,
+      5627,
+      4096
+    ],
+    [
+      "prefill4096-no-mtp",
+      4096,
+      0,
+      1,
+      5575,
+      4096
+    ],
+    [
+      "prefill3584",
+      3584,
+      0,
+      1,
+      6044,
+      3584
+    ],
+    [
+      "prefill3072",
+      3072,
+      0,
+      1,
+      5634,
+      3072
+    ],
+    [
+      "prefill2560",
+      2560,
+      0,
+      1,
+      5224,
+      2560
+    ],
+    [
+      "prefill3584-no-mtp",
+      3584,
+      0,
+      1,
+      6012,
+      3584
+    ],
+    [
+      "prefill3072-no-mtp",
+      3072,
+      0,
+      1,
+      5602,
+      3072
+    ],
+    [
+      "prefill2048",
+      2048,
+      0,
+      1,
+      4752,
+      2048
+    ],
+    [
+      "prefill2560-no-mtp",
+      2560,
+      0,
+      1,
+      5192,
+      2560
+    ],
+    [
+      "prefill2048-no-mtp",
+      2048,
+      0,
+      1,
+      4720,
+      2048
+    ],
+    [
+      "prefill1536",
+      1536,
+      0,
+      1,
+      4343,
+      1536
+    ],
+    [
+      "prefill1536-no-mtp",
+      1536,
+      0,
+      1,
+      4311,
+      1536
+    ],
+    [
+      "prefill1024",
+      1024,
+      0,
+      1,
+      3917,
+      1024
+    ],
+    [
+      "prefill1024-no-mtp",
+      1024,
+      0,
+      1,
+      3885,
+      1024
+    ],
+    [
+      "prefill512",
+      512,
+      0,
+      1,
+      3148,
+      512
+    ],
+    [
+      "prefill512-no-mtp",
+      512,
+      0,
+      1,
+      3116,
+      512
+    ],
+    [
+      "prefill256",
+      256,
+      0,
+      1,
+      3281,
+      256
+    ],
+    [
+      "prefill256-no-mtp",
+      256,
+      0,
+      1,
+      3248,
+      256
+    ],
+    [
+      "prefill128-no-mtp",
+      128,
+      0,
+      1,
+      3248,
+      128
+    ],
+    [
+      "prefill128",
+      128,
+      0,
+      1,
+      3281,
+      128
+    ]
+  ]
+}
