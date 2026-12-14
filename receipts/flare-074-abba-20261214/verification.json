@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-14",
+  "decision": "reject uncapped v0.7.4 and restore incumbent",
+  "kit_build": "f4e9b77d82bc870ba9fd36fc7f552e2df8763987",
+  "runtime_files": "fb71e26",
+  "release_builds": {
+    "6e5067a9": {
+      "helios_passed": 590,
+      "helios_ignored": 5,
+      "cli_passed": 306,
+      "cli_ignored": 3,
+      "failed": 0,
+      "served": true
+    },
+    "e2580209": {
+      "helios_passed": 593,
+      "helios_ignored": 5,
+      "cli_passed": 307,
+      "cli_ignored": 3,
+      "failed": 0,
+      "served": false
+    }
+  },
+  "launches": {
+    "cp0": {
+      "arm": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+      "api_passed": 7,
+      "files_matched": 10,
+      "kv_tokens": 6942720,
+      "speed_batches": 84,
+      "speed_requests": 315,
+      "mixed_requests": 75
+    },
+    "cp1": {
+      "arm": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+      "api_passed": 7,
+      "files_matched": 10,
+      "kv_tokens": 6958592,
+      "speed_batches": 84,
+      "speed_requests": 315,
+      "mixed_requests": 75
+    },
+    "cp2": {
+      "arm": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+      "api_passed": 7,
+      "files_matched": 10,
+      "kv_tokens": 6886912,
+      "speed_batches": 84,
+      "speed_requests": 315,
+      "mixed_requests": 75
+    },
+    "cp3": {
+      "arm": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+      "api_passed": 7,
+      "files_matched": 10,
+      "kv_tokens": 6863360,
+      "speed_batches": 84,
+      "speed_requests": 315,
+      "mixed_requests": 75
+    },
+    "restored": {
+      "arm": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+      "api_passed": 7,
+      "files_matched": 10,
+      "kv_tokens": 6950400,
+      "host_cache_reused_tokens_total": 1624
+    }
+  },
+  "cpu_only": {
+    "pricing": {
+      "passed": 589,
+      "failed": 4,
+      "ignored": 5,
+      "filtered_out": 1958,
+      "local_diff_sha256": "b4900a0772c6baaf78cfae584083d36d231da05f2bb08f34943fb6636633e0e9",
+      "local_log_sha256": "90c3d6a88c917fd5c6754ae71fb7dfffc6f6bf8d441eeb652af9240add5bf72e",
+      "probe_8192": [
+        "COLD n=8192 path=[(4096, 4096), (4096, 4096)]",
+        "PROBE n=8192 path=[(4096, 4096), (4096, 4096)] modeled_ms=3840",
+        "PROBE n=8192 path=[(4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096)] modeled_ms=15360"
+      ],
+      "failed_tests": [
+        "scheduler::checkpoints::tests::anchor_only_multi_chunk_prefill_preserves_split_cost_and_budget",
+        "scheduler::policy_tests::expensive_stale_shape_does_not_starve_smaller_stale_shapes_under_credit_refill",
+        "scheduler::policy_tests::first_output_wait_preserved_across_age_priced_non_terminal_prefill_chunks",
+        "scheduler::policy_tests::mixed_graphs_excluded_for_deferred_prefill_and_prompt_logprobs"
+      ]
+    },
+    "restricted": {
+      "passed": 593,
+      "failed": 0,
+      "ignored": 5,
+      "filtered_out": 1958,
+      "local_diff_sha256": "760468aeb097897e4efa76a40f7db456c0a3fea1a19eda34614e46489384282a",
+      "local_log_sha256": "e753564af8652d03f5a5c11569346d7c8ae5c2b7913044d93640abaa0aea96e2",
+      "probe_8192": [
+        "COLD n=8192 path=[(4096, 4096), (4096, 4096)]",
+        "PROBE n=8192 path=[(4096, 4096), (4096, 4096)] modeled_ms=3840",
+        "PROBE n=8192 path=[(4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096), (4096, 4096)] modeled_ms=15360"
+      ],
+      "failed_tests": []
+    }
+  },
+  "next_diagnostic_only": {
+    "order": [
+      "571a4471",
+      "026d20da",
+      "026d20da",
+      "571a4471"
+    ],
+    "wire_per_launch": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "wire_source": "https://github.com/NVIDIA/hyperflare-inference/blob/026d20da3e6e043a0da8268be737b6e416006fba/helios/src/execution/parallel/wire.rs#L183-L186",
+    "abi_source": "https://github.com/NVIDIA/hyperflare-inference/blob/026d20da3e6e043a0da8268be737b6e416006fba/helios/src/execution/roce.rs#L23",
+    "per_launch_required": {
+      "files_matched": 10,
+      "api_checks_passed": 7,
+      "speed_points": 28,
+      "repetitions": 3,
+      "mixed_requests": 75
+    },
+    "live_qualified": false
+  },
+  "published_sha256": {
+    "README.md": "57c196d292693275759bd11a10fd8488061974b4b057e41ceabf154da3902add",
+    "addendum.txt": "66e5c35d964d56b9085dd5f11516ca330366b177bf5e7222a9de46bc7efd37a4",
+    "cp0-mixed.jsonl": "3dbdbe3d87f2a36ff8fdf812a858019ae24a9bfe4ef951f9d5335c6f51b80d85",
+    "cp0-samples.csv": "301b0bff38caf58c5bdace196aedbdade8c687564b132e5530de5d84f9daed8a",
+    "cp0-speed.jsonl": "c48e8d5b926f4b66908ad9648d8e2bc13ee4b345a439206f0456217f8579b0ec",
+    "cp1-mixed.jsonl": "1f790193029cc02b63ee14699bc8c7cd00aaa2f66502c675370e2a8ee0417029",
+    "cp1-samples.csv": "2c61aab2feee791b2a762e7c61477b62f3bbaf121e4f2558eb70cad6e6f6f4a7",
+    "cp1-speed.jsonl": "abb63f54302189107f43049dc0037f7b5275a35fdee81426e2a8fa949e5892d0",
+    "cp2-mixed.jsonl": "a3bb14e8e0abcf8cecedf5b0fbccb8e6fcb45afd5d4a3420a2617d8352c86885",
+    "cp2-samples.csv": "6d43d2ec7868afa834f83fa8311126b2b9cf85384a16a9c18af831cf0c0e24b5",
+    "cp2-speed.jsonl": "ca4e9864a7c91a13d58bce2ef8779bc86f9632b99d67ca4dcc7b2f5736b457e4",
+    "cp2-timing.csv": "24c7889e3cbdbacc5efa4facb193d2fed26a1fd20d96a8edd5b3154c75d94694",
+    "cp3-mixed.jsonl": "563b4b2f338db25a4b53394f461233859dac28541937b17f54afbb4d22dac06f",
+    "cp3-samples.csv": "dfb00af1763f92061450279561ccc50da2bd0412a80f7d35deacfd99ac7b98de",
+    "cp3-speed.jsonl": "43b781fff9f86a1ebddf60be80f1379af1f7ccc01eb3d4e35e3c324f90787153",
+    "cp3-timing.csv": "8d864548e57362c15937118fd51181216e007e4648d19cc7d404a192fd84b328",
+    "gate.txt": "778ad9b6352aa2d845a49d8110f5cd47ac320452c96f84d09a36dc2721cd5e74",
+    "launches.json": "f849a7f8a6fbf7804d2ff74521bd915f9418288b670694ccb9196a3c536a871b",
+    "points.csv": "bd63c4e631afcd3caf766f3f3305e4e31c817cde642906da359af41b2d232923"
+  }
+}
