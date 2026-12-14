@@ -37,11 +37,9 @@ class VisionSmokeTests(unittest.TestCase):
             "root": smoke.MODEL,
             "flare": dict(LIMITS, input_modalities=["text"]),
         }
-        with (
-            patch.object(smoke, "request", return_value={"data": [card]}),
-            self.assertRaises(ValueError),
-        ):
-            smoke.contract()
+        with patch.object(smoke, "request", return_value={"data": [card]}):
+            with self.assertRaises(ValueError):
+                smoke.contract()
             card["flare"]["input_modalities"].append("image")
             self.assertEqual(smoke.contract()["limits"], LIMITS)
             card["flare"]["max_image_pixels"] = False
@@ -85,6 +83,18 @@ class VisionSmokeTests(unittest.TestCase):
             response.status = 413
             self.assertEqual(smoke.request(smoke.CHAT, payload, 413), 413)
 
+    def test_early_refusal_requires_real_413(self):
+        with patch.object(smoke, "HTTPConnection") as client:
+            conn = client.return_value
+            conn.request.side_effect = BrokenPipeError
+            conn.getresponse.return_value.status = 413
+            self.assertEqual(smoke.request(smoke.CHAT, {}, 413), 413)
+            conn.getresponse.return_value.status = 400
+            with self.assertRaises(ValueError):
+                smoke.request(smoke.CHAT, {}, 413)
+            with self.assertRaises(BrokenPipeError):
+                smoke.request(smoke.CHAT, {})
+
     def test_missing_or_invalid_metrics(self):
         with (
             patch.object(smoke, "request", return_value="flare_active_requests 0"),
@@ -127,7 +137,7 @@ class VisionSmokeTests(unittest.TestCase):
             with patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=5))]):
                 self.assertEqual(smoke.windows("run", LIMITS, prior)["turn"], hit[0])
             with (
-                patch.object(smoke, "measure", side_effect=[hit, (row(0), ZERO)]),
+                patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=4))]),
                 self.assertRaisesRegex(ValueError, "disk"),
             ):
                 smoke.windows("run", LIMITS, prior)
@@ -157,6 +167,14 @@ class VisionSmokeTests(unittest.TestCase):
         self.assertTrue(smoke.overlap(rows, image, 0.5)["within_bound"])
         with self.assertRaises(ValueError):
             smoke.overlap([{"times": [0, 3]}, *rows[1:]], image, 0.5)
+
+    def test_overlapping_stall_is_not_diluted_by_text_tail(self):
+        times = [i / 100 for i in range(201)] + [4, 4.1, 4.2, 4.3]
+        image = {"start": 2.01, "end": 4.15, "size": smoke.SIZES[1]}
+        result = smoke.overlap([{"times": times}] * 3, image, 0.5)
+        self.assertLess(result["full_p99_s"], 0.5)
+        self.assertEqual(result["p99_s"], 2.0)
+        self.assertFalse(result["within_bound"])
 
     def test_replay_requires_new_server(self):
         with tempfile.TemporaryDirectory() as tmp:

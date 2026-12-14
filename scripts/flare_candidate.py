@@ -316,12 +316,17 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
     snapshot = Path(recipe["hub_cache"]) / "models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots" / recipe["checkpoint_revision"]
     required_files = ["model.safetensors.index.json", "config.json", "tokenizer.json", "chat_template.jinja"]
     missing = [str(snapshot / name) for name in required_files if not (snapshot / name).is_file()]
+    inspection_errors = []
     index = snapshot / "model.safetensors.index.json"
     if index.is_file():
         if recipe["flare_revision"] == REFRESH_FLARE:
             from flare_refresh_stack import verified_weight_map
 
-            weight_map = verified_weight_map(snapshot)
+            try:
+                weight_map = verified_weight_map(snapshot)
+            except (ValueError, OSError) as error:
+                inspection_errors.append(f"checkpoint verification failed: {error}")
+                weight_map = {}
         else:
             weight_map = json.loads(index.read_text()).get("weight_map", {})
         if not weight_map:
@@ -365,7 +370,10 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
     if recipe["flare_revision"] == REFRESH_FLARE:
         from flare_refresh_stack import audit
 
-        audit(stack_root)
+        try:
+            audit(stack_root)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            inspection_errors.append(f"export stack verification failed: {error}")
     locks = {name: source / name for name in CARGO_LOCKS}
     locks["uv.lock"] = recipes_dir / "uv.lock"
     lock_hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest()
@@ -377,6 +385,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
         "cuda_compiler": command_output([tools["nvcc"], "--version"]) if tools["nvcc"] else None,
         "gpu_driver": command_output(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"]),
         "incumbent_state": incumbent_serving_state(rank, include_flare_owner=include_flare_owner),
+        "inspection_errors": inspection_errors,
         "checkpoint_missing": missing, "source_head": source_head, "source_dirty": source_dirty,
         "resolved_flashinfer_revision": revision,
         "lock_sha256": lock_hashes, "flashinfer_pin_matches": dependency_pin,
@@ -384,7 +393,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
 
 
 def blockers(recipe, facts):
-    failures = []
+    failures = list(facts.get("inspection_errors", ()))
     if facts["architecture"] != "aarch64":
         failures.append("native build requires Linux aarch64 on the Spark")
     minimum = recipe["head_disk_min_gib" if facts["rank"] == 0 else "worker_disk_min_gib"] * GIB

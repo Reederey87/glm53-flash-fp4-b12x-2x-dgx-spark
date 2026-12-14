@@ -311,6 +311,34 @@ class RuntimeContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binary digest mismatch'):
             serving_command(serving_recipe(self.recipe), 0, self.state)
 
+    def test_refresh_patch_requires_its_exact_binary_revision(self):
+        revision = flare_run.VISION_FLARE
+        payload = b"test"
+        digest = hashlib.sha256(payload).hexdigest()
+        patch_path = "patches/example.patch"
+        (self.root / "patches").mkdir(exist_ok=True)
+        (self.root / patch_path).write_bytes(payload)
+        manifest = dict(schema=1, kind="upstream-binary-refresh", binary_sha256=digest,
+                        flare_binary_revision=revision, patch_path=patch_path, patch_sha256=digest,
+                        lock_sha256={"helios/Cargo.lock": digest, "flare-cli/Cargo.lock": digest})
+        raw = json.dumps(manifest).encode()
+        arm = hashlib.sha256(raw).hexdigest()
+        dest = self.root / "native" / arm
+        dest.mkdir(parents=True)
+        (dest / "manifest.json").write_bytes(raw)
+        (dest / "flare").write_bytes(payload)
+        recipe = dict(self.recipe, native_arm=arm)
+        entry = dict(path=patch_path, sha256=digest)
+        for rev in (None, "f" * 40, revision):
+            if rev:
+                entry["flare_binary_revision"] = rev
+            (self.root / "patches/MANIFEST.json").write_text(json.dumps(dict(schema=1, patches=[entry])))
+            if rev != revision:
+                with self.assertRaisesRegex(ValueError, "MANIFEST"):
+                    flare_run.verify_native_arm(recipe, [str(dest / "flare")])
+            else:
+                flare_run.verify_native_arm(recipe, [str(dest / "flare")])
+
     def test_prefix_cache_disk_and_cpu_compression_flags_and_rollback(self):
         from flare_candidate import render
         baseline_recipe = serving_recipe(self.recipe)

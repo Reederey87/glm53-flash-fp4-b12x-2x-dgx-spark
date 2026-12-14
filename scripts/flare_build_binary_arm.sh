@@ -53,7 +53,7 @@ cargo fetch --locked --manifest-path "$LAB/src/flare-cli/Cargo.toml"
 cargo fetch --locked --manifest-path "$LAB/src/helios/Cargo.toml"
 sha256sum -c "$LAB/locks.before"
 
-TARGET_DIR="$ROOT/local/upstream-binary-target-${COMMIT:0:8}"
+TARGET_DIR="$LAB/target"
 
 # Old binary-only arms predate the native Rust RoCE feature.
 features=runtime-core,server
@@ -63,7 +63,7 @@ fi
 # Include the decoded feature-token continuation tests in addition to scheduling.
 cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/helios/Cargo.toml" \
     --target-dir "$TARGET_DIR" --features "$features" --lib -- \
-    scheduler:: model::tests:: --test-threads=2
+    scheduler:: model::tests:: server::config:: --test-threads=2
 cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/flare-cli/Cargo.toml" \
     --target-dir "$TARGET_DIR" --bin flare -- --test-threads=1
 
@@ -77,6 +77,9 @@ BIN="$TARGET_DIR/release/flare"
 "$BIN" run --help >"$LAB/run-help.txt"
 if [[ -n "$CAP_PATCH" ]]; then
     grep -F -- '--scheduler-mixed-prefill-max-tokens' "$LAB/run-help.txt"
+elif grep -Fq -- '--scheduler-mixed-prefill-max-tokens' "$LAB/run-help.txt"; then
+    echo "Unexpected mixed prefill cap in upstream build" >&2
+    exit 1
 fi
 
 # Dry-load existing signed core metadata with the new binary (CPU-only inspect).

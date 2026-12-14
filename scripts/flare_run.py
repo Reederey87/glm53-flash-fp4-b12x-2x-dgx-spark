@@ -137,7 +137,9 @@ def verify_native_arm(recipe, command):
             catalog = json.loads((root / "patches/MANIFEST.json").read_text())
             matches = [p for p in catalog["patches"] if p["path"] == patch_rel]
             if (catalog.get("schema") != 1 or len(matches) != 1
-                    or matches[0]["sha256"] != patch_digest):
+                    or matches[0]["sha256"] != patch_digest
+                    or matches[0].get("flare_binary_revision", revision) != revision
+                    or (revision == VISION_FLARE and "flare_binary_revision" not in matches[0])):
                 raise ValueError("native arm patch path or digest differs from MANIFEST.json")
         if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
             raise ValueError("native arm does not declare mixed prefill cap support")
@@ -235,7 +237,8 @@ def prepare_launch(recipe, rank):
     plan = render(recipe, rank)
     argv = plan["prepare"]
     # The build unit installed the extras. Keep the complete ignition subcommand.
-    return (["uv", "run", "--no-sync", *argv[argv.index("ignition"):]],
+    offline = ["--offline"] if recipe["flare_revision"] == VISION_FLARE else []
+    return (["uv", "run", *offline, "--no-sync", *argv[argv.index("ignition"):]],
             Path(plan["cwd"]), {**os.environ, **plan["prepare_env"]})
 
 
@@ -262,13 +265,15 @@ def prepare_sources(recipe, project, env):
         if sha256(target) != patch["patched_sha256"]:
             raise ValueError("unexpected GLM vision source after patch")
         env["PYTHONPATH"] = os.pathsep.join(filter(None, (directory, env.get("PYTHONPATH"))))
-        # Check the import in the very same uv environment as the ignition entry point.
+        # A Python child launched in the unpatched project must not prepend its cwd.
+        env["PYTHONSAFEPATH"] = "1"
         probe = subprocess.check_output(
-            ["uv", "run", "--no-sync", "python", "-P", "-c",
-             "import hyperflare_recipes as r; print(r.__file__)"],
+            ["uv", "run", "--offline", "--no-sync", "python", "-c",
+             "from importlib.util import find_spec; "
+             "print(find_spec('hyperflare_recipes.recipes.glm53.vision').origin)"],
             cwd=project, env=env, text=True,
         )
-        if Path(probe.strip()).resolve().parent != target.parents[2].resolve():
+        if Path(probe.strip()).resolve() != target.resolve():
             raise ValueError("ignition environment did not select the patched recipes")
         print(json.dumps({"recipes_patch_sha256": digest, "vision_sha256": sha256(target)}), flush=True)
         yield digest
