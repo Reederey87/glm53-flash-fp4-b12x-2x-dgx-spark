@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -101,6 +102,15 @@ class VisionTests(unittest.TestCase):
                 self.assertEqual(digest, self.digest)
                 overlay = Path(env["PYTHONPATH"].split(os.pathsep)[0])
                 self.assertEqual((overlay / VISION_SOURCE).read_text(), patched)
+                probe = ["uv", "run", "--offline", "--no-sync", "python", "-c",
+                         "from importlib.util import find_spec; "
+                         "print(find_spec('hyperflare_recipes.recipes.glm53.vision').origin)"]
+                def resolved(child_env):
+                    return Path(subprocess.check_output(
+                        probe, cwd=project, env=child_env, text=True,
+                    ).strip()).resolve()
+                self.assertEqual(resolved(env), (overlay / VISION_SOURCE).resolve())
+                self.assertEqual(resolved(dict(env, PYTHONSAFEPATH="")), source.resolve())
                 self.assertEqual(source.read_text(), original)
             self.assertFalse(overlay.exists())
         source.write_text("drift")

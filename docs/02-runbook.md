@@ -47,6 +47,25 @@ overhead. Image slots limit simultaneous requests, not images per prompt.
 If a gate fails, restore the saved text recipe, core and pin under the same
 verified binary and restore the text cache before restarting through the owner.
 
+### Binary comparison before export
+
+Keep the incumbent core and its ledger, native arm and cache as rollback.
+Snapshot both hosts before the window. Build on the stopped, idle head with
+`scripts/flare_build_binary_arm.sh`, separate new lab directories, the same
+verified bundle, full Flare revision and frozen kit commit. Omit the fifth
+argument for the upstream build. Use `patches/flare-074-mixed-prefill-cap.patch`
+as the fifth argument for the capped build. Atomically stage that patch
+and the matching `patches/MANIFEST.json` **on both ranks before the build**.
+Preserve the incumbent patch entry and file. Keep the cap disabled on the
+pure arm by appending `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=off`.
+
+Require distinct binary digests and opposite cap-option checks. Stage each
+immutable native directory on the worker. Check both manifest and binary
+hashes, then run the selected binary's `doctor` on each idle host. Verify
+each rank with `flare_production.py verify --rank N` against the temporary
+window pin before starting through the owner. Use the registered matched
+matrix, mixed-load, capacity, restart and soak gates before adoption.
+
 ### Isolate the refreshed text and image exporter
 
 Use the [reviewed source revisions](../receipts/flare-074-source-check-20261213/sources.json)
@@ -81,7 +100,9 @@ uv run --offline --no-project --python /usr/bin/python3 python scripts/flare_ref
 uv run --offline --no-project --python /usr/bin/python3 python scripts/flare_refresh_stack.py verify "$stack"
 ```
 
-Compare the receipts across ranks. Retain this exact stack for the subsequent
+For source-only checks before installation, use `verify-sources`.
+The full `verify` also checks installed modules and the Ignition executable.
+Compare the source hashes across ranks. Retain this exact stack for the subsequent
 image window. The preparation supervisor checks the native arm, import paths
 and locked sources before dispatch. Verify the lock digest in the new export
 receipt. Review [the dry runs and remaining checks](../receipts/flare-074-source-check-20261213/README.md)
@@ -128,7 +149,9 @@ hashes and client SSE delivery times. A burst may include several tokens.
 The 1024×768 limit is the baseline p99 plus 150 ms. The 4K maximum is 3 s.
 Every text stream must advance during the image request. Check successful exit
 and `passed` for each phase. A synthetic color fixture tests transport and cache
-behavior. Score the private owner set separately and keep it out of receipts.
+behavior. Also run the [COCO128 quality smoke](70-coco128-vision-smoke.md).
+The interference gate checks both whole-stream p99 and the p99 of intervals
+that overlap image work at 1024×768. The 4K maximum covers the entire stream.
 
 ## Startup, shutdown and health
 

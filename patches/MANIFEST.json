@@ -54,7 +54,7 @@
     {
       "name": "flare-074-mixed-prefill-cap",
       "path": "patches/flare-074-mixed-prefill-cap.patch",
-      "sha256": "cd7e7a85c8a487447a3ee100c6dea2ff59ce5673685c6f22e2846b712d2a522f",
+      "sha256": "8ca18d0f9a0c2706af8d4bace411d7845230887ba5beaa8f577ce3be551103b1",
       "status": "candidate",
       "arms": [],
       "flare_binary_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",

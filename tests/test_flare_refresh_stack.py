@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import flare_refresh_stack as stack
-from flare_candidate import RECIPE, load_recipe, stack_directory
+from flare_candidate import RECIPE, blockers, inspect_host, load_recipe, stack_directory
 from flare_run import prepare_launch, verify_native_arm
 
 FLASH = 'flashinfer-python = { git = "https://github.com/local-inference-lab/flashinfer.git", branch = "main" }'
@@ -78,6 +78,25 @@ class RefreshStackTests(unittest.TestCase):
             index.write_bytes(b"!")
             with self.assertRaisesRegex(ValueError, "size"):
                 stack.verified_weight_map(snapshot)
+
+    def test_missing_stack_and_invalid_index_block_preflight(self):
+        recipe = self.refresh | {"hub_cache": str(self.root)}
+        snapshot = (
+            self.root
+            / "models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots"
+            / stack.CHECKPOINT
+        )
+        snapshot.mkdir(parents=True)
+        (snapshot / "model.safetensors.index.json").write_bytes(b"bad")
+        with (
+            patch("flare_candidate.command_output", return_value=None),
+            patch("flare_candidate.incumbent_serving_state", return_value="inactive"),
+        ):
+            facts = inspect_host(recipe, 0)
+        errors = blockers(recipe, facts)
+        self.assertEqual(len(facts["inspection_errors"]), 2)
+        self.assertTrue(any("checkpoint verification failed" in msg for msg in errors))
+        self.assertTrue(any("export stack verification failed" in msg for msg in errors))
 
     def test_refreshed_checkpoint_cannot_float(self):
         with self.assertRaisesRegex(ValueError, "checkpoint"):

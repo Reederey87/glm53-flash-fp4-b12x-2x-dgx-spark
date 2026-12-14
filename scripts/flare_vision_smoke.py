@@ -39,9 +39,17 @@ def request(path, body=None, status=200, ready=None):
     conn = HTTPConnection("127.0.0.1", 8001, timeout=300)
     try:
         start = time.monotonic()
-        conn.request(
-            "GET" if body is None else "POST", path, payload, {"Content-Type": "application/json"}
-        )
+        try:
+            conn.request(
+                "GET" if body is None else "POST",
+                path,
+                payload,
+                {"Content-Type": "application/json"},
+            )
+        except (BrokenPipeError, ConnectionResetError):
+            # Early refusal may interrupt the upload. Still require a real HTTP 413.
+            if status != 413:
+                raise
         response = conn.getresponse()
         require(response.status == status, f"{path} HTTP {response.status}, expected {status}")
         if status != 200:
@@ -156,7 +164,7 @@ def chat(tag, size=SIZES[0], count=1, fmt="PNG"):
     }
 
 
-def summarize(body, usage, text):
+def summarize(body, usage, text, *, allow_empty=False):
     details = usage["prompt_tokens_details"]
     n = details.get("multimodal_tokens", {}).get("image", 0)
     cached, prompt, completion = (
@@ -170,7 +178,8 @@ def summarize(body, usage, text):
         and 0 <= cached <= prompt
         and prompt > 0
         and completion > 0
-        and text.strip(),
+        and isinstance(text, str)
+        and (allow_empty or text.strip()),
         "invalid usage or empty output",
     )
     return {
@@ -291,7 +300,7 @@ def windows(tag, limits, prior=None):
         require(
             cold["image_tokens"] > limits["image_feature_window_tokens"]
             and work["restore"] > 0
-            and work["stored"] > 0,
+            and work["stored"] >= 5,
             "no window restore or input store",
         )
         again, repeat = measure(lambda: answer(body), 0)
@@ -313,7 +322,7 @@ def windows(tag, limits, prior=None):
         fresh, payload = measure(lambda: answer(body), 5)
         check(fresh, limits, 5)
         require(
-            payload["disk"] + work["disk"] > 0 and payload["prepared"] == work["prepared"] == 0,
+            payload["disk"] + work["disk"] >= 5 and payload["prepared"] == work["prepared"] == 0,
             "no prepared input disk reuse",
         )
         result.update(changed_prefix=fresh, payload_work=payload)
@@ -325,6 +334,8 @@ def windows(tag, limits, prior=None):
 
 def overlap(text, image, baseline):
     gaps = []
+    overlapping = []
+    require(len(text) == 3, "expected three text streams")
     for row in text:
         times = row["times"]
         require(
@@ -332,13 +343,26 @@ def overlap(text, image, baseline):
             and any(image["start"] < t < image["end"] for t in times),
             "image stalled or outlasted text",
         )
-        gaps.extend(b - a for a, b in itertools.pairwise(times))
-    p99 = sorted(gaps)[math.ceil(0.99 * len(gaps)) - 1]
-    bound = p99 <= baseline + 0.15 if tuple(image["size"]) == SIZES[1] else max(gaps) <= 3
+        exposed = []
+        for a, b in itertools.pairwise(times):
+            gaps.append(b - a)
+            if a < image["end"] and b > image["start"]:
+                exposed.append(b - a)
+        require(exposed, "no text intervals during image request")
+        overlapping.extend(exposed)
+    p99 = sorted(overlapping)[math.ceil(0.99 * len(overlapping)) - 1]
+    full_p99 = sorted(gaps)[math.ceil(0.99 * len(gaps)) - 1]
+    bound = (
+        max(p99, full_p99) <= baseline + 0.15
+        if tuple(image["size"]) == SIZES[1]
+        else max(gaps) <= 3
+    )
     return {
         "text": text,
         "image": image,
         "p99_s": p99,
+        "overlap_max_s": max(overlapping),
+        "full_p99_s": full_p99,
         "max_s": max(gaps),
         "baseline_s": baseline,
         "within_bound": bound,

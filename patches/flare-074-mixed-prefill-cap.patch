@@ -1,5 +1,5 @@
 diff --git a/flare-cli/src/cli.rs b/flare-cli/src/cli.rs
-index a0957f8c..e692883a 100644
+index a0957f8c..6c7c478a 100644
 --- a/flare-cli/src/cli.rs
 +++ b/flare-cli/src/cli.rs
 @@ -688,6 +688,7 @@ impl OrbitPush {
@@ -50,6 +50,21 @@ index a0957f8c..e692883a 100644
      /// Skip Linux PCIe TP>1 host performance checks (NVIDIA driver params and IOMMU) after GPU init.
      #[arg(long, help_heading = "Serving options")]
      pub bypass_performance_check: bool,
+@@ -2374,6 +2387,14 @@ mod tests {
+         );
+     }
+
++    #[test]
++    fn mixed_prefill_cap_cli_parsing() {
++        let flag = "--scheduler-mixed-prefill-max-tokens";
++        let args = run(&["flare", "run", "model.safetensors", flag, "512"]);
++        assert_eq!(args.scheduler_mixed_prefill_max_tokens, Some(512));
++        assert!(Cli::try_parse_from(["flare", "run", "model.safetensors", flag, "none"]).is_err());
++    }
++
+     #[test]
+     fn adaptive_verification_alpha_is_validated_and_forwarded() {
+         for value in ["0.5", "1.0", "2.0"] {
 diff --git a/flare-cli/src/main.rs b/flare-cli/src/main.rs
 index 835f4df6..aff6e4fc 100644
 --- a/flare-cli/src/main.rs
@@ -86,7 +101,7 @@ index e3847398..c1a306fa 100644
                          .capabilities
                          .completion_inputs
 diff --git a/helios/src/scheduler/policy.rs b/helios/src/scheduler/policy.rs
-index 8ecbbab6..aca2b134 100644
+index 8ecbbab6..a9af619d 100644
 --- a/helios/src/scheduler/policy.rs
 +++ b/helios/src/scheduler/policy.rs
 @@ -42,6 +42,7 @@ pub struct PolicyConfig {
@@ -182,11 +197,56 @@ index 8ecbbab6..aca2b134 100644
              let Some(raw_duration_ns) = self.costs.packed_prefill_duration(kind, batch, width, packed)
              else {
                  continue;
+@@ -3325,3 +3347,26 @@ pub(super) fn bits(mut mask: u64) -> impl Iterator<Item = usize> {
+ pub(super) fn scratch() -> std::cell::RefCell<Vec<Candidate>> {
+     std::cell::RefCell::new(Vec::new())
+ }
++
++#[cfg(test)]
++mod mixed_cap_tests {
++    use super::*;
++
++    #[test]
++    fn terminal_and_scored_catalogs_honor_cap() {
++        let mut s = super::super::policy_tests::engine(4, false);
++        s.configure_policy(PolicyConfig {
++            mixed_prefill_max_tokens: Some(256),
++            ..PolicyConfig::default()
++        }).unwrap();
++        s.terminal_prefill_graphs(&[512, 256]).unwrap();
++        s.scored_prefill_graphs(&[512, 256]).unwrap();
++        for (kind, terminal) in [(GraphKind::Prefill, true), (GraphKind::ScoredPrefill, false)] {
++            assert_eq!(s.prefill_catalog_for_terminal(kind, terminal), &[256, 512]);
++        }
++        super::super::policy_tests::add_active_decoder(&mut s, 1, 64, 128);
++        for (kind, terminal) in [(GraphKind::Prefill, true), (GraphKind::ScoredPrefill, false)] {
++            assert_eq!(s.prefill_catalog_for_terminal(kind, terminal), &[256]);
++        }
++    }
++}
 diff --git a/helios/src/scheduler/policy_tests.rs b/helios/src/scheduler/policy_tests.rs
-index 983caa84..ee5d7a8d 100644
+index 983caa84..3330fe5c 100644
 --- a/helios/src/scheduler/policy_tests.rs
 +++ b/helios/src/scheduler/policy_tests.rs
-@@ -12600,3 +12600,36 @@ fn packed_prefill_honors_active_age_cold_seed_backoff_and_upward_secant_guard()
+@@ -88,7 +88,7 @@ fn prefill_keeps_candidate_without_resized_duration() {
+     assert_eq!(plan.origin, PlanOrigin::Ordinary);
+ }
+
+-fn engine(active: usize, speculative: bool) -> RequestScheduler {
++pub(super) fn engine(active: usize, speculative: bool) -> RequestScheduler {
+     engine_with_geometry(active, speculative, 64, None)
+ }
+
+@@ -6965,7 +6965,7 @@ fn coalescing_bonus(s: &mut RequestScheduler, slot: usize) -> f64 {
+     (with_unscaled - without_unscaled).max(0.0)
+ }
+
+-fn add_active_decoder(s: &mut RequestScheduler, id: u32, prompt: usize, rem: u32) -> RequestHandle {
++pub(super) fn add_active_decoder(s: &mut RequestScheduler, id: u32, prompt: usize, rem: u32) -> RequestHandle {
+     let handle = add(s, id, prompt, rem + 1);
+     let req = s.request_mut(handle).unwrap();
+     req.phase = RequestPhase::Decode;
+@@ -12600,3 +12600,42 @@ fn packed_prefill_honors_active_age_cold_seed_backoff_and_upward_secant_guard()
          "zero-age concurrent burst must preserve immediate full packed discovery"
      );
  }
@@ -212,6 +272,12 @@ index 983caa84..ee5d7a8d 100644
 +        let mut cands = Vec::new();
 +        s.candidates(&mut cands, &values, age);
 +        assert!(cands.iter().any(|c| c.kind.is_prefill() && c.capacity == 512));
++        let solo = *cands.iter().find(|c| c.kind == GraphKind::Prefill && c.capacity == 512).unwrap();
++        let plan = s.available_plan(solo, &values, age, 0.0, PlanOrigin::Ordinary).unwrap();
++        assert!(!s.plan_requires_feedback(&plan));
++        assert!(!s.plan_requires_empty_queue(&plan));
++        let p2 = add(&mut s, 3, 1024, 64);
++        initialize(&mut s, p2);
 +        add_active_decoder(&mut s, 2, 64, 128);
 +        assert_eq!(s.eligible_packed_prefills().map(|shape| shape.3).collect::<Vec<_>>(), vec![256]);
 +        let (values, age, _) = s.lane_values(s.window_remaining().unwrap());
@@ -224,21 +290,49 @@ index 983caa84..ee5d7a8d 100644
 +    }
 +}
 diff --git a/helios/src/server/config.rs b/helios/src/server/config.rs
-index 3c79d59a..96af81da 100644
+index 3c79d59a..b0209641 100644
 --- a/helios/src/server/config.rs
 +++ b/helios/src/server/config.rs
-@@ -479,6 +479,14 @@ impl Bootstrap {
+@@ -479,6 +479,10 @@ impl Bootstrap {
                  .filter(|v| v.is_finite() && *v > 0.0)
                  .ok_or("adaptive verification alpha must be finite and greater than zero")?;
          }
 +        if let Some(value) = object.get("scheduler_mixed_prefill_max_tokens") {
-+            reject_for_diffusion(model.contract.is_diffusion_only(), "scheduler_mixed_prefill_max_tokens")?;
-+            let tokens = value.as_u64()
-+                .and_then(|v| usize::try_from(v).ok())
-+                .filter(|&v| v > 0)
-+                .ok_or("scheduler_mixed_prefill_max_tokens must be a positive integer")?;
-+            scheduling_policy.mixed_prefill_max_tokens = Some(tokens);
++            scheduling_policy.mixed_prefill_max_tokens =
++                Some(mixed_prefill_cap(value, model.contract.is_diffusion_only())?);
 +        }
          let server = ServerConfig {
              log_to_stderr: true,
              scheduling_policy,
+@@ -547,6 +551,15 @@ impl Bootstrap {
+     }
+ }
+
++fn mixed_prefill_cap(value: &Value, diffusion: bool) -> Result<usize> {
++    reject_for_diffusion(diffusion, "scheduler_mixed_prefill_max_tokens")?;
++    let tokens = value.as_u64()
++        .and_then(|v| usize::try_from(v).ok())
++        .filter(|&v| v > 0)
++        .ok_or("scheduler_mixed_prefill_max_tokens must be a positive integer")?;
++    Ok(tokens)
++}
++
+ fn reject_for_diffusion(is_diffusion_only: bool, name: &str) -> Result<()> {
+     if is_diffusion_only {
+         return Err(
+@@ -597,6 +610,15 @@ mod tests {
+     use super::*;
+     use crate::{frontend::images::ImageSettings, model::VisionCapabilities};
+
++    #[test]
++    fn mixed_prefill_cap_validates_server_config() {
++        assert_eq!(mixed_prefill_cap(&Value::from(512), false).unwrap(), 512);
++        assert!(mixed_prefill_cap(&Value::from(512), true).is_err());
++        for bad in [Value::from(0), Value::from(-1), Value::from(1.5), Value::from("512")] {
++            assert!(mixed_prefill_cap(&bad, false).is_err());
++        }
++    }
++
+     #[test]
+     fn image_limits_follow_graph_and_feature_storage_capacities() {
+         for (features, merge, graph_patches, total) in [

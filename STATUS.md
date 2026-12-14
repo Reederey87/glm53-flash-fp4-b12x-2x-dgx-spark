@@ -751,3 +751,4 @@ Research paused; current operations, failed-attempt evidence and resume checkpoi
 - 2026-12-12 — Flare candidate readiness, production readiness and the watchdog require HTTP 200 and JSON status ok. The legacy rollback health contract is unchanged.
 - 2026-12-12 — Adopted [awake health checks](receipts/flare-awake-health-20261212/README.md) on both Sparks. Recovered 6,974,464 KV and API 7/7. The c4 prose p99 event gap rose 17.41% in the comparison.
 - 2026-12-12 — [Prefix payload advice](receipts/flare-prefix-payload-20261212/README.md) missed both pool checks and regressed c4 prose decode. Restored the approved kit and verified five NVMe restores.
+- 2026-12-13 — Verified [COCO128](docs/70-coco128-vision-smoke.md) offline and 21 vision client and export tests per Spark at f4e9b77. Staged isolated checks under local/vision-074-20261214 on each host, cached locked dependencies on the head and snapshotted both text deployments. No live image requests yet.

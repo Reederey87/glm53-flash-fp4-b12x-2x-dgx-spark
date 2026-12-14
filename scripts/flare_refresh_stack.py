@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import tomllib
@@ -228,7 +229,12 @@ def audit(base, *, pin=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("pin", "verify"))
+    parser.add_argument("action", choices=("pin", "verify", "verify-sources"))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    print(json.dumps(audit(args.directory.absolute(), pin=args.action == "pin"), indent=2))
+    base = args.directory.absolute()
+    report = audit(base, pin=args.action == "pin")
+    if args.action == "verify":
+        verify_environment(base / "hyperflare-recipes", os.environ.copy())
+        report["environment_verified"] = True
+    print(json.dumps(report, indent=2))
