@@ -131,11 +131,12 @@ def negatives(labels):
 
 
 def dataset(path):
-    from PIL import Image
-
     require(path.stat().st_size == 6983030, "unexpected COCO128 archive size")
     data = path.read_bytes()
     require(hashlib.sha256(data).hexdigest() == ARCHIVE, "unrecognized COCO128 archive")
+
+    from PIL import Image
+
     with ZipFile(BytesIO(data)) as z:
         images = {}
         labels = {}
