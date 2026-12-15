@@ -1,3 +1,5 @@
+2026-12-15 UTC — Staged the v0.7.3 diagnostic binary on both Sparks. [Two fresh incumbent controls missed the capacity floor](receipts/flare-073-capacity-20261215/README.md) before any benchmark. Restored f754cd21, both original stores and pins, API 7/7, drift 10/10, pool 6,783,488. No candidate traffic.
+
 2026-12-14 UTC — Built two native binary variants on the idle head and verified both on each Spark. [Rejected stock v0.7.4](receipts/flare-074-abba-20261214/README.md) after four matched launches. Restored f754cd21, both stores, pins, watchdog and proxy. Capped variant stayed offline.
 
 2026-12-14 UTC — Tested scheduler pricing variants in disposable ARM64 containers on the Mac. Removed the test containers and stopped the temporary VM. No Spark installation or runtime change from the CPU tests.
