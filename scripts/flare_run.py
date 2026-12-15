@@ -1,6 +1,6 @@
 """Candidate-only preparation/serving lifecycle; invoked by user systemd units."""
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 import hashlib
 from http.client import HTTPException
@@ -264,15 +264,28 @@ def prepare_sources(recipe, project, env):
     # verify_environment() pinned the editable FlashInfer package to this checkout.
     trees = {"hyperflare_recipes": project / "hyperflare_recipes",
              "flashinfer": project.parent / "flashinfer/flashinfer"}
+    top = lambda source: source.split("/", 1)[0]
     applied = {}
-    with tempfile.TemporaryDirectory(prefix="glm53-recipes-") as directory:
-        overlay = Path(directory)
-        copied = sorted({source.split("/", 1)[0] for _, source, _ in patches})
-        for name in copied:
+    with tempfile.TemporaryDirectory(prefix="glm53-recipes-") as directory, ExitStack() as cleanup:
+        roots = {}
+        for name in sorted({top(source) for _, source, _ in patches}):
+            base = Path(directory)
+            if name == "flashinfer":
+                # Ignition keys FlashInfer's JIT workspace on this package's path, so keep the path
+                # stable per pin and fix set: the T and V exports and later attempts share one workspace.
+                ident = " ".join([recipe["flashinfer_revision"],
+                                  *(p["sha256"] for p, source, _ in patches if top(source) == name)])
+                base = root / "local/export-overlay" / f"flashinfer-{hashlib.sha256(ident.encode()).hexdigest()[:16]}"
+                if base.exists():
+                    shutil.rmtree(base)  # left by an export that was killed
+                base.mkdir(parents=True)
+                cleanup.callback(shutil.rmtree, base)
+            roots[name] = base
             # FlashInfer's data/ entries are absolute links into the pinned checkout; keep them as links.
-            shutil.copytree(trees[name], overlay / name, symlinks=True,
+            shutil.copytree(trees[name], base / name, symlinks=True,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for patch, source, key in patches:
+            overlay = roots[top(source)]
             target = overlay / source
             if sha256(target) != patch["source_sha256"]:
                 raise ValueError(f"unexpected {source} before patch")
@@ -288,13 +301,14 @@ def prepare_sources(recipe, project, env):
                 applied.setdefault(key, []).append(digest)
             else:
                 applied[key] = digest
-        env["PYTHONPATH"] = os.pathsep.join(filter(None, (directory, env.get("PYTHONPATH"))))
+        paths = [str(base) for base in dict.fromkeys(roots.values())]
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (*paths, env.get("PYTHONPATH"))))
         # A Python child launched in the unpatched project must not prepend its cwd.
         env["PYTHONSAFEPATH"] = "1"
-        expected = {overlay_module(source): overlay / source for _, source, _ in patches}
-        if "flashinfer" in copied:
+        expected = {overlay_module(source): roots[top(source)] / source for _, source, _ in patches}
+        if "flashinfer" in roots:
             # The b12x alias roots itself at the flashinfer package that import resolves first.
-            expected = {"flashinfer": overlay / "flashinfer/__init__.py", **expected}
+            expected = {"flashinfer": roots["flashinfer"] / "flashinfer/__init__.py", **expected}
         probe = subprocess.check_output(
             ["uv", "run", "--offline", "--no-sync", "python", "-c",
              "import sys; from importlib.util import find_spec; "
@@ -303,7 +317,8 @@ def prepare_sources(recipe, project, env):
         )
         if [Path(line).resolve() for line in probe.splitlines()] != [p.resolve() for p in expected.values()]:
             raise ValueError("ignition environment did not select the patched sources")
-        print(json.dumps({**applied, "patched_sha256": {s: sha256(overlay / s) for _, s, _ in patches}}), flush=True)
+        print(json.dumps({**applied, "patched_sha256": {s: sha256(roots[top(s)] / s) for _, s, _ in patches}}),
+              flush=True)
         yield applied
 
 

@@ -146,35 +146,51 @@ class VisionTests(unittest.TestCase):
         unpatched = [source.resolve(), fi[1][1].resolve(), (fi_tree / "flashinfer/__init__.py").resolve()]
         base = dict(os.environ, PYTHONPATH=os.pathsep.join((str(fi_tree), str(alias.parent.parent))))
         self.assertEqual(resolved(dict(base, PYTHONPATH=base["PYTHONPATH"] + os.pathsep + str(project))), unpatched)
+        def overlays(env):
+            fi_root, rec, *rest = env["PYTHONPATH"].split(os.pathsep)
+            self.assertEqual(os.pathsep.join(rest), base["PYTHONPATH"])
+            return Path(fi_root), Path(rec)
+
+        stable = set()
         for rank in (0, 1):
             _, _, env = prepare_launch(self.vision, rank)
             env = dict(env, PYTHONPATH=base["PYTHONPATH"])
             with prepare_sources(self.vision, project, env) as applied:
                 self.assertEqual(applied, dict(recipes_patch_sha256=self.digest, export_fixes_sha256=self.fixes))
-                overlay = Path(env["PYTHONPATH"].split(os.pathsep)[0])
+                fi_root, overlay = overlays(env)
+                stable.add(fi_root)
+                self.assertEqual(fi_root.parent, self.root / "local/export-overlay")
                 self.assertEqual((overlay / VISION_SOURCE).read_text(), patched)
                 self.assertEqual((overlay / component).read_text(), "BENCHMARK = True\n")
                 for i, (e, target) in enumerate(fi):
-                    self.assertEqual((overlay / e["source"]).read_text(), f"FIX{i} = True\n")
+                    self.assertEqual((fi_root / e["source"]).read_text(), f"FIX{i} = True\n")
                     self.assertEqual(target.read_text(), f"FIX{i} = None\n")
-                self.assertTrue((overlay / "flashinfer/data/csrc").is_symlink())
-                self.assertEqual(os.readlink(overlay / "flashinfer/data/csrc"), str(self.root / "csrc"))
+                self.assertTrue((fi_root / "flashinfer/data/csrc").is_symlink())
+                self.assertEqual(os.readlink(fi_root / "flashinfer/data/csrc"), str(self.root / "csrc"))
                 self.assertEqual(resolved(env), [(overlay / VISION_SOURCE).resolve(),
-                                                 (overlay / fi[1][0]["source"]).resolve(),
-                                                 (overlay / "flashinfer/__init__.py").resolve()])
+                                                 (fi_root / fi[1][0]["source"]).resolve(),
+                                                 (fi_root / "flashinfer/__init__.py").resolve()])
                 self.assertEqual(resolved(dict(env, PYTHONSAFEPATH="", PYTHONPATH=os.pathsep.join(
                     (str(project), base["PYTHONPATH"]))))[0], source.resolve())
                 self.assertEqual(source.read_text(), original)
                 self.assertEqual(fix_source.read_text(), "BENCHMARK = None\n")
             self.assertFalse(overlay.exists())
+            self.assertFalse(fi_root.exists())
             _, _, env = prepare_launch(self.refresh_text, rank)
             env = dict(env, PYTHONPATH=base["PYTHONPATH"])
+            # A copy left by a killed export is replaced, not reused.
+            (fi_root / "flashinfer").mkdir(parents=True)
+            (fi_root / "stale").touch()
             with prepare_sources(self.refresh_text, project, env) as applied:
                 self.assertEqual(applied, dict(export_fixes_sha256=self.fixes))
-                overlay = Path(env["PYTHONPATH"].split(os.pathsep)[0])
+                fi_root, overlay = overlays(env)
+                stable.add(fi_root)
+                self.assertFalse((fi_root / "stale").exists())
                 self.assertEqual((overlay / component).read_text(), "BENCHMARK = True\n")
                 self.assertEqual((overlay / VISION_SOURCE).read_text(), original)
-                self.assertEqual((overlay / fi[0][0]["source"]).read_text(), "FIX0 = True\n")
+                self.assertEqual((fi_root / fi[0][0]["source"]).read_text(), "FIX0 = True\n")
+        # T, V and every rank share one FlashInfer path, so Ignition reuses one JIT workspace.
+        self.assertEqual(len(stable), 1)
         fi[0][1].write_text("drift")
         with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.refresh_text, project, {}):
             self.fail()
