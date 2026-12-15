@@ -1,0 +1,426 @@
+{
+  "schema": 1,
+  "gate_kv_tokens": 6800000,
+  "kv_page_tokens": 512,
+  "build": {
+    "kit": "2a51860d6b6a1d9ff40e383f622331d91a0594b3",
+    "source": "026d20da3e6e043a0da8268be737b6e416006fba",
+    "manifest": "b042a661909ee2a7bad9b23a3caebed7c41c66f6c0794667ca1d8042d1005bf3",
+    "binary_sha256": "40694f5c8616cfefb0e871f7e04c587042326953313aa2fd149ef7792d68b4f9",
+    "helios_passed": 557,
+    "helios_ignored": 5,
+    "cli_passed": 272,
+    "cli_ignored": 3,
+    "failed": 0,
+    "served": false
+  },
+  "starts": [
+    {
+      "phase": "post_build",
+      "owner_start_utc": "2026-12-14T19:38:49Z",
+      "head_kib": {
+        "MemFree": 110946968,
+        "MemAvailable": 119935112,
+        "Cached": 12051384,
+        "AnonPages": 211932,
+        "Shmem": 1952,
+        "SUnreclaim": 494064
+      },
+      "worker_kib": {
+        "MemFree": 118344852,
+        "MemAvailable": 119227444,
+        "Cached": 4040004,
+        "AnonPages": 811468,
+        "Shmem": 2416,
+        "SUnreclaim": 458300
+      },
+      "checks": [
+        {
+          "name": "identity_and_context",
+          "passed": true
+        },
+        {
+          "name": "sampling_range_contract",
+          "passed": true
+        },
+        {
+          "name": "native_reasoning_template",
+          "passed": true,
+          "effort": "Max",
+          "matched_tokens": 15
+        },
+        {
+          "name": "tool_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "structured_output",
+          "passed": true
+        },
+        {
+          "name": "observed_prefix_reuse",
+          "passed": true
+        },
+        {
+          "name": "cancel_and_recover",
+          "passed": true
+        }
+      ],
+      "kv_tokens": 6823424,
+      "kv_pages": 13327,
+      "clean_prior_rank_exits": 2
+    },
+    {
+      "phase": "first_control",
+      "owner_start_utc": "2026-12-15T01:15:49Z",
+      "head_kib": {
+        "MemFree": 120128076,
+        "MemAvailable": 119667604,
+        "Cached": 2719896,
+        "AnonPages": 217552,
+        "Shmem": 1952,
+        "SUnreclaim": 490844
+      },
+      "worker_kib": {
+        "MemFree": 118580156,
+        "MemAvailable": 119291328,
+        "Cached": 3841584,
+        "AnonPages": 933020,
+        "Shmem": 2416,
+        "SUnreclaim": 459464
+      },
+      "checks": [
+        {
+          "name": "identity_and_context",
+          "passed": true
+        },
+        {
+          "name": "sampling_range_contract",
+          "passed": true
+        },
+        {
+          "name": "native_reasoning_template",
+          "passed": true,
+          "effort": "Max",
+          "matched_tokens": 15
+        },
+        {
+          "name": "tool_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "structured_output",
+          "passed": true
+        },
+        {
+          "name": "observed_prefix_reuse",
+          "passed": true
+        },
+        {
+          "name": "cancel_and_recover",
+          "passed": true
+        }
+      ],
+      "kv_tokens": 6791680,
+      "kv_pages": 13265,
+      "clean_prior_rank_exits": 2,
+      "ranks": [
+        {
+          "identity": {
+            "rank": 0,
+            "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+            "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+            "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+            "cap": "512",
+            "controls": {
+              "--rank": "0",
+              "--max-concurrency": "4",
+              "--mtp-draft-tokens": "3",
+              "--memory-limit": "-4G",
+              "--scheduler-policy": "balanced",
+              "--prefix-cache-memory": "0",
+              "--lossless-kv-compression": "cpu",
+              "--prefix-cache-disk-limit": "200G",
+              "--prefix-cache-max-age": "168h"
+            }
+          },
+          "wire_schema": 6,
+          "proxy_abi": 14,
+          "device_read_median_GB_s": 239.59280643609105,
+          "journal_starts": 30,
+          "prior_native_exits": 30,
+          "cuda_free_bytes": 122590396416,
+          "cuda_total_bytes": 130661007360
+        },
+        {
+          "identity": {
+            "rank": 1,
+            "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+            "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+            "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+            "cap": "512",
+            "controls": {
+              "--rank": "1",
+              "--max-concurrency": "4",
+              "--mtp-draft-tokens": "3",
+              "--memory-limit": "-4G",
+              "--scheduler-policy": "balanced",
+              "--prefix-cache-memory": "0",
+              "--lossless-kv-compression": "cpu",
+              "--prefix-cache-disk-limit": "200G",
+              "--prefix-cache-max-age": "168h"
+            }
+          },
+          "wire_schema": 6,
+          "proxy_abi": 14,
+          "device_read_median_GB_s": 237.81404263472888,
+          "journal_starts": 18,
+          "prior_native_exits": 30,
+          "cuda_free_bytes": 120932118528,
+          "cuda_total_bytes": 130661068800
+        }
+      ]
+    },
+    {
+      "phase": "first_restore",
+      "owner_start_utc": "2026-12-15T01:17:55Z",
+      "head_kib": {
+        "MemFree": 122893484,
+        "MemAvailable": 121376320,
+        "Cached": 921012,
+        "AnonPages": 176888,
+        "Shmem": 1708,
+        "SUnreclaim": 481920
+      },
+      "worker_kib": {
+        "MemFree": 118107508,
+        "MemAvailable": 119244944,
+        "Cached": 4266064,
+        "AnonPages": 930720,
+        "Shmem": 2412,
+        "SUnreclaim": 459236
+      },
+      "checks": [
+        {
+          "name": "identity_and_context",
+          "passed": true
+        },
+        {
+          "name": "sampling_range_contract",
+          "passed": true
+        },
+        {
+          "name": "native_reasoning_template",
+          "passed": true,
+          "effort": "Max",
+          "matched_tokens": 15
+        },
+        {
+          "name": "tool_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "structured_output",
+          "passed": true
+        },
+        {
+          "name": "observed_prefix_reuse",
+          "passed": true
+        },
+        {
+          "name": "cancel_and_recover",
+          "passed": true
+        }
+      ],
+      "kv_tokens": 6815744,
+      "kv_pages": 13312,
+      "clean_prior_rank_exits": 2
+    },
+    {
+      "phase": "second_control",
+      "owner_start_utc": "2026-12-15T01:24:22Z",
+      "head_kib": {
+        "MemFree": 122084208,
+        "MemAvailable": 120853132,
+        "Cached": 1485524,
+        "AnonPages": 178484,
+        "Shmem": 1468,
+        "SUnreclaim": 477864
+      },
+      "worker_kib": {
+        "MemFree": 117863260,
+        "MemAvailable": 119241964,
+        "Cached": 4505336,
+        "AnonPages": 935736,
+        "Shmem": 2420,
+        "SUnreclaim": 459396
+      },
+      "checks": [
+        {
+          "name": "identity_and_context",
+          "passed": true
+        },
+        {
+          "name": "sampling_range_contract",
+          "passed": true
+        },
+        {
+          "name": "native_reasoning_template",
+          "passed": true,
+          "effort": "Max",
+          "matched_tokens": 15
+        },
+        {
+          "name": "tool_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "structured_output",
+          "passed": true
+        },
+        {
+          "name": "observed_prefix_reuse",
+          "passed": true
+        },
+        {
+          "name": "cancel_and_recover",
+          "passed": true
+        }
+      ],
+      "kv_tokens": 6783488,
+      "kv_pages": 13249,
+      "clean_prior_rank_exits": 2,
+      "ranks": [
+        {
+          "identity": {
+            "rank": 0,
+            "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+            "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+            "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+            "cap": "512",
+            "controls": {
+              "--rank": "0",
+              "--max-concurrency": "4",
+              "--mtp-draft-tokens": "3",
+              "--memory-limit": "-4G",
+              "--scheduler-policy": "balanced",
+              "--prefix-cache-memory": "0",
+              "--lossless-kv-compression": "cpu",
+              "--prefix-cache-disk-limit": "200G",
+              "--prefix-cache-max-age": "168h"
+            }
+          },
+          "wire_schema": 6,
+          "proxy_abi": 14,
+          "device_read_median_GB_s": 238.82837835488493,
+          "journal_starts": 32,
+          "prior_native_exits": 32,
+          "cuda_free_bytes": 124466733056,
+          "cuda_total_bytes": 130661007360
+        },
+        {
+          "identity": {
+            "rank": 1,
+            "manifest": "f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551",
+            "sha256": "9589d2505013da5c9483ee3d3eee2abfe82178277bba66e68c025ece325e7464",
+            "core": "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae",
+            "cap": "512",
+            "controls": {
+              "--rank": "1",
+              "--max-concurrency": "4",
+              "--mtp-draft-tokens": "3",
+              "--memory-limit": "-4G",
+              "--scheduler-policy": "balanced",
+              "--prefix-cache-memory": "0",
+              "--lossless-kv-compression": "cpu",
+              "--prefix-cache-disk-limit": "200G",
+              "--prefix-cache-max-age": "168h"
+            }
+          },
+          "wire_schema": 6,
+          "proxy_abi": 14,
+          "device_read_median_GB_s": 238.18162558235116,
+          "journal_starts": 20,
+          "prior_native_exits": 32,
+          "cuda_free_bytes": 120155348992,
+          "cuda_total_bytes": 130661068800
+        }
+      ]
+    },
+    {
+      "phase": "second_restore",
+      "owner_start_utc": "2026-12-15T01:26:26Z",
+      "head_kib": {
+        "MemFree": 122972240,
+        "MemAvailable": 121400144,
+        "Cached": 858132,
+        "AnonPages": 168072,
+        "Shmem": 1180,
+        "SUnreclaim": 475312
+      },
+      "worker_kib": {
+        "MemFree": 117548964,
+        "MemAvailable": 119264648,
+        "Cached": 4841008,
+        "AnonPages": 932988,
+        "Shmem": 2412,
+        "SUnreclaim": 459000
+      },
+      "checks": [
+        {
+          "name": "identity_and_context",
+          "passed": true
+        },
+        {
+          "name": "sampling_range_contract",
+          "passed": true
+        },
+        {
+          "name": "native_reasoning_template",
+          "passed": true,
+          "effort": "Max",
+          "matched_tokens": 15
+        },
+        {
+          "name": "tool_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "structured_output",
+          "passed": true
+        },
+        {
+          "name": "observed_prefix_reuse",
+          "passed": true
+        },
+        {
+          "name": "cancel_and_recover",
+          "passed": true
+        }
+      ],
+      "kv_tokens": 6783488,
+      "kv_pages": 13249,
+      "clean_prior_rank_exits": 2
+    }
+  ],
+  "restoration": {
+    "runtime": "fb71e26",
+    "drift": {
+      "in_sync": true,
+      "matched_count": 10,
+      "drifted": [],
+      "missing": []
+    },
+    "original_stores": 2,
+    "pin_matches": 2,
+    "decision_matches": 2,
+    "watchdog": "active",
+    "proxy": "active",
+    "health": "ok",
+    "automatic_restarts": 0,
+    "host_cache_reused_tokens": 1624,
+    "head_free_kib": 6694968,
+    "worker_free_kib": 2506148,
+    "observed_utc": "2026-12-15T01:28:32Z"
+  }
+}
