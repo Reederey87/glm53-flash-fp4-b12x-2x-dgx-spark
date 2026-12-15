@@ -18,7 +18,8 @@ from flare_provenance import (
 )
 
 FIX_PATCH = "patches/recipes-swiglu-down-benchmark-336.patch"
-from flare_run import prepare_launch, prepare_sources, verify_native_arm
+FI_PATCHES = ("patches/flashinfer-moe-dependencies-437.patch", "patches/flashinfer-undeclared-detail-437.patch")
+from flare_run import overlay_module, prepare_launch, prepare_sources, verify_native_arm
 
 
 class VisionTests(unittest.TestCase):
@@ -36,10 +37,10 @@ class VisionTests(unittest.TestCase):
         shutil.copyfile(LOCK, project / "uv.lock")
         self.manifest = self.root / "patches/MANIFEST.json"
         self.manifest.parent.mkdir()
-        for path in (VISION_PATCH, FIX_PATCH, "patches/MANIFEST.json"):
+        for path in (VISION_PATCH, FIX_PATCH, *FI_PATCHES, "patches/MANIFEST.json"):
             shutil.copyfile(ROOT / path, self.root / path)
         self.digest = sha256(self.root / VISION_PATCH)
-        self.fix = sha256(self.root / FIX_PATCH)
+        self.fixes = [sha256(self.root / path) for path in (FIX_PATCH, *FI_PATCHES)]
         self.refresh_text = dict({k: v for k, v in self.vision.items() if k != "image_concurrency"}, vision=False)
 
     def test_text_default_preserves_plans_and_pins(self):
@@ -94,60 +95,112 @@ class VisionTests(unittest.TestCase):
         original = "".join(lines)
         patched = original.replace('"auto"', '"a16"')
         catalog = json.loads(self.manifest.read_bytes())
-        # Synthetic stand-in for the upstream #336 fix, exercised by the same real git apply.
-        fix_entry = next(p for p in catalog["patches"] if p["path"] == FIX_PATCH)
-        fix_source = project / fix_entry["source"]
-        fix_source.parent.mkdir(parents=True)
-        fix_source.write_text("BENCHMARK = None\n")
-        fix_entry["source_sha256"] = sha256(fix_source)
+        fi_tree = self.root / "flashinfer"  # project.parent / flashinfer, the editable checkout
+        # Stand-in for the venv's editable b12x alias: like upstream's, it roots itself at the
+        # flashinfer package that import resolves first.
+        alias = self.root / "alias/b12x/__init__.py"
+        alias.parent.mkdir(parents=True)
+        alias.write_text("import importlib.util; from pathlib import Path\n"
+                         "__path__ = [str(Path(importlib.util.find_spec('flashinfer').origin).parent"
+                         " / 'experimental' / 'b12x')]\n")
+        (fi_tree / "flashinfer").mkdir(parents=True)
+        (fi_tree / "flashinfer/__init__.py").touch()
+        link = fi_tree / "flashinfer/data/csrc"
+        link.parent.mkdir()
+        link.symlink_to(self.root / "csrc")
+
+        def synthetic(path, base, before, after):
+            """Replace an upstream fix with a one-line stand-in exercised by the same real git apply."""
+            entry = next(p for p in catalog["patches"] if p["path"] == path)
+            target = base / entry["source"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            name = entry["source"]
+            (self.root / path).write_text(f"--- a/{name}\n+++ b/{name}\n@@ -1 +1 @@\n-{before}\n+{after}\n")
+            for text, key in ((after, "patched_sha256"), (before, "source_sha256")):
+                target.write_text(text + "\n")
+                entry[key] = sha256(target)
+            entry["sha256"] = sha256(self.root / path)
+            return entry, target
+
+        fix_entry, fix_source = synthetic(FIX_PATCH, project, "BENCHMARK = None", "BENCHMARK = True")
         component = fix_entry["source"]
-        (self.root / FIX_PATCH).write_text(
-            f"--- a/{component}\n+++ b/{component}\n@@ -1 +1 @@\n-BENCHMARK = None\n+BENCHMARK = True\n")
-        fix_entry["sha256"] = self.fix = sha256(self.root / FIX_PATCH)
-        fix_source.write_text("BENCHMARK = True\n")
-        fix_entry["patched_sha256"] = sha256(fix_source)
-        fix_source.write_text("BENCHMARK = None\n")
+        fi = [synthetic(path, fi_tree, f"FIX{i} = None", f"FIX{i} = True") for i, path in enumerate(FI_PATCHES)]
+        self.fixes = [e["sha256"] for e in (fix_entry, *(e for e, _ in fi))]
         entry = next(p for p in catalog["patches"] if p["path"] == VISION_PATCH)
         source.write_text(patched)
         entry["patched_sha256"] = sha256(source)
         source.write_text(original)
         entry["source_sha256"] = sha256(source)
         self.manifest.write_text(json.dumps(catalog))
+        self.assertEqual([overlay_module(e["source"]) for e, _ in fi],
+                         ["b12x.moe.fused_moe._preparation", "b12x.preparation.session"])
+        probe = ["uv", "run", "--offline", "--no-sync", "python", "-c",
+                 "import sys; from importlib.util import find_spec; "
+                 "print('\\n'.join(find_spec(m).origin for m in sys.argv[1:]))",
+                 "hyperflare_recipes.recipes.glm53.vision", "b12x.preparation.session", "flashinfer"]
+
+        def resolved(child_env):
+            return [Path(line).resolve() for line in subprocess.check_output(
+                probe, cwd=project, env=child_env, text=True).splitlines()]
+
+        unpatched = [source.resolve(), fi[1][1].resolve(), (fi_tree / "flashinfer/__init__.py").resolve()]
+        base = dict(os.environ, PYTHONPATH=os.pathsep.join((str(fi_tree), str(alias.parent.parent))))
+        self.assertEqual(resolved(dict(base, PYTHONPATH=base["PYTHONPATH"] + os.pathsep + str(project))), unpatched)
         for rank in (0, 1):
             _, _, env = prepare_launch(self.vision, rank)
+            env = dict(env, PYTHONPATH=base["PYTHONPATH"])
             with prepare_sources(self.vision, project, env) as applied:
-                self.assertEqual(applied, dict(recipes_patch_sha256=self.digest, recipes_fixes_sha256=[self.fix]))
+                self.assertEqual(applied, dict(recipes_patch_sha256=self.digest, export_fixes_sha256=self.fixes))
                 overlay = Path(env["PYTHONPATH"].split(os.pathsep)[0])
                 self.assertEqual((overlay / VISION_SOURCE).read_text(), patched)
                 self.assertEqual((overlay / component).read_text(), "BENCHMARK = True\n")
-                probe = ["uv", "run", "--offline", "--no-sync", "python", "-c",
-                         "from importlib.util import find_spec; "
-                         "print(find_spec('hyperflare_recipes.recipes.glm53.vision').origin)"]
-                def resolved(child_env):
-                    return Path(subprocess.check_output(
-                        probe, cwd=project, env=child_env, text=True,
-                    ).strip()).resolve()
-                self.assertEqual(resolved(env), (overlay / VISION_SOURCE).resolve())
-                self.assertEqual(resolved(dict(env, PYTHONSAFEPATH="")), source.resolve())
+                for i, (e, target) in enumerate(fi):
+                    self.assertEqual((overlay / e["source"]).read_text(), f"FIX{i} = True\n")
+                    self.assertEqual(target.read_text(), f"FIX{i} = None\n")
+                self.assertTrue((overlay / "flashinfer/data/csrc").is_symlink())
+                self.assertEqual(os.readlink(overlay / "flashinfer/data/csrc"), str(self.root / "csrc"))
+                self.assertEqual(resolved(env), [(overlay / VISION_SOURCE).resolve(),
+                                                 (overlay / fi[1][0]["source"]).resolve(),
+                                                 (overlay / "flashinfer/__init__.py").resolve()])
+                self.assertEqual(resolved(dict(env, PYTHONSAFEPATH="", PYTHONPATH=os.pathsep.join(
+                    (str(project), base["PYTHONPATH"]))))[0], source.resolve())
                 self.assertEqual(source.read_text(), original)
                 self.assertEqual(fix_source.read_text(), "BENCHMARK = None\n")
             self.assertFalse(overlay.exists())
             _, _, env = prepare_launch(self.refresh_text, rank)
+            env = dict(env, PYTHONPATH=base["PYTHONPATH"])
             with prepare_sources(self.refresh_text, project, env) as applied:
-                self.assertEqual(applied, dict(recipes_fixes_sha256=[self.fix]))
+                self.assertEqual(applied, dict(export_fixes_sha256=self.fixes))
                 overlay = Path(env["PYTHONPATH"].split(os.pathsep)[0])
                 self.assertEqual((overlay / component).read_text(), "BENCHMARK = True\n")
                 self.assertEqual((overlay / VISION_SOURCE).read_text(), original)
+                self.assertEqual((overlay / fi[0][0]["source"]).read_text(), "FIX0 = True\n")
+        fi[0][1].write_text("drift")
+        with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.refresh_text, project, {}):
+            self.fail()
+        fi[0][1].write_text("FIX0 = None\n")
         fix_source.write_text("drift")
         with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.refresh_text, project, {}):
             self.fail()
         # A stale, emptied or extended catalog fails closed instead of exporting without the fix.
         for patches in ([p for p in catalog["patches"] if p is not fix_entry],
                         catalog["patches"] + [dict(fix_entry, path=VISION_PATCH)],
-                        [dict(p, status="candidate") if p is fix_entry else p for p in catalog["patches"]]):
+                        [dict(p, status="candidate") if p is fix_entry else p for p in catalog["patches"]],
+                        [p for p in catalog["patches"] if p is not fi[1][0]],
+                        [dict(p, hyperflare_recipes_revision=p["flashinfer_revision"]) if p is fi[0][0] else p
+                         for p in catalog["patches"]],
+                        [{k: v for k, v in p.items() if k != "flashinfer_revision"} | {
+                            "hyperflare_recipes_revision": self.vision["hyperflare_recipes_revision"]}
+                         if p is fi[0][0] else p for p in catalog["patches"]],
+                        [fi[1][0] if p is fi[0][0] else fi[0][0] if p is fi[1][0] else p
+                         for p in catalog["patches"]]):
             self.manifest.write_text(json.dumps(dict(catalog, patches=patches)))
             with self.assertRaisesRegex(ValueError, "reviewed set"):
                 export_fixes(self.refresh_text)
+        self.manifest.write_text(json.dumps(dict(catalog, patches=[
+            dict(p, flashinfer_revision="0" * 40) if p is fi[0][0] else p for p in catalog["patches"]])))
+        with self.assertRaisesRegex(ValueError, "pin or digest"):
+            export_fixes(self.refresh_text)
         self.manifest.write_text(json.dumps(catalog))
         source.write_text("drift")
         with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.vision, project, {}):
@@ -163,8 +216,8 @@ class VisionTests(unittest.TestCase):
         path = self.root / "local/export.json"
         path.parent.mkdir()
         log = self.root / "export.log"
-        for recipe, slots, digest, fixes in [(self.text, 0, None, []), (self.refresh_text, 0, None, [self.fix]),
-                                             (self.vision, 2, self.digest, [self.fix])]:
+        for recipe, slots, digest, fixes in [(self.text, 0, None, []), (self.refresh_text, 0, None, self.fixes),
+                                             (self.vision, 2, self.digest, self.fixes)]:
             plan = dict(repository=recipe["model"], revision=recipe["checkpoint_revision"],
                         tensor_parallel=2, max_concurrency=4, prefill_chunk=4096,
                         context_parallel=True, row_shard_prefill=True, row_shard_attention=True,
@@ -173,9 +226,9 @@ class VisionTests(unittest.TestCase):
             log.write_text(json.dumps({"plan": plan}) + f"\nExported cache entry: {core.parent}\n")
             command = prepare_launch(recipe, 0)[0]
             receipt = export_receipt(recipe, command, log, set(), recipes_patch_sha256=digest,
-                                     recipes_fixes_sha256=fixes)
+                                     export_fixes_sha256=fixes)
             self.assertEqual(receipt.get("recipes_patch_sha256"), digest)
-            self.assertEqual(receipt.get("recipes_fixes_sha256", []), fixes)
+            self.assertEqual(receipt.get("export_fixes_sha256", []), fixes)
 
             def verify(data):
                 path.write_text(json.dumps(data))
@@ -185,16 +238,16 @@ class VisionTests(unittest.TestCase):
             verify(receipt)
             with self.assertRaisesRegex(ValueError, "fixes"):
                 export_receipt(recipe, command, log, set(), recipes_patch_sha256=digest,
-                               recipes_fixes_sha256=[] if fixes else ["0"*64])
+                               export_fixes_sha256=[] if fixes else ["0"*64])
             for bad in ([], ["0"*64]):
                 with self.assertRaisesRegex(ValueError, "fixes"):
-                    verify(dict(receipt, recipes_fixes_sha256=bad))
+                    verify(dict(receipt, export_fixes_sha256=bad))
             if fixes:
                 with self.assertRaisesRegex(ValueError, "fixes"):
-                    verify({k: v for k, v in receipt.items() if k != "recipes_fixes_sha256"})
+                    verify({k: v for k, v in receipt.items() if k != "export_fixes_sha256"})
             with self.assertRaisesRegex(ValueError, "patch"):
                 export_receipt(recipe, command, log, set(), recipes_patch_sha256="0"*64,
-                               recipes_fixes_sha256=fixes)
+                               export_fixes_sha256=fixes)
             with self.assertRaisesRegex(ValueError, "patch"):
                 verify(dict(receipt, recipes_patch_sha256="0"*64))
             if slots:
@@ -215,6 +268,6 @@ class VisionTests(unittest.TestCase):
                          ["--image-concurrency", "1", "--native-dense-activations"]]:
                 with self.assertRaisesRegex(ValueError, "argv"):
                     export_receipt(recipe, argv, log, set(), recipes_patch_sha256=digest,
-                                   recipes_fixes_sha256=fixes)
+                                   export_fixes_sha256=fixes)
                 with self.assertRaisesRegex(ValueError, "argv"):
                     verify(dict(receipt, argv=argv))
