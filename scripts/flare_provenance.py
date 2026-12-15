@@ -9,7 +9,7 @@ VISION_FLARE = REFRESH_FLARE
 VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
 VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
 # Reviewed upstream fixes for the v0.7.4 exporter: (patch path, patched source, pinned revision key),
-# applied in order. Sources are relative to the overlay: hyperflare_recipes/... or flashinfer/...
+# applied in order. Sources are relative to the overlay: hyperflare_recipes/..., flashinfer/... or ignition/...
 EXPORT_FIXES = (
     ("patches/recipes-swiglu-down-benchmark-336.patch",
      "hyperflare_recipes/components/dense_epilogues.py", "hyperflare_recipes_revision"),
@@ -19,8 +19,14 @@ EXPORT_FIXES = (
      "flashinfer/experimental/b12x/preparation/session.py", "flashinfer_revision"),
     ("patches/flashinfer-preparation-types-397.patch",
      "flashinfer/experimental/b12x/preparation/types.py", "flashinfer_revision"),
+    ("patches/flashinfer-compiler-external-fingerprint-356.patch",
+     "flashinfer/experimental/b12x/_lib/compiler.py", "flashinfer_revision"),
+    ("patches/flashinfer-source-dependencies-356.patch",
+     "flashinfer/experimental/b12x/_lib/source_dependencies.py", "flashinfer_revision"),
+    ("patches/flare-roce-load-programs-954.patch",
+     "ignition/components/roce/_preparation.py", "flare_revision"),
 )
-PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision")
+PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision", "flare_revision")
 
 
 def sha256(path):
@@ -28,7 +34,7 @@ def sha256(path):
 
 
 def export_fixes(recipe):
-    """Upstream recipes and FlashInfer fixes pinned to the reviewed v0.7.4 exporter; applied to text and vision exports."""
+    """Upstream recipes, FlashInfer and Ignition fixes pinned to the reviewed v0.7.4 exporter; applied to text and vision exports."""
     if recipe.get('flare_revision') != REFRESH_FLARE:
         return []
     from flare_refresh_stack import validate_recipe

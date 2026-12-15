@@ -131,6 +131,60 @@
       "source": "flashinfer/experimental/b12x/preparation/types.py",
       "source_sha256": "eec6269ca60597adf0f792944fa08400dc5038fa951b23d52b870ea6d58eae39",
       "patched_sha256": "3a39996ae73f852136d167b34e39807509b991791f34aaf6e652c9c7ffa5a190"
+    },
+    {
+      "name": "flashinfer-compiler-external-fingerprint-356",
+      "path": "patches/flashinfer-compiler-external-fingerprint-356.patch",
+      "sha256": "9122227057fb58614e6945d24beeba2087cd349f1c3745aec9466478daf63e91",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #356 (86fa5adce): fingerprint @cute.jit kernels outside b12x by module file bytes, so planning and compilation agree on ProgramKeys after cute.jit rewrites __code__. Ignition RoCE scatter_gather kernels moved out of b12x in Flare #911; without this the TP2 RoCE export fails with factory program keys changed between planning and compilation. The patched file equals upstream 86fa5adce.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/356"
+      ],
+      "upstream_commits": [
+        "86fa5adce1c4a20994cc23249433cc59b785794b"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/_lib/compiler.py",
+      "source_sha256": "5e7a094e7bb14af5211dc572b690f250ed2119849426ce2e12661fdad3579478",
+      "patched_sha256": "8bbb9c1658246abfbbfd7dffee213835d1b6ef11fc95f0729a896ecb50a69b49"
+    },
+    {
+      "name": "flashinfer-source-dependencies-356",
+      "path": "patches/flashinfer-source-dependencies-356.patch",
+      "sha256": "80b09385b322ae49ea6764fe04436683f4da89767d354106cc0c70e5a37a18f5",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #356 (86fa5adce): fall back to the module file when inspect.getsourcefile has no real file for a cute.jit-rewritten callable. The patched file equals upstream 86fa5adce.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/356"
+      ],
+      "upstream_commits": [
+        "86fa5adce1c4a20994cc23249433cc59b785794b"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/_lib/source_dependencies.py",
+      "source_sha256": "c7728c670ef446686953b0806a64c0e72adc717fe928cdf87ec88d1e00bf5b87",
+      "patched_sha256": "5799cfaaba9830ff8db4bcfea7fc36b4a11be4fa8a98ff608b3c42510c12c361"
+    },
+    {
+      "name": "flare-roce-load-programs-954",
+      "path": "patches/flare-roce-load-programs-954.patch",
+      "sha256": "c5171c0a07fa8664574d2cfb9324d493b96b0607061b30f5e4d7687b7bcd028d",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Hand port of open Flare PR #954 (e454d03b, base 8179da7) to v0.7.4 (gate amendment A5): declare _PreparedRoce.__b12x_dependencies__ (the seven launcher fields, not runtime) and call load_programs(programs) right after compile_roce, the contract FlashInfer #337 (in the pin) enforces. Hunks 1-2 are upstream verbatim; hunk 3 places the same call before the #948 retained_storage block. Unmerged upstream: replace with the merged commit when one exists.",
+      "upstream": [
+        "https://github.com/NVIDIA/hyperflare-inference/pull/954"
+      ],
+      "upstream_commits": [
+        "e454d03b7ee815a27eda8d035b46cd6bf8cbfe8b"
+      ],
+      "flare_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
+      "source": "ignition/components/roce/_preparation.py",
+      "source_sha256": "54eca44d88f9a1353114ee6d7cbcc16891a427e19fff5d1f27f5182b399d59e6",
+      "patched_sha256": "3f998874f920e51a7c2a10c0e64d78021ec9c893ae7c84f7a5ee579c1f6a3a72"
     }
   ]
 }
