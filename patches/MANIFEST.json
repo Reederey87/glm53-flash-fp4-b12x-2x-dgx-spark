@@ -75,32 +75,62 @@
       "patched_sha256": "2782508d17fe2b7b7c0bcbd6cc4230d3be7c4a3ec62f61cf084aaf8e8361d3dd"
     },
     {
-      "name": "flashinfer-moe-dependencies-437",
-      "path": "patches/flashinfer-moe-dependencies-437.patch",
-      "sha256": "5cecf860a32c140fd24a4d60f7e76e0cf0c3d0e0162ac494e17bf1a189a7677f",
+      "name": "flashinfer-moe-preparation-437-397",
+      "path": "patches/flashinfer-moe-preparation-437-397.patch",
+      "sha256": "d993833fd1b6ad8ecbbad4cf99530385459a9c0cbd3d616a1de3e12d97b5c28a",
       "status": "export-fix",
       "arms": [],
-      "purpose": "Upstream FlashInfer #437 (c4bcaf71e), MoE half: declare __b12x_dependencies__ on _FusedMoeState and _FusedMoeCapacityState so load_materialized_programs no longer walks the untuned weight-load CSF decoder, and align prequantized W4A8 full_route_plan with runtime. Without it the pinned v0.7.4 export fails on rank 0 with preparation used undeclared programs for prefill4096.layer3.moe.experts. Applied to every v0.7.4 text and vision export; the patched file is byte-identical to upstream c4bcaf71e.",
-      "upstream": "https://github.com/local-inference-lab/flashinfer/pull/437",
-      "upstream_commit": "c4bcaf71ee79278c03dd9e4772e930b895340849",
+      "purpose": "Upstream FlashInfer #437 (c4bcaf71e) and #397 (e7f7252a, the PR revision based on this pin) for fused-MoE preparation. #437 declares __b12x_dependencies__ on _FusedMoeState and _FusedMoeCapacityState so untuned weight-load CSF carriers stop leaking into prepared MoE jobs (attempt 3: preparation used undeclared programs for prefill4096.layer3.moe.experts). #397 narrows expected programs to the active packed-route CSF jobs once the csf_block_expansion dependency is prepared (upstream reproduced preparation left unloaded programs on 2x GB10 glm-5.3-flash speculative4x8.target.layer3.moe.experts). Applied to every v0.7.4 text and vision export; the patched file equals the pin with both upstream diffs applied, in either order.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/437",
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "c4bcaf71ee79278c03dd9e4772e930b895340849",
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
       "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
       "source": "flashinfer/experimental/b12x/moe/fused_moe/_preparation.py",
       "source_sha256": "6bbb56651adfc727520d3a874f1d0b99e5e7000ceda7a20a43b029a7a42576fc",
-      "patched_sha256": "43aefa75c0289cf3158aa9c6eb5ff6b024d17ecce40272f62424bbe161361772"
+      "patched_sha256": "0eab899e5274db962354c923706a43a7bf6c14b0274919d6db552c34186bf8a0"
     },
     {
-      "name": "flashinfer-undeclared-detail-437",
-      "path": "patches/flashinfer-undeclared-detail-437.patch",
-      "sha256": "34ddec3494fa93ef9a8bb7e310322a5a384c3f1e1808d33da74bc92416b98232",
+      "name": "flashinfer-preparation-session-437-397",
+      "path": "patches/flashinfer-preparation-session-437-397.patch",
+      "sha256": "f82c00e3f6c3e012398ebb15825ff56beb6cd7c219cda007f2bfaa2b406a59cc",
       "status": "export-fix",
       "arms": [],
-      "purpose": "Upstream FlashInfer #437 (c4bcaf71e), diagnostic half: name the undeclared ProgramKey entries in the PreparationJob error so any remaining undeclared-program failure is diagnosable from one run. No change to which programs are accepted. The patched file is byte-identical to upstream c4bcaf71e.",
-      "upstream": "https://github.com/local-inference-lab/flashinfer/pull/437",
-      "upstream_commit": "c4bcaf71ee79278c03dd9e4772e930b895340849",
+      "purpose": "Upstream FlashInfer #437 (c4bcaf71e: name the undeclared ProgramKey entries in the PreparationJob error) and #397 (e7f7252a: PreparationJob._active_own_programs, used in _call and _install_obligation while keeping dependency programs strictly resident). Applied to every v0.7.4 text and vision export; the session.py change equals the merged #397 (06b7344ca).",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/437",
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "c4bcaf71ee79278c03dd9e4772e930b895340849",
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
       "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
       "source": "flashinfer/experimental/b12x/preparation/session.py",
       "source_sha256": "28fabf15e82470d6329e6c32a2b630af9c48e602105b965e1bc1ed126529175a",
-      "patched_sha256": "96ca66c10a6f86b4cd5c29e8bef18ecd1c0890a91d1000c8cd9dce5407d40aa6"
+      "patched_sha256": "fa8299aeb096282f2217279bbeda64453d5381eb5cb91b6bf48138cda5580373"
+    },
+    {
+      "name": "flashinfer-preparation-types-397",
+      "path": "patches/flashinfer-preparation-types-397.patch",
+      "sha256": "b891ef903f23ea07c68690d3c1250778d85b783c88d13bd0ee456ca03bec6a90",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #397 (e7f7252a): optional Plan._active_compile_jobs field used by the fused-MoE plan. Identical to the merged #397 (06b7344ca).",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/preparation/types.py",
+      "source_sha256": "eec6269ca60597adf0f792944fa08400dc5038fa951b23d52b870ea6d58eae39",
+      "patched_sha256": "3a39996ae73f852136d167b34e39807509b991791f34aaf6e652c9c7ffa5a190"
     }
   ]
 }

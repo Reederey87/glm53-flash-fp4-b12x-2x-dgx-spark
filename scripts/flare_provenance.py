@@ -13,10 +13,12 @@ VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
 EXPORT_FIXES = (
     ("patches/recipes-swiglu-down-benchmark-336.patch",
      "hyperflare_recipes/components/dense_epilogues.py", "hyperflare_recipes_revision"),
-    ("patches/flashinfer-moe-dependencies-437.patch",
+    ("patches/flashinfer-moe-preparation-437-397.patch",
      "flashinfer/experimental/b12x/moe/fused_moe/_preparation.py", "flashinfer_revision"),
-    ("patches/flashinfer-undeclared-detail-437.patch",
+    ("patches/flashinfer-preparation-session-437-397.patch",
      "flashinfer/experimental/b12x/preparation/session.py", "flashinfer_revision"),
+    ("patches/flashinfer-preparation-types-397.patch",
+     "flashinfer/experimental/b12x/preparation/types.py", "flashinfer_revision"),
 )
 PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision")
 

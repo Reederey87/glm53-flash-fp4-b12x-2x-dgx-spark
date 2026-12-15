@@ -18,7 +18,8 @@ from flare_provenance import (
 )
 
 FIX_PATCH = "patches/recipes-swiglu-down-benchmark-336.patch"
-FI_PATCHES = ("patches/flashinfer-moe-dependencies-437.patch", "patches/flashinfer-undeclared-detail-437.patch")
+FI_PATCHES = ("patches/flashinfer-moe-preparation-437-397.patch", "patches/flashinfer-preparation-session-437-397.patch",
+              "patches/flashinfer-preparation-types-397.patch")
 from flare_run import overlay_module, prepare_launch, prepare_sources, verify_native_arm
 
 
@@ -133,7 +134,7 @@ class VisionTests(unittest.TestCase):
         entry["source_sha256"] = sha256(source)
         self.manifest.write_text(json.dumps(catalog))
         self.assertEqual([overlay_module(e["source"]) for e, _ in fi],
-                         ["b12x.moe.fused_moe._preparation", "b12x.preparation.session"])
+                         ["b12x.moe.fused_moe._preparation", "b12x.preparation.session", "b12x.preparation.types"])
         probe = ["uv", "run", "--offline", "--no-sync", "python", "-c",
                  "import sys; from importlib.util import find_spec; "
                  "print('\\n'.join(find_spec(m).origin for m in sys.argv[1:]))",
