@@ -14,6 +14,24 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def export_fixes(recipe):
+    """Upstream recipe fixes pinned to the reviewed v0.7.4 exporter; applied to text and vision exports."""
+    if recipe.get('flare_revision') != REFRESH_FLARE:
+        return []
+    from flare_refresh_stack import validate_recipe
+    validate_recipe(recipe)
+    root = Path(recipe['runtime_root'])
+    catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
+    entries = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
+    for entry in entries:
+        if (catalog.get('schema') != 1
+                or entry['hyperflare_recipes_revision'] != recipe['hyperflare_recipes_revision']
+                or not entry['source'].startswith('hyperflare_recipes/')
+                or entry['sha256'] != sha256(root / entry['path'])):
+            raise ValueError('recipes fix pin or digest differs from MANIFEST.json')
+    return entries
+
+
 def vision_patch(recipe):
     """Bind the patch to the reviewed split exporter and verify its local bytes."""
     if not image_slots(recipe):
@@ -70,7 +88,8 @@ def verify_plan(recipe, plan):
         raise ValueError('resolved speculation differs from recipe')
 
 
-def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sha256=None):
+def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sha256=None,
+                   recipes_fixes_sha256=()):
     """Called only after successful export; bind its resolved plan to a new core."""
     plans, entries = [], []
     for line in Path(log).read_text().splitlines():
@@ -88,6 +107,9 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
     patch = vision_patch(recipe)
     if recipes_patch_sha256 != (patch['sha256'] if patch else None):
         raise ValueError('applied recipes patch differs from recipe')
+    fixes = [p['sha256'] for p in export_fixes(recipe)]
+    if list(recipes_fixes_sha256) != fixes:
+        raise ValueError('applied recipes fixes differ from MANIFEST.json')
     root = Path(recipe['runtime_root']).resolve()
     primary = (Path(entries[0]) / 'model.safetensors').resolve()
     if not primary.is_relative_to(root / 'cores') or primary in previous_primaries:
@@ -107,6 +129,8 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
         receipt['export_lock_sha256'] = hashlib.sha256(verified_lock(lock)).hexdigest()
     if patch:
         receipt['recipes_patch_sha256'] = recipes_patch_sha256
+    if fixes:
+        receipt['recipes_fixes_sha256'] = fixes
     return receipt
 
 
@@ -146,3 +170,6 @@ def verify_export_receipt(recipe, state):
     if (('recipes_patch_sha256' in receipt) != bool(patch)
             or patch and receipt['recipes_patch_sha256'] != patch['sha256']):
         raise ValueError('accepted recipes patch differs from recipe')
+    fixes = [p['sha256'] for p in export_fixes(recipe)]
+    if receipt.get('recipes_fixes_sha256', []) != fixes:
+        raise ValueError('accepted recipes fixes differ from recipe')

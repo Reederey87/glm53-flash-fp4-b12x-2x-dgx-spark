@@ -59,6 +59,20 @@
       "arms": [],
       "flare_binary_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
       "purpose": "Keep the decode-aware prefill cap on Flare v0.7.4, including discovery, feedback and packed prefill paths."
+    },
+    {
+      "name": "recipes-swiglu-down-benchmark-336",
+      "path": "patches/recipes-swiglu-down-benchmark-336.patch",
+      "sha256": "75b71eeff93ed2b7babad4c5f4306ef4a5329001288d4ab54d3f2fb25f771c5b",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream hyperflare-recipes #336 (d727f9dd): supply benchmark_call in PreparedFusedSwiGLUDown so multi-candidate SM121 autotune of prefill4096.layer*.mlp.down can race. Without it the pinned v0.7.4 export fails on rank 1. Applied to every v0.7.4 text and vision export; the patched file is byte-identical to upstream d727f9dd.",
+      "upstream": "https://github.com/local-inference-lab/hyperflare-recipes/pull/336",
+      "upstream_commit": "d727f9dd6d9e99169214f5f590fcbc569b25cf21",
+      "hyperflare_recipes_revision": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
+      "source": "hyperflare_recipes/components/dense_epilogues.py",
+      "source_sha256": "9517914bf49f7795edcfc58ca6acfae21e8cecdb03b07d5abdaddb33f5c2de5f",
+      "patched_sha256": "2782508d17fe2b7b7c0bcbd6cc4230d3be7c4a3ec62f61cf084aaf8e8361d3dd"
     }
   ]
 }
