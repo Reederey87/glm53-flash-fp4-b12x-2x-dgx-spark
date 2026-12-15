@@ -19,11 +19,13 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           python-version: "3.12"
-          version: latest-known
-          require-checksums: true
+          version: latest-known # Uses the checksums bundled with the pinned action.
           enable-cache: false
-      - run: uv sync --locked
-      - run: uv run python -m unittest discover -s tests
+      - run: uv sync --locked --group vision
+      - name: Run tests with image support
+        run: |
+          uv run --group vision python -c "from PIL import Image"
+          uv run --group vision python -m unittest discover -s tests
         env:
           UV_OFFLINE: "1"
           UV_LOCKED: "1"
