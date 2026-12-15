@@ -8,6 +8,9 @@ from flare_candidate import REFRESH_FLARE, image_slots, stack_directory
 VISION_FLARE = REFRESH_FLARE
 VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
 VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
+# Reviewed upstream recipe fixes for the v0.7.4 exporter: (patch path, patched source), applied in order.
+EXPORT_FIXES = (("patches/recipes-swiglu-down-benchmark-336.patch",
+                 "hyperflare_recipes/components/dense_epilogues.py"),)
 
 
 def sha256(path):
@@ -23,10 +26,11 @@ def export_fixes(recipe):
     root = Path(recipe['runtime_root'])
     catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
     entries = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
+    if (catalog.get('schema') != 1
+            or [(p.get('path'), p.get('source')) for p in entries] != list(EXPORT_FIXES)):
+        raise ValueError('recipes fixes in MANIFEST.json differ from the reviewed set')
     for entry in entries:
-        if (catalog.get('schema') != 1
-                or entry['hyperflare_recipes_revision'] != recipe['hyperflare_recipes_revision']
-                or not entry['source'].startswith('hyperflare_recipes/')
+        if (entry['hyperflare_recipes_revision'] != recipe['hyperflare_recipes_revision']
                 or entry['sha256'] != sha256(root / entry['path'])):
             raise ValueError('recipes fix pin or digest differs from MANIFEST.json')
     return entries
@@ -171,5 +175,6 @@ def verify_export_receipt(recipe, state):
             or patch and receipt['recipes_patch_sha256'] != patch['sha256']):
         raise ValueError('accepted recipes patch differs from recipe')
     fixes = [p['sha256'] for p in export_fixes(recipe)]
-    if receipt.get('recipes_fixes_sha256', []) != fixes:
+    if (('recipes_fixes_sha256' in receipt) != bool(fixes)
+            or fixes and receipt['recipes_fixes_sha256'] != fixes):
         raise ValueError('accepted recipes fixes differ from recipe')

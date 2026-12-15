@@ -141,6 +141,14 @@ class VisionTests(unittest.TestCase):
         fix_source.write_text("drift")
         with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.refresh_text, project, {}):
             self.fail()
+        # A stale, emptied or extended catalog fails closed instead of exporting without the fix.
+        for patches in ([p for p in catalog["patches"] if p is not fix_entry],
+                        catalog["patches"] + [dict(fix_entry, path=VISION_PATCH)],
+                        [dict(p, status="candidate") if p is fix_entry else p for p in catalog["patches"]]):
+            self.manifest.write_text(json.dumps(dict(catalog, patches=patches)))
+            with self.assertRaisesRegex(ValueError, "reviewed set"):
+                export_fixes(self.refresh_text)
+        self.manifest.write_text(json.dumps(catalog))
         source.write_text("drift")
         with self.assertRaisesRegex(ValueError, "before patch"), prepare_sources(self.vision, project, {}):
             self.fail()
@@ -178,8 +186,9 @@ class VisionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fixes"):
                 export_receipt(recipe, command, log, set(), recipes_patch_sha256=digest,
                                recipes_fixes_sha256=[] if fixes else ["0"*64])
-            with self.assertRaisesRegex(ValueError, "fixes"):
-                verify(dict(receipt, recipes_fixes_sha256=[] if fixes else ["0"*64]))
+            for bad in ([], ["0"*64]):
+                with self.assertRaisesRegex(ValueError, "fixes"):
+                    verify(dict(receipt, recipes_fixes_sha256=bad))
             if fixes:
                 with self.assertRaisesRegex(ValueError, "fixes"):
                     verify({k: v for k, v in receipt.items() if k != "recipes_fixes_sha256"})
