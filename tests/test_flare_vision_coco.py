@@ -50,6 +50,7 @@ class CocoTests(unittest.TestCase):
     def test_require_visual_work_and_complete_output(self):
         usage = {
             "prompt_tokens_details": {"cached_tokens": 0},
+            "completion_tokens_details": {"reasoning_tokens": 1},
             "prompt_tokens": 50,
             "completion_tokens": 2,
         }
@@ -75,6 +76,34 @@ class CocoTests(unittest.TestCase):
                 coco.query(b"jpeg", "Test")
         content = http.call_args.args[1]["messages"][0]["content"]
         self.assertEqual(content[0]["image_url"]["url"], "data:image/jpeg;base64,anBlZw==")
+
+    def test_reasoning_and_final_answer_budgets(self):
+        for prompt, budget, total in (("Yes or no?", 24, 48), (coco.CAPTION, 96, 192)):
+            result = {
+                "choices": [{"message": {"content": "Yes"}, "finish_reason": "stop"}],
+                "usage": {
+                    "prompt_tokens": 20,
+                    "prompt_tokens_details": {
+                        "cached_tokens": 0,
+                        "multimodal_tokens": {"image": 5},
+                    },
+                    "completion_tokens": budget + 2,
+                    "completion_tokens_details": {"reasoning_tokens": budget},
+                },
+            }
+            with patch.object(coco, "request", return_value=result) as http:
+                row, _ = coco.query(b"jpeg", prompt)
+                body = http.call_args.args[1]
+                self.assertEqual(body["max_tokens"], total)
+                self.assertEqual(body["temperature"], 0.95)
+                self.assertEqual(body["thinking_token_budget"], budget)
+                self.assertNotIn("chat_template_kwargs", body)
+                self.assertNotIn("reasoning_effort", body)
+                self.assertEqual(row["reasoning_tokens"], budget)
+                self.assertEqual(row["thinking_token_budget"], budget)
+                result["usage"]["completion_tokens_details"]["reasoning_tokens"] += 1
+                with self.assertRaisesRegex(ValueError, "reasoning usage"):
+                    coco.query(b"jpeg", prompt)
 
     def test_scoring(self):
         pairs = {i: (1, 2) for i in range(126)}

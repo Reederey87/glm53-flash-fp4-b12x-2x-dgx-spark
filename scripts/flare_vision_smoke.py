@@ -15,6 +15,7 @@ from pathlib import Path
 from flare_bench import digest
 
 MODEL = "nvidia/GLM-5.3-Flash-FP4-Local"
+TEMPERATURE = 0.95
 CHAT = "/v1/chat/completions"
 SIZES = [(512, 512), (1024, 768), (1920, 1080), (3840, 2160)]
 COUNTERS = {
@@ -58,6 +59,7 @@ def request(path, body=None, status=200, ready=None):
             raw = response.read()
             return raw.decode() if path == "/metrics" else json.loads(raw)
         usage, times, pieces = None, [], []
+        first_content = finish = None
         for raw in response:
             if not raw.startswith(b"data:"):
                 continue
@@ -69,19 +71,27 @@ def request(path, body=None, status=200, ready=None):
             usage = event.get("usage") or usage
             for choice in event.get("choices", []):
                 delta = choice.get("delta", {})
-                piece = (
-                    delta.get("content") or delta.get("reasoning_content") or delta.get("reasoning")
-                )
-                if piece:
+                finish = choice.get("finish_reason") or finish
+                content = delta.get("content")
+                if content or delta.get("reasoning_content") or delta.get("reasoning"):
                     times.append(time.monotonic())
-                    pieces.append(piece)
+                    if content:
+                        pieces.append(content)
+                        if first_content is None and content.strip():
+                            first_content = times[-1]
                     if ready:
                         ready.set()
         else:
             raise ValueError("incomplete SSE stream")
         require(times and usage, "missing stream output or usage")
-        return summarize(body, usage, "".join(pieces)) | {
+        # The fixed-length text streams measure decoder progress, including reasoning.
+        control = body.get("ignore_eos") is True
+        require(finish == "stop" or (control and finish == "length"), "incomplete stream answer")
+        require(control or first_content is not None, "missing visible stream answer")
+        return summarize(body, usage, "".join(pieces), allow_empty=control) | {
             "ttft_s": times[0] - start,
+            "first_content_s": None if first_content is None else first_content - start,
+            "finish_reason": finish,
             "start": start,
             "end": time.monotonic(),
             "times": times,
@@ -107,8 +117,14 @@ def contract():
     )
     require(all(type(caps[k]) is int and caps[k] > 0 for k in keys), "invalid image limits")
     require(type(card["created"]) is int and card["created"] > 0, "missing server creation time")
+    temperatures = caps["sampling_ranges"]["temperature"]
+    require(
+        temperatures["min"] <= TEMPERATURE <= temperatures["max"],
+        "smoke temperature outside advertised range",
+    )
     return {
         "created": card["created"],
+        "temperature": TEMPERATURE,
         "limits": {k: caps[k] for k in keys},
         "modalities": caps["input_modalities"],
     }
@@ -158,9 +174,9 @@ def chat(tag, size=SIZES[0], count=1, fmt="PNG"):
             {"role": "user", "content": parts},
         ],
         "seed": 1234,
-        "temperature": 0.2,
+        "temperature": TEMPERATURE,
         "max_tokens": 256,
-        "chat_template_kwargs": {"enable_thinking": False},
+        "thinking_token_budget": 64,
     }
 
 
@@ -182,6 +198,18 @@ def summarize(body, usage, text, *, allow_empty=False):
         and (allow_empty or text.strip()),
         "invalid usage or empty output",
     )
+    budget = body.get("thinking_token_budget")
+    accounting = {}
+    if budget is not None:
+        details = usage.get("completion_tokens_details")
+        reasoning = details.get("reasoning_tokens") if isinstance(details, dict) else None
+        require(
+            type(reasoning) is int
+            and 0 <= reasoning <= budget < body["max_tokens"]
+            and reasoning <= completion <= body["max_tokens"],
+            "invalid reasoning usage",
+        )
+        accounting = {"thinking_token_budget": budget, "reasoning_tokens": reasoning}
     return {
         "input_sha256": digest(body),
         "output_sha256": digest(text),
@@ -189,12 +217,14 @@ def summarize(body, usage, text, *, allow_empty=False):
         "cached_tokens": cached,
         "prompt_tokens": prompt,
         "completion_tokens": completion,
+        **accounting,
     }
 
 
 def answer(body):
     result = request(CHAT, body)
     (choice,) = result["choices"]
+    require(choice["finish_reason"] == "stop", "incomplete image smoke reply")
     return summarize(body, result["usage"], choice["message"]["content"])
 
 
@@ -305,7 +335,10 @@ def windows(tag, limits, prior=None):
         )
         again, repeat = measure(lambda: answer(body), 0)
         check(again, limits, 5, True)
-        require(again["output_sha256"] == cold["output_sha256"], "repeat mismatch")
+        require(
+            again["output_sha256"] == cold["output_sha256"],
+            "cache hit verified but sampled repeat output changed",
+        )
         result = {"cold": cold, "work": work, "again": again, "repeat_work": repeat}
     else:
         result = {}
@@ -327,7 +360,8 @@ def windows(tag, limits, prior=None):
         )
         result.update(changed_prefix=fresh, payload_work=payload)
         require(
-            turn == prior["turn"] | {"cached_tokens": turn["cached_tokens"]}, "restart mismatch"
+            turn == prior["turn"] | {"cached_tokens": turn["cached_tokens"]},
+            "disk reuse verified but restart reply or usage changed",
         )
     return result | {"turn": turn, "turn_work": work}
 
@@ -378,6 +412,8 @@ def mixed(tag, size, limits, baseline):
             jobs = []
             for i, event in enumerate(ready):
                 body = chat(f"{tag}-text-{i}", count=0)
+                # Preserve the unbounded reasoning policy for the 1,200-token text controls.
+                del body["thinking_token_budget"]
                 body["messages"][-1]["content"] = (
                     "List integers from 1 to 10000 with their squares."
                 )
@@ -429,6 +465,7 @@ def main():
             prior["passed"]
             and prior["run"] == tag
             and prior["limits"] == limits
+            and prior.get("temperature") == card["temperature"]
             and prior["created"] < card["created"]
             and prior["phase"] == {"matrix": "solo", "replay": "matrix"}[args.phase],
             "invalid prior phase",

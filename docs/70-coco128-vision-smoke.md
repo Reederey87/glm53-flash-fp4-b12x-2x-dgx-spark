@@ -35,6 +35,16 @@ uv run --locked --offline --group vision python scripts/flare_vision_coco.py \
 - Generate one caption per JPEG. Require 128 complete responses with image
   tokens. Read the captions beside the images for semantic review. Keep the
   archive and captions local. Box labels provide no reference captions.
+- The [checkpoint template](https://huggingface.co/nvidia/GLM-5.3-Flash-FP4-Local/blob/76348ddb2be2e35e39ecfc00e75dc07703f4f3d5/chat_template.jinja)
+  opens reasoning even with `enable_thinking=false`. Keep the default Max effort
+  and set [request budgets](https://github.com/NVIDIA/hyperflare-inference/blob/v0.7.4/docs/api.md#L514-L523).
+  Captions allow 96 reasoning tokens within 192 total. Object questions allow
+  24 within 48. The forced close counts toward the total. Check the recorded
+  reasoning counts. Only complete final answers earn credit. A truncated
+  yes/no answer is invalid even when the visible prefix looks correct.
+  Both clients request temperature 0.95, the incumbent's advertised minimum.
+  It clamps requests for zero to that minimum. Seed 1234 fixes the input
+  sampling parameter but cannot guarantee identical answers across launches.
 - Ask one positive and one negative yes/no question for each matched image.
   Use the largest box by normalized area as the positive. Match each positive
   class once to another image without that class annotated. This balances

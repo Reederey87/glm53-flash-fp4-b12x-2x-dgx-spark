@@ -35,13 +35,21 @@ class VisionSmokeTests(unittest.TestCase):
             "created": 1,
             "id": smoke.MODEL,
             "root": smoke.MODEL,
-            "flare": dict(LIMITS, input_modalities=["text"]),
+            "flare": dict(
+                LIMITS,
+                input_modalities=["text"],
+                sampling_ranges={"temperature": {"min": 0.949999988, "max": 1.0}},
+            ),
         }
         with patch.object(smoke, "request", return_value={"data": [card]}):
             with self.assertRaises(ValueError):
                 smoke.contract()
             card["flare"]["input_modalities"].append("image")
             self.assertEqual(smoke.contract()["limits"], LIMITS)
+            card["flare"]["sampling_ranges"]["temperature"]["min"] = 0.96
+            with self.assertRaisesRegex(ValueError, "temperature"):
+                smoke.contract()
+            card["flare"]["sampling_ranges"]["temperature"]["min"] = 0.95
             card["flare"]["max_image_pixels"] = False
             with self.assertRaises(ValueError):
                 smoke.contract()
@@ -64,7 +72,12 @@ class VisionSmokeTests(unittest.TestCase):
 
     def test_loopback_stream(self):
         payload = {"model": smoke.MODEL, "stream": True}
-        chunk = json.dumps({"choices": [{"delta": {"content": "private"}}], "usage": usage(99)})
+        chunk = json.dumps(
+            {
+                "choices": [{"delta": {"content": "private"}, "finish_reason": "stop"}],
+                "usage": usage(99),
+            }
+        )
         with patch.object(smoke, "HTTPConnection") as client:
             response = client.return_value.getresponse.return_value
             response.status = 200
@@ -82,6 +95,108 @@ class VisionSmokeTests(unittest.TestCase):
                 smoke.request(smoke.CHAT, payload)
             response.status = 413
             self.assertEqual(smoke.request(smoke.CHAT, payload, 413), 413)
+
+    def test_stream_distinguishes_reasoning_from_visible_answer(self):
+        def event(delta, finish=None):
+            choice = {"delta": delta, "finish_reason": finish}
+            return b"data: " + json.dumps({"choices": [choice]}).encode()
+
+        reason = event({"reasoning_content": "hidden"})
+        answer = event({"content": "blue"})
+        stats = dict(usage(99), completion_tokens_details={"reasoning_tokens": 1})
+        body = {"stream": True, "thinking_token_budget": 64, "max_tokens": 256}
+        with patch.object(smoke, "HTTPConnection") as client:
+            response = client.return_value.getresponse.return_value
+            response.status = 200
+
+            def stream(parts, finish):
+                counts = b"data: " + json.dumps({"choices": [], "usage": stats}).encode()
+                response.__iter__.return_value = [
+                    *parts,
+                    event({}, finish),
+                    counts,
+                    b"data: [DONE]",
+                ]
+                return smoke.request(smoke.CHAT, body)
+
+            with patch.object(smoke.time, "monotonic", side_effect=[10, 11, 13, 15]):
+                row = stream([reason, answer], "stop")
+            self.assertEqual(row["ttft_s"], 1)
+            self.assertEqual(row["first_content_s"], 3)
+            self.assertEqual(row["times"], [11, 13])
+            self.assertEqual(row["output_sha256"], smoke.digest("blue"))
+            self.assertEqual(row["reasoning_tokens"], 1)
+            blank = event({"content": "  "})
+            with patch.object(smoke.time, "monotonic", side_effect=[10, 11, 12, 13, 15]):
+                row = stream([event({"reasoning": "wait"}), blank, answer], "stop")
+            self.assertEqual((row["ttft_s"], row["first_content_s"]), (1, 3))
+            with self.assertRaisesRegex(ValueError, "visible"):
+                stream([blank], "stop")
+            stats.update(completion_tokens=68, completion_tokens_details={"reasoning_tokens": 65})
+            with self.assertRaisesRegex(ValueError, "reasoning usage"):
+                stream([answer], "stop")
+            with self.assertRaisesRegex(ValueError, "visible"):
+                stream([reason], "stop")
+            for finish in ("length", None, "error"):
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    stream([answer], finish)
+            body["ignore_eos"] = True
+            del body["thinking_token_budget"]
+            self.assertEqual(stream([answer], "length")["finish_reason"], "length")
+            control = stream([reason], "length")
+            self.assertIsNone(control["first_content_s"])
+            self.assertEqual(control["output_sha256"], smoke.digest(""))
+
+    def test_incomplete_synthetic_answer(self):
+        body = smoke.chat("test", count=0)
+        self.assertEqual(body["thinking_token_budget"], 64)
+        self.assertNotIn("chat_template_kwargs", body)
+        choice = {"message": {"content": "blue"}, "finish_reason": "length"}
+        stats = usage(0)
+        with patch.object(smoke, "request", return_value={"choices": [choice], "usage": stats}):
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                smoke.answer(body)
+            choice["finish_reason"] = "stop"
+            with self.assertRaisesRegex(ValueError, "reasoning usage"):
+                smoke.answer(body)
+            stats["completion_tokens_details"] = None
+            with self.assertRaisesRegex(ValueError, "reasoning usage"):
+                smoke.answer(body)
+            stats.update(completion_tokens=67, completion_tokens_details={"reasoning_tokens": 65})
+            with self.assertRaisesRegex(ValueError, "reasoning usage"):
+                smoke.answer(body)
+            stats["completion_tokens_details"]["reasoning_tokens"] = 64
+            self.assertEqual(smoke.answer(body)["reasoning_tokens"], 64)
+            for text in (None, "   "):
+                choice["message"]["content"] = text
+                with self.assertRaisesRegex(ValueError, "empty output"):
+                    smoke.answer(body)
+
+    def test_only_image_has_budget_under_mixed_load(self):
+        def respond(path, body, ready=None):
+            self.assertEqual(body["temperature"], 0.95)
+            if ready is not None:
+                ready.set()
+                self.assertNotIn("thinking_token_budget", body)
+                self.assertTrue(body["ignore_eos"])
+                self.assertEqual(body["max_tokens"], 1200)
+                return {
+                    "completion_tokens": 1200,
+                    "cached_tokens": 0,
+                    "image_tokens": 0,
+                    "times": [0, 1.5, 3],
+                }
+            self.assertEqual(body["thinking_token_budget"], 64)
+            self.assertNotIn("ignore_eos", body)
+            return {"start": 1, "end": 2, "cached_tokens": 0, "image_tokens": 99}
+
+        with (
+            patch.object(smoke, "fixture", return_value={}),
+            patch.object(smoke, "settled", side_effect=[ZERO, dict(ZERO, tower=1)]),
+            patch.object(smoke, "request", side_effect=respond) as send,
+        ):
+            smoke.mixed("test", smoke.SIZES[-1], LIMITS, 0.5)
+            self.assertEqual(send.call_count, 4)
 
     def test_early_refusal_requires_real_413(self):
         with patch.object(smoke, "HTTPConnection") as client:
@@ -180,7 +295,7 @@ class VisionSmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "receipt.json"
             prior = Path(tmp) / "matrix.json"
-            card = {"created": 7, "limits": LIMITS}
+            card = {"created": 7, "limits": LIMITS, "temperature": 0.95}
             prior.write_text(json.dumps(dict(card, run="r", phase="matrix", passed=True)))
             with (
                 patch.object(smoke, "contract", return_value=card),
