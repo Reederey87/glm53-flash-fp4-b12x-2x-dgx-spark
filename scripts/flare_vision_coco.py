@@ -10,7 +10,16 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
-from flare_vision_smoke import CHAT, MODEL, contract, image_part, request, require, summarize
+from flare_vision_smoke import (
+    CHAT,
+    MODEL,
+    TEMPERATURE,
+    contract,
+    image_part,
+    request,
+    require,
+    summarize,
+)
 
 ARCHIVE = "61e5e3028863d8ffc3b81d6a514603954889f0edd5e4b44c4ce60b2da99aeb8e"
 NAMES = [
@@ -157,18 +166,19 @@ def dataset(path):
 
 def query(image, question):
     part = image_part("data:image/jpeg;base64," + base64.b64encode(image).decode("ascii"))
+    binary = question != CAPTION
     body = {
         "model": MODEL,
         "messages": [{"role": "user", "content": [part, {"type": "text", "text": question}]}],
-        "max_tokens": 96 if question == CAPTION else 12,
+        # GLM opens reasoning even when enable_thinking is false. Reserve final-answer space.
+        "thinking_token_budget": 24 if binary else 96,
+        "max_tokens": 48 if binary else 192,
         "seed": 1234,
-        "temperature": 0,
-        "chat_template_kwargs": {"enable_thinking": False},
+        "temperature": TEMPERATURE,
     }
     result = request(CHAT, body)
     (choice,) = result["choices"]
     text = choice["message"]["content"]
-    binary = question != CAPTION
     reason = choice["finish_reason"]
     require(reason == "stop" or (binary and reason == "length"), "incomplete image reply")
     if binary and text is None:

@@ -146,6 +146,16 @@ directory and `P99` to that baseline in seconds.
 
 The client accepts only the local native service on port 8001. It records
 hashes and client SSE delivery times. A burst may include several tokens.
+The synthetic image prompts allow 64 reasoning tokens within 256 total.
+The three text controls retain their 1,200-token limit without a reasoning cap.
+`ttft_s` times the first streamed text or reasoning fragment. `first_content_s`
+times the first nonblank final-answer fragment. This can be null for the
+fixed-length text controls when they spend all tokens on reasoning. The
+client hashes only final content. Image requests require visible text and
+normal completion. Use the same client revision across all phases.
+The client requests temperature 0.95 and seed 1234. The incumbent clamps
+smaller values to 0.95. Sampling can still vary. Treat an exact-reply
+mismatch as a parity failure and inspect the cache counters separately.
 The 1024×768 limit is the baseline p99 plus 150 ms. The 4K maximum is 3 s.
 Every text stream must advance during the image request. Check successful exit
 and `passed` for each phase. A synthetic color fixture tests transport and cache
