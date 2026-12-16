@@ -1,0 +1,1 @@
+{"schema": 1, "event": "native_exit", "action": "serve", "rank": 0, "invocation_id": "23e845f6182e4fe4b424e8f0d2140001", "native_pid": 2106830, "native_returncode": 0, "shutdown_requested": true, "forced_kill": false, "time": "2026-12-16T06:12:40.940707+00:00"}

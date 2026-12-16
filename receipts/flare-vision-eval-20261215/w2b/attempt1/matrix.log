@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 507, in <module>
+    main()
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 479, in main
+    result["queue"] = seeded(tag, limits, prior["solo"])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 283, in seeded
+    require(
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 34, in require
+    raise ValueError(reason)
+ValueError: alone and concurrent replies or fixtures differ
