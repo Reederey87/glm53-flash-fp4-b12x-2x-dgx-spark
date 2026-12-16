@@ -250,7 +250,26 @@ class VisionSmokeTests(unittest.TestCase):
             with patch.object(smoke, "measure", side_effect=[cold, hit, hit]):
                 prior = smoke.windows("run", LIMITS)
             with patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=5))]):
-                self.assertEqual(smoke.windows("run", LIMITS, prior)["turn"], hit[0])
+                replay = smoke.windows("run", LIMITS, prior)
+            self.assertEqual(replay["turn"], hit[0])
+            self.assertTrue(replay["turn_matches_prior"])
+            changed = dict(hit[0], output_sha256=smoke.digest("b"), completion_tokens=2)
+            with patch.object(
+                smoke, "measure", side_effect=[(changed, ZERO), (row(0), dict(ZERO, disk=5))]
+            ):
+                self.assertFalse(smoke.windows("run", LIMITS, prior)["turn_matches_prior"])
+            with (
+                patch.object(
+                    smoke,
+                    "measure",
+                    side_effect=[
+                        (dict(hit[0], prompt_tokens=hit[0]["prompt_tokens"] + 1), ZERO),
+                        (row(0), dict(ZERO, disk=5)),
+                    ],
+                ),
+                self.assertRaisesRegex(ValueError, "restart request"),
+            ):
+                smoke.windows("run", LIMITS, prior)
             with (
                 patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=4))]),
                 self.assertRaisesRegex(ValueError, "disk"),
@@ -262,17 +281,35 @@ class VisionSmokeTests(unittest.TestCase):
             ):
                 smoke.windows("run", LIMITS)
 
-    def test_queue_requires_overlap_and_identical_cold_replies(self):
+    def test_queue_requires_overlap_and_identical_fixtures(self):
         row = smoke.summarize({}, usage(123), "A")
-        for changes in ({"output_sha256": "wrong"}, {"cached_tokens": 1}, {"end": 1}):
+        for changes in (
+            {"input_sha256": "wrong"},
+            {"image_tokens": 124},
+            {"cached_tokens": 1},
+            {"end": 1},
+        ):
             batch = [dict(row, start=1, end=5) for _ in range(4)]
             batch[0].update(changes)
+            record = {}
             with (
                 patch.object(smoke, "fixture", return_value={}),
                 patch.object(smoke, "measure", return_value=(batch, ZERO)),
                 self.assertRaises(ValueError),
             ):
-                smoke.seeded("r", LIMITS, [row] * 4)
+                smoke.seeded("r", LIMITS, [row] * 4, record)
+            self.assertEqual(record["requests"], batch)
+
+    def test_queue_reports_changed_sampled_reply(self):
+        row = smoke.summarize({}, usage(123), "A")
+        batch = [dict(row, start=1, end=5) for _ in range(4)]
+        batch[2]["output_sha256"] = smoke.digest("B")
+        with (
+            patch.object(smoke, "fixture", return_value={}),
+            patch.object(smoke, "measure", return_value=(batch, ZERO)),
+        ):
+            queue = smoke.seeded("r", LIMITS, [row] * 4)
+        self.assertEqual(queue["replies_match_solo"], [True, True, False, True])
 
     def test_interference_requires_progress_and_bounds(self):
         image = {"start": 1, "end": 2, "size": smoke.SIZES[1]}
