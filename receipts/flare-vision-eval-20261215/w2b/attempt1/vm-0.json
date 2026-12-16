@@ -1,0 +1,26 @@
+{
+  "rank": 0,
+  "native_arm": "6e5067a9b08e7f351ec518b9de2ff23d3debc6f1c6deb6f334c3ec841187811a",
+  "binary_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
+  "core_id": "145bf73d71db2d49c23f32ddb6f2acbcb6f9d31202aa778c57fce268777316b3",
+  "wire_schema": 10,
+  "proxy_abi": 15,
+  "relaunches_since_boot": 45,
+  "buddyinfo": "Node 0, zone      DMA     15     17     14     45     53     44     47     37     24     16     14      9      7     10 \nNode 0, zone   Normal  79284  48518  42715  30113  22979  16828  12048   7955   5649   4288   2909   2019   1267   1371 \n",
+  "device_read": {
+    "bytes": 4294967296,
+    "method": "torch.sum float32",
+    "samples_ms": [
+      18.25587272644043,
+      18.019712448120117,
+      18.012096405029297,
+      17.97920036315918,
+      18.05379295349121,
+      18.058176040649414,
+      17.98374366760254
+    ],
+    "median_GB_s": 238.34827044912512
+  },
+  "boot_id": "d38ec8e3-68f4-4f7a-9bd4-c10b09ac1607",
+  "sampled_at": 1797401570.4818676
+}

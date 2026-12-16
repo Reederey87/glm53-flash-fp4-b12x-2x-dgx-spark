@@ -1,0 +1,85 @@
+{
+  "created": 1797419564,
+  "temperature": 0.95,
+  "limits": {
+    "max_images_per_prompt": 1048576,
+    "max_image_tokens_per_image": 8192,
+    "max_image_tokens_per_prompt": 1048576,
+    "image_feature_window_tokens": 8192,
+    "max_image_pixels": 67108864,
+    "max_image_bytes": 33554432
+  },
+  "modalities": [
+    "text",
+    "image"
+  ],
+  "phase": "matrix",
+  "run": "vision-eval-20261215",
+  "passed": false,
+  "queue": {
+    "requests": [
+      {
+        "input_sha256": "2e49c27eddd40cb9284a29ed8d9ea6a797eb68f7b3e9d03005ce410a21ee8e2c",
+        "output_sha256": "d73eafb8b641fb482e39affbbd1480b4cde609dc8ef40bf816db9cd32e319941",
+        "image_tokens": 2691,
+        "cached_tokens": 0,
+        "prompt_tokens": 2728,
+        "completion_tokens": 113,
+        "thinking_token_budget": 64,
+        "reasoning_tokens": 64,
+        "start": 375930.121439614,
+        "end": 375940.268532581
+      },
+      {
+        "input_sha256": "820f402dc997fd98413e0382914ff88ba21e464d191fbb7e82d776cec1fda344",
+        "output_sha256": "7084ed341898f0c4815f8e6e33c065276cc5b99d7bb41b221a8a2e62f1be30c2",
+        "image_tokens": 2691,
+        "cached_tokens": 0,
+        "prompt_tokens": 2728,
+        "completion_tokens": 105,
+        "thinking_token_budget": 64,
+        "reasoning_tokens": 64,
+        "start": 375930.12160083,
+        "end": 375945.546148098
+      },
+      {
+        "input_sha256": "a901b22673b819523a01de7ca0f0e1f038ee64aa7465848742c7932b78bf0e1f",
+        "output_sha256": "932857c0876bf1fdd8ce670415fd46c125f7d4dcc26ef8c14d9be3ae80404899",
+        "image_tokens": 2691,
+        "cached_tokens": 0,
+        "prompt_tokens": 2728,
+        "completion_tokens": 92,
+        "thinking_token_budget": 64,
+        "reasoning_tokens": 64,
+        "start": 375930.120763309,
+        "end": 375952.321038856
+      },
+      {
+        "input_sha256": "240d1ea4b06b44d9d6e822096d384e6b1459bb3b8637309eef2bcfecd6c2d69f",
+        "output_sha256": "9a68bb13ce754bc748f8c2d4381c0452f8d38d26547823daf2aa110d48986c47",
+        "image_tokens": 2691,
+        "cached_tokens": 0,
+        "prompt_tokens": 2728,
+        "completion_tokens": 60,
+        "thinking_token_budget": 64,
+        "reasoning_tokens": 34,
+        "start": 375930.1206463,
+        "end": 375946.753383124
+      }
+    ],
+    "work": {
+      "tower": 4,
+      "restore": 3,
+      "prepared": 4,
+      "disk": 0,
+      "stored": 8,
+      "errors": 0
+    },
+    "replies_match_solo": [
+      false,
+      false,
+      true,
+      false
+    ]
+  }
+}

@@ -19,7 +19,9 @@ dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 - The KV pool is sized at each start from free memory. Restores on 2026-12-13, 2026-12-15 and
   2026-12-16 recorded 6,990,336, 6,783,488 and 6,688,256 tokens.
 - **Not in production:** the Flare v0.7.4 export stack, which needs pinned FlashInfer and recipe
-  fixes, and image input on top of it, are under evaluation. The stock v0.7.4 binary was rejected
+  fixes, and image input on top of it. Image input was evaluated on 2026-12-16 and not adopted:
+  text speed was not neutral, and a 4K image stalled concurrent text for 5.2 s
+  ([receipt](receipts/flare-vision-eval-20261215/README.md)). The stock v0.7.4 binary was rejected
   for an ~11% cold 8k prefill loss ([receipt](receipts/flare-074-abba-20261214/README.md)).
   Production stays text-only.
 

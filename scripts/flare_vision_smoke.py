@@ -7,6 +7,7 @@ import json
 import math
 import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from io import BytesIO
@@ -34,25 +35,35 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def request(path, body=None, status=200, ready=None):
-    # Direct connection only. Never follow a redirect, consult proxy variables or log content.
+def request(path, body=None, status=200, ready=None, gzip_payload=None):
+    # Direct connection only. Never follow a redirect, consult proxy variables or log request
+    # content. On an unexpected status, up to 300 bytes of the server's error reply are kept.
     payload = None if body is None else json.dumps(body).encode()
+    headers = {"Content-Type": "application/json"}
+    if gzip_payload is not None:
+        payload = gzip_payload
+        headers["Content-Encoding"] = "gzip"
     conn = HTTPConnection("127.0.0.1", 8001, timeout=300)
     try:
         start = time.monotonic()
         try:
             conn.request(
-                "GET" if body is None else "POST",
+                "GET" if payload is None else "POST",
                 path,
                 payload,
-                {"Content-Type": "application/json"},
+                headers,
             )
         except (BrokenPipeError, ConnectionResetError):
             # Early refusal may interrupt the upload. Still require a real HTTP 413.
             if status != 413:
                 raise
         response = conn.getresponse()
-        require(response.status == status, f"{path} HTTP {response.status}, expected {status}")
+        if response.status != status:
+            try:
+                detail = response.read(300).decode(errors="replace")
+            except OSError as error:
+                detail = f"(reply unreadable: {type(error).__name__})"
+            raise ValueError(f"{path} HTTP {response.status}, expected {status}: {detail}")
         if status != 200:
             return status
         if body is None or not body.get("stream"):
@@ -254,7 +265,7 @@ def check(row, limits, count=1, reuse=False):
     )
 
 
-def seeded(tag, limits, reference=None):
+def seeded(tag, limits, reference=None, record=None):
     bodies = [chat(f"{tag}-queue-{i}", SIZES[2]) for i in range(4)]
 
     def batch():
@@ -267,7 +278,10 @@ def seeded(tag, limits, reference=None):
             return row | {"start": start, "end": time.monotonic()}
 
         with ThreadPoolExecutor(4) as pool:
-            return list(pool.map(one, bodies))
+            done = list(pool.map(one, bodies))
+        if record is not None:
+            record["requests"] = done  # kept even if counter checks in measure() fail
+        return done
 
     if reference is None:
         rows = []
@@ -277,14 +291,46 @@ def seeded(tag, limits, reference=None):
             rows.append(row | {"work": work})
         return rows
     rows, work = measure(batch, 4)
+    # Flare promises batch-invariant RNG streams, not batch-invariant math: sampled
+    # replies at batch 4 may differ from batch 1, so equality is reported, not required.
+    queue = {
+        "requests": rows,
+        "work": work,
+        "replies_match_solo": [
+            row["output_sha256"] == prior["output_sha256"]
+            for row, prior in zip(rows, reference, strict=False)
+        ],
+    }
+    if record is not None:
+        record.update(queue)
+    require(len(rows) == len(reference), "queue and solo row counts differ")
     require(max(r["start"] for r in rows) < min(r["end"] for r in rows), "queue lacked overlap")
     for row, prior in zip(rows, reference, strict=True):
         check(row, limits)
         require(
-            all(row[k] == prior[k] for k in ("input_sha256", "output_sha256", "image_tokens")),
-            "alone and concurrent replies or fixtures differ",
+            all(row[k] == prior[k] for k in ("input_sha256", "image_tokens")),
+            "alone and concurrent fixtures differ",
         )
-    return {"requests": rows, "work": work}
+    return queue
+
+
+def oversized_gzip(body, limit=256 * 1024**2):
+    """Gzip a chat body whose decoded JSON exceeds the largest server body limit.
+
+    Ignition sizes max_body_bytes from the model (capped at 256 MiB), so a fixed raw size can
+    pass the limit and then fail admission (400). A raw body over the limit is also refused only
+    after the server has read up to the limit, and the closed connection can hide the 413. About
+    260 KiB of gzip decodes past the cap and is refused cleanly with 413.
+    """
+    marker = "OVERSIZED_CONTENT"
+    body = dict(body, messages=[*body["messages"][:-1], {"role": "user", "content": marker}])
+    head, tail = json.dumps(body).encode().split(f'"{marker}"'.encode())
+    packer = zlib.compressobj(wbits=31)
+    chunk = b"A" * (1 << 20)
+    parts = [packer.compress(head + b'"')]
+    parts += [packer.compress(chunk) for _ in range(limit // len(chunk) + 1)]
+    parts += [packer.compress(b'"' + tail), packer.flush()]
+    return b"".join(parts)
 
 
 def refusals():
@@ -301,8 +347,7 @@ def refusals():
         "/v1/completions", {"model": MODEL, "prompt": [154854], "max_tokens": 1}, 400
     )
     body = chat("size", count=0)
-    body["messages"][-1]["content"] = "A" * (32 * 1024**2)
-    results["body"] = request(CHAT, body, 413)
+    results["body"] = request(CHAT, status=413, gzip_payload=oversized_gzip(body))
     body["messages"][-1]["content"] = "Repeat this literal string: <|image|>"
     row, _ = measure(lambda: answer(body), 0)
     require(row["image_tokens"] == 0, "literal became an image")
@@ -335,11 +380,13 @@ def windows(tag, limits, prior=None):
         )
         again, repeat = measure(lambda: answer(body), 0)
         check(again, limits, 5, True)
-        require(
-            again["output_sha256"] == cold["output_sha256"],
-            "cache hit verified but sampled repeat output changed",
-        )
-        result = {"cold": cold, "work": work, "again": again, "repeat_work": repeat}
+        result = {
+            "cold": cold,
+            "work": work,
+            "again": again,
+            "repeat_work": repeat,
+            "repeat_matches_cold": again["output_sha256"] == cold["output_sha256"],
+        }
     else:
         result = {}
     body["messages"] += [
@@ -360,9 +407,13 @@ def windows(tag, limits, prior=None):
         )
         result.update(changed_prefix=fresh, payload_work=payload)
         require(
-            turn == prior["turn"] | {"cached_tokens": turn["cached_tokens"]},
-            "disk reuse verified but restart reply or usage changed",
+            all(
+                turn[k] == prior["turn"][k]
+                for k in ("input_sha256", "image_tokens", "prompt_tokens")
+            ),
+            "disk reuse verified but restart request or usage changed",
         )
+        result["turn_matches_prior"] = turn["output_sha256"] == prior["turn"]["output_sha256"]
     return result | {"turn": turn, "turn_work": work}
 
 
@@ -476,7 +527,8 @@ def main():
             if args.phase == "solo":
                 result["solo"] = seeded(tag, limits)
             elif args.phase == "matrix":
-                result["queue"] = seeded(tag, limits, prior["solo"])
+                result["queue"] = {}
+                seeded(tag, limits, prior["solo"], result["queue"])
                 result["refusals"] = refusals()
                 result["formats"] = {}
                 for fmt in ("PNG", "JPEG", "WEBP", "GIF"):

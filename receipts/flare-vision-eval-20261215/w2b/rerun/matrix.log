@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 530, in <module>
+    main()
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 503, in main
+    result["refusals"] = refusals()
+                         ^^^^^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 321, in refusals
+    results["body"] = request(CHAT, body, 413)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 55, in request
+    require(response.status == status, f"{path} HTTP {response.status}, expected {status}")
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 34, in require
+    raise ValueError(reason)
+ValueError: /v1/chat/completions HTTP 400, expected 413

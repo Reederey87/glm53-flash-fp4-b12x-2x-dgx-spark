@@ -59,6 +59,132 @@
       "arms": [],
       "flare_binary_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
       "purpose": "Keep the decode-aware prefill cap on Flare v0.7.4, including discovery, feedback and packed prefill paths."
+    },
+    {
+      "name": "recipes-swiglu-down-benchmark-336",
+      "path": "patches/recipes-swiglu-down-benchmark-336.patch",
+      "sha256": "75b71eeff93ed2b7babad4c5f4306ef4a5329001288d4ab54d3f2fb25f771c5b",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream hyperflare-recipes #336 (d727f9dd): supply benchmark_call in PreparedFusedSwiGLUDown so multi-candidate SM121 autotune of prefill4096.layer*.mlp.down can race. Without it the pinned v0.7.4 export fails on rank 1. Applied to every v0.7.4 text and vision export; the patched file is byte-identical to upstream d727f9dd.",
+      "upstream": "https://github.com/local-inference-lab/hyperflare-recipes/pull/336",
+      "upstream_commit": "d727f9dd6d9e99169214f5f590fcbc569b25cf21",
+      "hyperflare_recipes_revision": "d14ddc9c90bb98e4367119d809f8cb51c58a265e",
+      "source": "hyperflare_recipes/components/dense_epilogues.py",
+      "source_sha256": "9517914bf49f7795edcfc58ca6acfae21e8cecdb03b07d5abdaddb33f5c2de5f",
+      "patched_sha256": "2782508d17fe2b7b7c0bcbd6cc4230d3be7c4a3ec62f61cf084aaf8e8361d3dd"
+    },
+    {
+      "name": "flashinfer-moe-preparation-437-397",
+      "path": "patches/flashinfer-moe-preparation-437-397.patch",
+      "sha256": "d993833fd1b6ad8ecbbad4cf99530385459a9c0cbd3d616a1de3e12d97b5c28a",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #437 (c4bcaf71e) and #397 (e7f7252a, the PR revision based on this pin) for fused-MoE preparation. #437 declares __b12x_dependencies__ on _FusedMoeState and _FusedMoeCapacityState so untuned weight-load CSF carriers stop leaking into prepared MoE jobs (attempt 3: preparation used undeclared programs for prefill4096.layer3.moe.experts). #397 narrows expected programs to the active packed-route CSF jobs once the csf_block_expansion dependency is prepared (upstream reproduced preparation left unloaded programs on 2x GB10 glm-5.3-flash speculative4x8.target.layer3.moe.experts). Applied to every v0.7.4 text and vision export; the patched file equals the pin with both upstream diffs applied, in either order.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/437",
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "c4bcaf71ee79278c03dd9e4772e930b895340849",
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/moe/fused_moe/_preparation.py",
+      "source_sha256": "6bbb56651adfc727520d3a874f1d0b99e5e7000ceda7a20a43b029a7a42576fc",
+      "patched_sha256": "0eab899e5274db962354c923706a43a7bf6c14b0274919d6db552c34186bf8a0"
+    },
+    {
+      "name": "flashinfer-preparation-session-437-397",
+      "path": "patches/flashinfer-preparation-session-437-397.patch",
+      "sha256": "f82c00e3f6c3e012398ebb15825ff56beb6cd7c219cda007f2bfaa2b406a59cc",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #437 (c4bcaf71e: name the undeclared ProgramKey entries in the PreparationJob error) and #397 (e7f7252a: PreparationJob._active_own_programs, used in _call and _install_obligation while keeping dependency programs strictly resident). Applied to every v0.7.4 text and vision export; the session.py change equals the merged #397 (06b7344ca).",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/437",
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "c4bcaf71ee79278c03dd9e4772e930b895340849",
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/preparation/session.py",
+      "source_sha256": "28fabf15e82470d6329e6c32a2b630af9c48e602105b965e1bc1ed126529175a",
+      "patched_sha256": "fa8299aeb096282f2217279bbeda64453d5381eb5cb91b6bf48138cda5580373"
+    },
+    {
+      "name": "flashinfer-preparation-types-397",
+      "path": "patches/flashinfer-preparation-types-397.patch",
+      "sha256": "b891ef903f23ea07c68690d3c1250778d85b783c88d13bd0ee456ca03bec6a90",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #397 (e7f7252a): optional Plan._active_compile_jobs field used by the fused-MoE plan. Identical to the merged #397 (06b7344ca).",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/397"
+      ],
+      "upstream_commits": [
+        "e7f7252ab2d5e4dbfa6bcbae7efdf81b0c39e73a"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/preparation/types.py",
+      "source_sha256": "eec6269ca60597adf0f792944fa08400dc5038fa951b23d52b870ea6d58eae39",
+      "patched_sha256": "3a39996ae73f852136d167b34e39807509b991791f34aaf6e652c9c7ffa5a190"
+    },
+    {
+      "name": "flashinfer-compiler-external-fingerprint-356",
+      "path": "patches/flashinfer-compiler-external-fingerprint-356.patch",
+      "sha256": "9122227057fb58614e6945d24beeba2087cd349f1c3745aec9466478daf63e91",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #356 (86fa5adce): fingerprint @cute.jit kernels outside b12x by module file bytes, so planning and compilation agree on ProgramKeys after cute.jit rewrites __code__. Ignition RoCE scatter_gather kernels moved out of b12x in Flare #911; without this the TP2 RoCE export fails with factory program keys changed between planning and compilation. The patched file equals upstream 86fa5adce.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/356"
+      ],
+      "upstream_commits": [
+        "86fa5adce1c4a20994cc23249433cc59b785794b"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/_lib/compiler.py",
+      "source_sha256": "5e7a094e7bb14af5211dc572b690f250ed2119849426ce2e12661fdad3579478",
+      "patched_sha256": "8bbb9c1658246abfbbfd7dffee213835d1b6ef11fc95f0729a896ecb50a69b49"
+    },
+    {
+      "name": "flashinfer-source-dependencies-356",
+      "path": "patches/flashinfer-source-dependencies-356.patch",
+      "sha256": "80b09385b322ae49ea6764fe04436683f4da89767d354106cc0c70e5a37a18f5",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Upstream FlashInfer #356 (86fa5adce): fall back to the module file when inspect.getsourcefile has no real file for a cute.jit-rewritten callable. The patched file equals upstream 86fa5adce.",
+      "upstream": [
+        "https://github.com/local-inference-lab/flashinfer/pull/356"
+      ],
+      "upstream_commits": [
+        "86fa5adce1c4a20994cc23249433cc59b785794b"
+      ],
+      "flashinfer_revision": "068de258d189fce487505cdfe032e6ab9f052d1c",
+      "source": "flashinfer/experimental/b12x/_lib/source_dependencies.py",
+      "source_sha256": "c7728c670ef446686953b0806a64c0e72adc717fe928cdf87ec88d1e00bf5b87",
+      "patched_sha256": "5799cfaaba9830ff8db4bcfea7fc36b4a11be4fa8a98ff608b3c42510c12c361"
+    },
+    {
+      "name": "flare-roce-load-programs-954",
+      "path": "patches/flare-roce-load-programs-954.patch",
+      "sha256": "c5171c0a07fa8664574d2cfb9324d493b96b0607061b30f5e4d7687b7bcd028d",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Hand port of open Flare PR #954 (e454d03b, base 8179da7) to v0.7.4 (gate amendment A5): declare _PreparedRoce.__b12x_dependencies__ (the seven launcher fields, not runtime) and call load_programs(programs) right after compile_roce, the contract FlashInfer #337 (in the pin) enforces. Hunks 1-2 are upstream verbatim; hunk 3 places the same call before the #948 retained_storage block. Unmerged upstream: replace with the merged commit when one exists.",
+      "upstream": [
+        "https://github.com/NVIDIA/hyperflare-inference/pull/954"
+      ],
+      "upstream_commits": [
+        "e454d03b7ee815a27eda8d035b46cd6bf8cbfe8b"
+      ],
+      "flare_revision": "1204b6d1e03941487feb877e937a622cb47aea5b",
+      "source": "ignition/components/roce/_preparation.py",
+      "source_sha256": "54eca44d88f9a1353114ee6d7cbcc16891a427e19fff5d1f27f5182b399d59e6",
+      "patched_sha256": "3f998874f920e51a7c2a10c0e64d78021ec9c893ae7c84f7a5ee579c1f6a3a72"
     }
   ]
 }

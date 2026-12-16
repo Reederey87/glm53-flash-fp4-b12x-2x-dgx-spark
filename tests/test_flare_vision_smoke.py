@@ -1,4 +1,5 @@
 import base64
+import gzip
 import io
 import json
 import sys
@@ -210,6 +211,52 @@ class VisionSmokeTests(unittest.TestCase):
             with self.assertRaises(BrokenPipeError):
                 smoke.request(smoke.CHAT, {})
 
+    def test_oversized_body_decodes_past_limit(self):
+        body = smoke.chat("size", count=0)
+        packed = smoke.oversized_gzip(body, limit=1 << 20)
+        self.assertLess(len(packed), 64 * 1024)
+        sent = json.loads(gzip.decompress(packed))
+        self.assertGreater(len(sent["messages"][-1]["content"]), 1 << 20)
+        self.assertEqual(set(sent["messages"][-1]["content"]), {"A"})
+        self.assertEqual(sent | {"messages": body["messages"]}, body)
+        self.assertEqual(sent["messages"][:-1], body["messages"][:-1])
+        # The default exceeds the 256 MiB server cap, the largest limit Ignition can set.
+        unpacker, size = smoke.zlib.decompressobj(wbits=31), 0
+        packed = smoke.oversized_gzip(body)
+        for i in range(0, len(packed), 4096):
+            size += len(unpacker.decompress(packed[i : i + 4096]))
+        self.assertGreater(size, 256 * 1024**2)
+
+    def test_gzip_request_headers_and_error_detail(self):
+        with patch.object(smoke, "HTTPConnection") as client:
+            conn = client.return_value
+            conn.getresponse.return_value.status = 413
+            self.assertEqual(smoke.request(smoke.CHAT, status=413, gzip_payload=b"x"), 413)
+            method, path, payload, headers = conn.request.call_args.args
+            self.assertEqual((method, path, payload), ("POST", smoke.CHAT, b"x"))
+            self.assertEqual(headers["Content-Encoding"], "gzip")
+            conn.getresponse.return_value.status = 400
+            conn.getresponse.return_value.read.return_value = b"context_length_exceeded"
+            with self.assertRaisesRegex(ValueError, "400, expected 413: context_length_exceeded"):
+                smoke.request(smoke.CHAT, status=413, gzip_payload=b"x")
+
+    def test_refusals_probe_body_limit_with_gzip(self):
+        calls = []
+
+        def fake(path, body=None, status=200, ready=None, gzip_payload=None):
+            calls.append((path, body, status, gzip_payload))
+            return status
+
+        literal = (smoke.summarize({}, usage(0), "x") | {"image_tokens": 0}, ZERO)
+        with (
+            patch.object(smoke, "request", side_effect=fake),
+            patch.object(smoke, "oversized_gzip", return_value=b"packed"),
+            patch.object(smoke, "measure", return_value=literal),
+        ):
+            smoke.refusals()
+        self.assertIn((smoke.CHAT, None, 413, b"packed"), calls)
+        self.assertFalse(any(status == 413 and body is not None for _, body, status, _ in calls))
+
     def test_missing_or_invalid_metrics(self):
         with (
             patch.object(smoke, "request", return_value="flare_active_requests 0"),
@@ -249,8 +296,31 @@ class VisionSmokeTests(unittest.TestCase):
         with patch.object(smoke, "fixture", return_value={}):
             with patch.object(smoke, "measure", side_effect=[cold, hit, hit]):
                 prior = smoke.windows("run", LIMITS)
+            self.assertTrue(prior["repeat_matches_cold"])
+            other = (dict(hit[0], output_sha256=smoke.digest("b")), ZERO)
+            with patch.object(smoke, "measure", side_effect=[cold, other, hit]):
+                self.assertFalse(smoke.windows("run", LIMITS)["repeat_matches_cold"])
             with patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=5))]):
-                self.assertEqual(smoke.windows("run", LIMITS, prior)["turn"], hit[0])
+                replay = smoke.windows("run", LIMITS, prior)
+            self.assertEqual(replay["turn"], hit[0])
+            self.assertTrue(replay["turn_matches_prior"])
+            changed = dict(hit[0], output_sha256=smoke.digest("b"), completion_tokens=2)
+            with patch.object(
+                smoke, "measure", side_effect=[(changed, ZERO), (row(0), dict(ZERO, disk=5))]
+            ):
+                self.assertFalse(smoke.windows("run", LIMITS, prior)["turn_matches_prior"])
+            with (
+                patch.object(
+                    smoke,
+                    "measure",
+                    side_effect=[
+                        (dict(hit[0], prompt_tokens=hit[0]["prompt_tokens"] + 1), ZERO),
+                        (row(0), dict(ZERO, disk=5)),
+                    ],
+                ),
+                self.assertRaisesRegex(ValueError, "restart request"),
+            ):
+                smoke.windows("run", LIMITS, prior)
             with (
                 patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=4))]),
                 self.assertRaisesRegex(ValueError, "disk"),
@@ -262,17 +332,48 @@ class VisionSmokeTests(unittest.TestCase):
             ):
                 smoke.windows("run", LIMITS)
 
-    def test_queue_requires_overlap_and_identical_cold_replies(self):
+    def test_queue_requires_overlap_and_identical_fixtures(self):
         row = smoke.summarize({}, usage(123), "A")
-        for changes in ({"output_sha256": "wrong"}, {"cached_tokens": 1}, {"end": 1}):
+        for changes in (
+            {"input_sha256": "wrong"},
+            {"image_tokens": 124},
+            {"cached_tokens": 1},
+            {"end": 1},
+        ):
             batch = [dict(row, start=1, end=5) for _ in range(4)]
             batch[0].update(changes)
+            record = {}
             with (
                 patch.object(smoke, "fixture", return_value={}),
                 patch.object(smoke, "measure", return_value=(batch, ZERO)),
                 self.assertRaises(ValueError),
             ):
-                smoke.seeded("r", LIMITS, [row] * 4)
+                smoke.seeded("r", LIMITS, [row] * 4, record)
+            self.assertEqual(record["requests"], batch)
+
+    def test_queue_rows_survive_failed_counter_checks(self):
+        row = smoke.summarize({}, usage(123), "A")
+        counters = [ZERO, dict(ZERO, tower=3)]
+        record = {}
+        with (
+            patch.object(smoke, "fixture", return_value={}),
+            patch.object(smoke, "answer", return_value=row),
+            patch.object(smoke, "settled", side_effect=counters),
+            self.assertRaisesRegex(ValueError, "tower"),
+        ):
+            smoke.seeded("r", LIMITS, [row] * 4, record)
+        self.assertEqual(len(record["requests"]), 4)
+
+    def test_queue_reports_changed_sampled_reply(self):
+        row = smoke.summarize({}, usage(123), "A")
+        batch = [dict(row, start=1, end=5) for _ in range(4)]
+        batch[2]["output_sha256"] = smoke.digest("B")
+        with (
+            patch.object(smoke, "fixture", return_value={}),
+            patch.object(smoke, "measure", return_value=(batch, ZERO)),
+        ):
+            queue = smoke.seeded("r", LIMITS, [row] * 4)
+        self.assertEqual(queue["replies_match_solo"], [True, True, False, True])
 
     def test_interference_requires_progress_and_bounds(self):
         image = {"start": 1, "end": 2, "size": smoke.SIZES[1]}

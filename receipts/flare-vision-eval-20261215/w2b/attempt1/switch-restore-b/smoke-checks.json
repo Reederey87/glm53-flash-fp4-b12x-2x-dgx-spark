@@ -1,0 +1,1 @@
+[{"name":"identity_and_context","passed":true},{"name":"sampling_range_contract","passed":true},{"name":"native_reasoning_template","passed":true},{"name":"tool_roundtrip","passed":true},{"name":"structured_output","passed":true},{"name":"observed_prefix_reuse","passed":true},{"name":"cancel_and_recover","passed":true}]

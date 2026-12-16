@@ -7,6 +7,7 @@ measurement record, not upstream code.
 |---|---|
 | [`flare-074-source-check-20261213/`](flare-074-source-check-20261213/README.md) | Source pins and lock (`e691a420`) for the Flare v0.7.4 export stack (`upstream/stack-074`), used by the v0.7.4 export and binary qualification and the vision evaluation. |
 | [`flare-074-abba-20261214/`](flare-074-abba-20261214/README.md) | Rejection of the stock v0.7.4 binary on cold 8k prefill, and `verification.json`, the build receipt for native arm P (`6e5067a9`) that the vision evaluation serves. |
+| [`flare-vision-eval-20261215/`](flare-vision-eval-20261215/README.md) | The vision impact evaluation (text cost, image function, 4K interference) that a later capped vision arm compares against. Not adopted. |
 
 ## Production identity
 

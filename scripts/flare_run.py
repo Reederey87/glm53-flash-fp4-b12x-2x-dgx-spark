@@ -1,6 +1,6 @@
 """Candidate-only preparation/serving lifecycle; invoked by user systemd units."""
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 import hashlib
 from http.client import HTTPException
@@ -22,7 +22,7 @@ from flare_candidate import (
 )
 from flare_config import ALLOWED_ENV_KEYS, apply_env_ledger
 from flare_provenance import (
-    VISION_FLARE, VISION_PATCH, VISION_SOURCE, export_receipt, sha256,
+    VISION_FLARE, VISION_PATCH, VISION_SOURCE, export_fixes, export_receipt, sha256,
     verify_export_receipt, vision_patch,
 )
 
@@ -242,41 +242,92 @@ def prepare_launch(recipe, rank):
             Path(plan["cwd"]), {**os.environ, **plan["prepare_env"]})
 
 
+def overlay_module(source):
+    """Module a patched overlay source is imported as; recipes and Ignition use FlashInfer's b12x alias."""
+    name = source.removesuffix(".py").replace("/", ".")
+    prefix = "flashinfer.experimental.b12x."
+    return "b12x." + name.removeprefix(prefix) if name.startswith(prefix) else name
+
+
 @contextmanager
 def prepare_sources(recipe, project, env):
-    """Overlay only the vision export, including the peer and compiler children."""
-    patch = vision_patch(recipe)
-    if not patch:
-        yield None
+    """Overlay pinned recipes and FlashInfer patches for the export, including the peer and compiler children.
+    Yields the export_receipt() keywords for what was applied."""
+    root = Path(recipe["runtime_root"])
+    patches = [(p, p["source"], "export_fixes_sha256") for p in export_fixes(recipe)]
+    vision = vision_patch(recipe)
+    if vision:
+        patches.append((vision, VISION_SOURCE, "recipes_patch_sha256"))
+    if not patches:
+        yield {}
         return
-    with tempfile.TemporaryDirectory(prefix="glm53-vision-") as directory:
-        overlay = Path(directory)
-        shutil.copytree(project / "hyperflare_recipes", overlay / "hyperflare_recipes",
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        target = overlay / VISION_SOURCE
-        if sha256(target) != patch["source_sha256"]:
-            raise ValueError("unexpected GLM vision source before patch")
-        payload = (Path(recipe["runtime_root"]) / VISION_PATCH).read_bytes()
-        digest = hashlib.sha256(payload).hexdigest()
-        if digest != patch["sha256"]:
-            raise ValueError("vision patch changed during preparation")
-        subprocess.run(["git", "apply", "--whitespace=error", "-"], cwd=overlay,
-                       input=payload, check=True)
-        if sha256(target) != patch["patched_sha256"]:
-            raise ValueError("unexpected GLM vision source after patch")
-        env["PYTHONPATH"] = os.pathsep.join(filter(None, (directory, env.get("PYTHONPATH"))))
+    # verify_environment() pinned the editable FlashInfer and Ignition packages to these checkouts.
+    stack = project.parent
+    trees = {"hyperflare_recipes": project / "hyperflare_recipes",
+             "flashinfer": stack / "flashinfer/flashinfer",
+             "ignition": stack / "flare/ignition"}
+    # Packages whose overlay path stays stable per pin and fix set, with the recipe key of their pin.
+    stable = {"flashinfer": "flashinfer_revision", "ignition": "flare_revision"}
+    top = lambda source: source.split("/", 1)[0]
+    applied = {}
+    with tempfile.TemporaryDirectory(prefix="glm53-recipes-") as directory, ExitStack() as cleanup:
+        roots = {}
+        for name in sorted({top(source) for _, source, _ in patches}):
+            base = Path(directory)
+            if name in stable:
+                # Ignition keys FlashInfer's JIT workspace on this package's path, so keep the path
+                # stable per pin and fix set: the T and V exports and later attempts share one workspace.
+                ident = " ".join([recipe[stable[name]],
+                                  *(p["sha256"] for p, source, _ in patches if top(source) == name)])
+                base = root / "local/export-overlay" / f"{name}-{hashlib.sha256(ident.encode()).hexdigest()[:16]}"
+                if base.exists():
+                    shutil.rmtree(base)  # left by an export that was killed
+                base.mkdir(parents=True)
+                cleanup.callback(shutil.rmtree, base)
+            roots[name] = base
+            # FlashInfer's data/ entries are absolute links into the pinned checkout; keep them as links.
+            shutil.copytree(trees[name], base / name, symlinks=True,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            if name == "ignition":
+                # Without flare on PATH, ignition.cli.runtime.binary() looks in <checkout>/flare-cli;
+                # the two-rank export's checkpoint fabric runs that binary.
+                (base / "flare-cli").symlink_to(stack / "flare/flare-cli", target_is_directory=True)
+        for patch, source, key in patches:
+            overlay = roots[top(source)]
+            target = overlay / source
+            if sha256(target) != patch["source_sha256"]:
+                raise ValueError(f"unexpected {source} before patch")
+            payload = (root / patch["path"]).read_bytes()
+            digest = hashlib.sha256(payload).hexdigest()
+            if digest != patch["sha256"]:
+                raise ValueError(f"{patch['path']} digest changed during preparation")
+            subprocess.run(["git", "apply", "--whitespace=error", "-"], cwd=overlay,
+                           input=payload, check=True)
+            if sha256(target) != patch["patched_sha256"]:
+                raise ValueError(f"unexpected {source} after patch")
+            if key == "export_fixes_sha256":
+                applied.setdefault(key, []).append(digest)
+            else:
+                applied[key] = digest
+        paths = [str(base) for base in dict.fromkeys(roots.values())]
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (*paths, env.get("PYTHONPATH"))))
         # A Python child launched in the unpatched project must not prepend its cwd.
         env["PYTHONSAFEPATH"] = "1"
+        expected = {overlay_module(source): roots[top(source)] / source for _, source, _ in patches}
+        # The b12x alias roots itself at the flashinfer package that import resolves first.
+        expected = {**{name: roots[name] / name / "__init__.py" for name in stable if name in roots},
+                    **expected}
         probe = subprocess.check_output(
             ["uv", "run", "--offline", "--no-sync", "python", "-c",
-             "from importlib.util import find_spec; "
-             "print(find_spec('hyperflare_recipes.recipes.glm53.vision').origin)"],
+             "import sys; from importlib.util import find_spec; "
+             "print('\\n'.join(find_spec(m).origin for m in sys.argv[1:]))", *expected],
             cwd=project, env=env, text=True,
         )
-        if Path(probe.strip()).resolve() != target.resolve():
-            raise ValueError("ignition environment did not select the patched recipes")
-        print(json.dumps({"recipes_patch_sha256": digest, "vision_sha256": sha256(target)}), flush=True)
-        yield digest
+        if [Path(line).resolve() for line in probe.splitlines()] != [p.resolve() for p in expected.values()]:
+            raise ValueError("ignition environment did not select the patched sources")
+        print(json.dumps({**applied, "patched_sha256": {s: sha256(roots[top(s)] / s) for _, s, _ in patches}}),
+              flush=True)
+        yield applied
 
 
 def main():
@@ -304,17 +355,17 @@ def main():
             verify_native_arm(served, render(served, args.rank)["serve"])
             from flare_refresh_stack import verify_environment
             verify_environment(cwd, env)
-        with prepare_sources(recipe, cwd, env) as patch_sha:
-            return supervise(args, recipe, command, cwd, env, invocation, patch_sha)
+        with prepare_sources(recipe, cwd, env) as applied:
+            return supervise(args, recipe, command, cwd, env, invocation, applied)
     else:
         cwd, env = root / "upstream/flare", None
         check_prefix_cache_disk_headroom(recipe)
         state = json.loads((root / "local/accepted-core.json").read_text())
         command = serving_command(recipe, args.rank, state)
-    return supervise(args, recipe, command, cwd, env, invocation, None)
+    return supervise(args, recipe, command, cwd, env, invocation, {})
 
 
-def supervise(args, recipe, command, cwd, env, invocation, patch_sha):
+def supervise(args, recipe, command, cwd, env, invocation, applied):
     root = Path(recipe["runtime_root"])
     print(json.dumps({"action": args.action, "rank": args.rank, "argv": command}), flush=True)
     unit = ("b12x-flare-prepare@1.service" if args.action == "prepare" else "b12x-flare@1.service")
@@ -372,8 +423,7 @@ def supervise(args, recipe, command, cwd, env, invocation, patch_sha):
                             raise RuntimeError("candidate readiness timed out")
             time.sleep(2)
         if args.action == "prepare" and args.rank == 0 and not stopping and child.returncode == 0:
-            receipt = export_receipt(recipe, command, log_path, previous_primaries,
-                                     recipes_patch_sha256=patch_sha)
+            receipt = export_receipt(recipe, command, log_path, previous_primaries, **applied)
             receipt_path = root / "local" / (log_path.stem + ".json")
             receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")
             print(f"Export provenance awaiting acceptance: {receipt_path}", flush=True)

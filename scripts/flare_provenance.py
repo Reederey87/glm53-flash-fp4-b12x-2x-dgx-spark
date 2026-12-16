@@ -8,10 +8,47 @@ from flare_candidate import REFRESH_FLARE, image_slots, stack_directory
 VISION_FLARE = REFRESH_FLARE
 VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
 VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
+# Reviewed upstream fixes for the v0.7.4 exporter: (patch path, patched source, pinned revision key),
+# applied in order. Sources are relative to the overlay: hyperflare_recipes/..., flashinfer/... or ignition/...
+EXPORT_FIXES = (
+    ("patches/recipes-swiglu-down-benchmark-336.patch",
+     "hyperflare_recipes/components/dense_epilogues.py", "hyperflare_recipes_revision"),
+    ("patches/flashinfer-moe-preparation-437-397.patch",
+     "flashinfer/experimental/b12x/moe/fused_moe/_preparation.py", "flashinfer_revision"),
+    ("patches/flashinfer-preparation-session-437-397.patch",
+     "flashinfer/experimental/b12x/preparation/session.py", "flashinfer_revision"),
+    ("patches/flashinfer-preparation-types-397.patch",
+     "flashinfer/experimental/b12x/preparation/types.py", "flashinfer_revision"),
+    ("patches/flashinfer-compiler-external-fingerprint-356.patch",
+     "flashinfer/experimental/b12x/_lib/compiler.py", "flashinfer_revision"),
+    ("patches/flashinfer-source-dependencies-356.patch",
+     "flashinfer/experimental/b12x/_lib/source_dependencies.py", "flashinfer_revision"),
+    ("patches/flare-roce-load-programs-954.patch",
+     "ignition/components/roce/_preparation.py", "flare_revision"),
+)
+PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision", "flare_revision")
 
 
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def export_fixes(recipe):
+    """Upstream recipes, FlashInfer and Ignition fixes pinned to the reviewed v0.7.4 exporter; applied to text and vision exports."""
+    if recipe.get('flare_revision') != REFRESH_FLARE:
+        return []
+    from flare_refresh_stack import validate_recipe
+    validate_recipe(recipe)
+    root = Path(recipe['runtime_root'])
+    catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
+    entries = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
+    pinned = [(p.get('path'), p.get('source'), *(k for k in PIN_KEYS if k in p)) for p in entries]
+    if catalog.get('schema') != 1 or pinned != list(EXPORT_FIXES):
+        raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
+    for entry, (_, _, key) in zip(entries, EXPORT_FIXES):
+        if entry[key] != recipe[key] or entry['sha256'] != sha256(root / entry['path']):
+            raise ValueError('export fix pin or digest differs from MANIFEST.json')
+    return entries
 
 
 def vision_patch(recipe):
@@ -70,7 +107,8 @@ def verify_plan(recipe, plan):
         raise ValueError('resolved speculation differs from recipe')
 
 
-def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sha256=None):
+def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sha256=None,
+                   export_fixes_sha256=()):
     """Called only after successful export; bind its resolved plan to a new core."""
     plans, entries = [], []
     for line in Path(log).read_text().splitlines():
@@ -88,6 +126,9 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
     patch = vision_patch(recipe)
     if recipes_patch_sha256 != (patch['sha256'] if patch else None):
         raise ValueError('applied recipes patch differs from recipe')
+    fixes = [p['sha256'] for p in export_fixes(recipe)]
+    if list(export_fixes_sha256) != fixes:
+        raise ValueError('applied export fixes differ from MANIFEST.json')
     root = Path(recipe['runtime_root']).resolve()
     primary = (Path(entries[0]) / 'model.safetensors').resolve()
     if not primary.is_relative_to(root / 'cores') or primary in previous_primaries:
@@ -107,6 +148,8 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
         receipt['export_lock_sha256'] = hashlib.sha256(verified_lock(lock)).hexdigest()
     if patch:
         receipt['recipes_patch_sha256'] = recipes_patch_sha256
+    if fixes:
+        receipt['export_fixes_sha256'] = fixes
     return receipt
 
 
@@ -146,3 +189,7 @@ def verify_export_receipt(recipe, state):
     if (('recipes_patch_sha256' in receipt) != bool(patch)
             or patch and receipt['recipes_patch_sha256'] != patch['sha256']):
         raise ValueError('accepted recipes patch differs from recipe')
+    fixes = [p['sha256'] for p in export_fixes(recipe)]
+    if (('export_fixes_sha256' in receipt) != bool(fixes)
+            or fixes and receipt['export_fixes_sha256'] != fixes):
+        raise ValueError('accepted export fixes differ from recipe')
