@@ -249,6 +249,10 @@ class VisionSmokeTests(unittest.TestCase):
         with patch.object(smoke, "fixture", return_value={}):
             with patch.object(smoke, "measure", side_effect=[cold, hit, hit]):
                 prior = smoke.windows("run", LIMITS)
+            self.assertTrue(prior["repeat_matches_cold"])
+            other = (dict(hit[0], output_sha256=smoke.digest("b")), ZERO)
+            with patch.object(smoke, "measure", side_effect=[cold, other, hit]):
+                self.assertFalse(smoke.windows("run", LIMITS)["repeat_matches_cold"])
             with patch.object(smoke, "measure", side_effect=[hit, (row(0), dict(ZERO, disk=5))]):
                 replay = smoke.windows("run", LIMITS, prior)
             self.assertEqual(replay["turn"], hit[0])
@@ -299,6 +303,19 @@ class VisionSmokeTests(unittest.TestCase):
             ):
                 smoke.seeded("r", LIMITS, [row] * 4, record)
             self.assertEqual(record["requests"], batch)
+
+    def test_queue_rows_survive_failed_counter_checks(self):
+        row = smoke.summarize({}, usage(123), "A")
+        counters = [ZERO, dict(ZERO, tower=3)]
+        record = {}
+        with (
+            patch.object(smoke, "fixture", return_value={}),
+            patch.object(smoke, "answer", return_value=row),
+            patch.object(smoke, "settled", side_effect=counters),
+            self.assertRaisesRegex(ValueError, "tower"),
+        ):
+            smoke.seeded("r", LIMITS, [row] * 4, record)
+        self.assertEqual(len(record["requests"]), 4)
 
     def test_queue_reports_changed_sampled_reply(self):
         row = smoke.summarize({}, usage(123), "A")

@@ -267,7 +267,10 @@ def seeded(tag, limits, reference=None, record=None):
             return row | {"start": start, "end": time.monotonic()}
 
         with ThreadPoolExecutor(4) as pool:
-            return list(pool.map(one, bodies))
+            done = list(pool.map(one, bodies))
+        if record is not None:
+            record["requests"] = done  # kept even if counter checks in measure() fail
+        return done
 
     if reference is None:
         rows = []
@@ -284,11 +287,12 @@ def seeded(tag, limits, reference=None, record=None):
         "work": work,
         "replies_match_solo": [
             row["output_sha256"] == prior["output_sha256"]
-            for row, prior in zip(rows, reference, strict=True)
+            for row, prior in zip(rows, reference, strict=False)
         ],
     }
     if record is not None:
         record.update(queue)
+    require(len(rows) == len(reference), "queue and solo row counts differ")
     require(max(r["start"] for r in rows) < min(r["end"] for r in rows), "queue lacked overlap")
     for row, prior in zip(rows, reference, strict=True):
         check(row, limits)
