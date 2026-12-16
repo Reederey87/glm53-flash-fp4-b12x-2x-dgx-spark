@@ -194,7 +194,7 @@ d = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
 patch = "/home/nvidia/b12x-flare/patches/flare-mixed-prefill-cap.patch"
 manifest = {"schema": 1, "kind": "upstream-binary-refresh",
             "flare_binary_revision": "571a44712a281dd2b523585ad57a8811405d063d",
-            "binary_sha256": d("target/release/flare"),
+            "binary_sha256": d("flare-cli/target/release/flare"),
             "lock_sha256": {n: d(n) for n in ("helios/Cargo.lock", "flare-cli/Cargo.lock")},
             "patch_path": "patches/flare-mixed-prefill-cap.patch", "patch_sha256": d(patch),
             "supports_mixed_prefill_cap": True}
@@ -202,7 +202,7 @@ Path("manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) 
 PY
 ARM=$(sha256sum manifest.json | cut -c1-64)
 mkdir -p "/home/nvidia/b12x-flare/native/$ARM"
-cp target/release/flare manifest.json "/home/nvidia/b12x-flare/native/$ARM/"
+cp flare-cli/target/release/flare manifest.json "/home/nvidia/b12x-flare/native/$ARM/"
 rsync -av "/home/nvidia/b12x-flare/native/$ARM/" "192.168.177.11:/home/nvidia/b12x-flare/native/$ARM/"
 echo "FLARE_NATIVE_ARM=$ARM"   # append to .env on both nodes; use it as native_arm in Step 3
 ```
