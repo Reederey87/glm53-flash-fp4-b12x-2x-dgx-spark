@@ -4,7 +4,7 @@ Production deployment kit for serving the full **320B MoE (18B active) `nvidia/G
 model at **1,048,576-token context** on **two NVIDIA DGX Spark (GB10 / SM121)** nodes over
 dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 
-- **~6.8–7.2M GPU KV tokens** across 2× 128 GB boxes, depending on the cold boot (**~3×** stock non-CP capacity; KV room for about six 1M contexts behind 4 serving slots; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
+- **~6.7–7.2M GPU KV tokens** across 2× 128 GB boxes, depending on the boot (**~3×** stock non-CP capacity; KV room for about six 1M contexts behind 4 serving slots; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
 - **44.3 tok/s** single-stream decode · **162.1 tok/s** aggregate at 4 concurrent · **160.2 tok/s** at 8 concurrent (fixed MTP-3)
 - **2,353–2,538 tok/s** cold prefill (8k–128k, `c1–c8`) · **980k-token cold exact retrieval in 466.4 s (2,100 tok/s)**
 - **−59% mixed-load decode p99 ITL** (`1,430 → 585 ms`) and **−73% max ITL** (`2,576 → 689 ms`) via decode-aware prefill chunk capping with **0% tax** on pure decode or pure prefill
@@ -16,8 +16,8 @@ dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 - **Provisional production** since 2026-11-16, refreshed adoption record 2026-12-02
   ([`recipes/flare-production-decision-20261202.json`](recipes/flare-production-decision-20261202.json)).
   Full qualification is still incomplete; see [`docs/63`](docs/63-production-pause-checkpoint.md).
-- The KV pool is sized at each cold boot from free memory. Restores on 2026-12-13 and 2026-12-15
-  recorded 6,990,336 and 6,783,488 tokens.
+- The KV pool is sized at each start from free memory. Restores on 2026-12-13, 2026-12-15 and
+  2026-12-16 recorded 6,990,336, 6,783,488 and 6,688,256 tokens.
 - **Not in production:** the Flare v0.7.4 export stack, which needs pinned FlashInfer and recipe
   fixes, and image input on top of it, are under evaluation. The stock v0.7.4 binary was rejected
   for an ~11% cold 8k prefill loss ([receipt](receipts/flare-074-abba-20261214/README.md)).
@@ -34,7 +34,7 @@ live 2× DGX Spark hardware and backed by receipts, archived at the
 
 | Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Current Kit (Dec 2026)** | Improvement vs Initial Flare |
 |---|---:|---:|---:|---|
-| Physical GPU KV pool | ~2.35M | ~2.35M | **6.78M – 7.18M** | **~3.0×** (CP + row-sharding) |
+| Physical GPU KV pool | ~2.35M | ~2.35M | **6.69M – 7.18M** | **~3.0×** (CP + row-sharding) |
 | Decode `c1` / `c4` / `c8` (tok/s) | 40.2 / — / 79.4 | 43.0 / 101.1 / 99.1 | **44.3 / 162.1 / 160.2** | **+60% @ c4, +62% @ c8** |
 | 980k cold exact retrieval | — | 521.4 s (1,879 tok/s) | **466.4 s (2,100 tok/s)** | **−55.0 s (−10.6%)** |
 | Simultaneous 2× 1M cold load | — | — | **Pass (0 preempt, 0 OOM)** | Unlocked by DCP (`page_tokens=512`) |
