@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-16: Repository housekeeping
+
+- Tagged the prior tip as [`archive/pre-housekeeping-20261216`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216), then removed files that no open work needs (328 files):
+  - the legacy vLLM-B12X launch path: `launch.sh`, the vLLM recipe, 12 scripts and the 4 `vllm-b12x*` units. The rollback service still runs from `/home/nvidia/b12x` on the head;
+  - the November qualification harnesses and window scripts under `qualification/`, plus `flare_qualify.sh` and its unit. Kept the three patches that rollback-arm verification checks by digest;
+  - the finished ABBA comparison tool, the workload-trace analyzer test and their fixtures;
+  - the superseded 2026-11-16 decision record;
+  - the receipts of finished windows. Kept the v0.7.4 source pins and the arm P build receipt.
+- Kept every document. Links to removed files now point at the archive tag; 27 links that had been broken since #26 now point at the commit that last held their files.
+- README: corrected the KV pool range and the 1M-context claim (4 serving slots), added a status section, replaced the missing `flare_doctor.py` with `flare_candidate.py preflight`, used `uv` in commands and updated the rollback, layout and credits sections. CREDITS and NOTICE now list the vLLM-B12X path as historical.
+- 196 offline tests pass.
+
 ## 2026-12-02 — PR #26: Production provenance lock-in, repository housekeeping, and `README.md` rewrite
 
 - **Production provenance & reboot persistence (live 2× DGX Spark cluster):**

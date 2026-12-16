@@ -51,13 +51,13 @@ were verified on the original image, API health was 200, the retained smoke
 reported exit 0 and 5/5 passes, and the watchdog/tailnet services were active.
 The smoke unit was stopped and the restoration timer was then disarmed.
 
-- [All 168 populations and histograms](../receipts/flare-qualification-20261115/scale-audit-all-layers.jsonl)
-- [Independent validation](../receipts/flare-qualification-20261115/scale-audit-all-validation.json)
-- [Retained terminal state](../receipts/flare-qualification-20261115/scale-audit-all-terminal.txt)
-- [Head hash verification](../receipts/flare-qualification-20261115/scale-audit-all-head-hash-check.txt)
-- [Worker hash verification](../receipts/flare-qualification-20261115/scale-audit-all-worker-hash-check.txt)
-- [Targeted cache advice receipt](../receipts/flare-qualification-20261115/scale-audit-all-cache-release.json)
+- [All 168 populations and histograms](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-layers.jsonl)
+- [Independent validation](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-validation.json)
+- [Retained terminal state](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-terminal.txt)
+- [Head hash verification](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-head-hash-check.txt)
+- [Worker hash verification](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-worker-hash-check.txt)
+- [Targeted cache advice receipt](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-cache-release.json)
 
-- [Restored runtime and retained smoke exit](../receipts/flare-qualification-20261115/scale-audit-all-restored-runtime.txt)
-- [Fresh five-check smoke](../receipts/flare-qualification-20261115/scale-audit-all-restored-smoke.txt)
-- [Timer disarmed after verification](../receipts/flare-qualification-20261115/scale-audit-all-timer-disarmed.txt)
+- [Restored runtime and retained smoke exit](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-restored-runtime.txt)
+- [Fresh five-check smoke](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-restored-smoke.txt)
+- [Timer disarmed after verification](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-all-timer-disarmed.txt)

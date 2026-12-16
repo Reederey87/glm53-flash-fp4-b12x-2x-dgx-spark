@@ -4,12 +4,24 @@ Production deployment kit for serving the full **320B MoE (18B active) `nvidia/G
 model at **1,048,576-token context** on **two NVIDIA DGX Spark (GB10 / SM121)** nodes over
 dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 
-- **~6.9–7.2M GPU KV tokens** across 2× 128 GB boxes (**~3×** stock non-CP capacity — 6+ simultaneous 1M contexts; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
+- **~6.8–7.2M GPU KV tokens** across 2× 128 GB boxes, depending on the cold boot (**~3×** stock non-CP capacity; KV room for about six 1M contexts behind 4 serving slots; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
 - **44.3 tok/s** single-stream decode · **162.1 tok/s** aggregate at 4 concurrent · **160.2 tok/s** at 8 concurrent (fixed MTP-3)
 - **2,353–2,538 tok/s** cold prefill (8k–128k, `c1–c8`) · **980k-token cold exact retrieval in 466.4 s (2,100 tok/s)**
 - **−59% mixed-load decode p99 ITL** (`1,430 → 585 ms`) and **−73% max ITL** (`2,576 → 689 ms`) via decode-aware prefill chunk capping with **0% tax** on pure decode or pure prefill
 - **200 GiB/rank persistent NVMe prefix cache + CPU ZKV1 lossless compression** (`−31.3%` disk footprint ≈ 291 GiB raw equivalent, **0.685 s** 128k cross-restart restore, **99.05%** multi-turn agent cache hit rate, 0 GPU VRAM overhead)
-- **Turnkey production ops:** strict `.env` schema validation, SHA-256 cluster drift checker, reboot-persistent `systemd --user` units with linger, bounded watchdog with passive GB10 TPS-decay detection, Prometheus alert rules, and tested rollback
+- **Turnkey production ops:** strict `.env` schema validation, SHA-256 cluster drift checker, reboot-persistent `systemd --user` units with linger, bounded watchdog with passive GB10 TPS-decay detection, Prometheus alert rules, and rollback to prior Flare arms and cores
+
+## Status
+
+- **Provisional production** since 2026-11-16, refreshed adoption record 2026-12-02
+  ([`recipes/flare-production-decision-20261202.json`](recipes/flare-production-decision-20261202.json)).
+  Full qualification is still incomplete; see [`docs/63`](docs/63-production-pause-checkpoint.md).
+- The KV pool is sized at each cold boot from free memory. Restores on 2026-12-13 and 2026-12-15
+  recorded 6,990,336 and 6,783,488 tokens.
+- **Not in production:** the Flare v0.7.4 export stack, which needs pinned FlashInfer and recipe
+  fixes, and image input on top of it, are under evaluation. The stock v0.7.4 binary was rejected
+  for an ~11% cold 8k prefill loss ([receipt](receipts/flare-074-abba-20261214/README.md)).
+  Production stays text-only.
 
 ---
 
@@ -17,7 +29,8 @@ dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 
 Running a 320B MoE with a 1M context window on two 121 GiB unified-memory GB10 nodes hits tight
 allocator, RoCE, scheduling, and tail-latency cliffs. Every knob in this kit was A/B tested on
-live 2× DGX Spark hardware and backed by receipts in [`receipts/`](receipts/README.md):
+live 2× DGX Spark hardware and backed by receipts, archived at the
+[`archive/pre-housekeeping-20261216`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216/receipts) tag and linked inline below:
 
 | Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Current Kit (Dec 2026)** | Improvement vs Initial Flare |
 |---|---:|---:|---:|---|
@@ -51,19 +64,19 @@ All numbers below come directly from the active production release: Flare arm `f
 `--context-parallel --row-shard-prefill --row-shard-attention`, `B12X_W4A16_A4_PREFILL=1`),
 TP2 / 4 slots / fixed MTP-3 / `-4G` reserve / 200G NVMe prefix cache + CPU ZKV1.
 
-### 1. Pure Decode Throughput (`scripts/decode_bench.py`, 200 tokens, 3 reps)
+### 1. Pure Decode Throughput (200 tokens, 3 reps; measured with the since-archived `decode_bench.py`)
 
 | Concurrency | Aggregate tok/s | Per-request tok/s | Receipt |
 |---|---:|---:|---|
-| 1 | **44.32** | 44.39 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
-| 2 | **86.33** | 43.25 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
-| 4 | **162.08** | 40.60 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
-| 8 *(4-slot cap)* | **160.16** | 40.12 | [`decode-s10-cap1024`](receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 1 | **44.32** | 44.39 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 2 | **86.33** | 43.25 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 4 | **162.08** | 40.60 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
+| 8 *(4-slot cap)* | **160.16** | 40.12 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
 
 ### 2. Cold Prefill Throughput (`8k–128k × c1–c8`, unique uncached prompts)
 
 Aggregate prefill throughput (`sum(prompt_tokens) / max(ttft_s)`), median across reps
-([`speed-smoke-s9-rowshard.jsonl`](receipts/flare-s9-rowshard-20261202/speed-smoke-s9-rowshard.jsonl)):
+([`speed-smoke-s9-rowshard.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/speed-smoke-s9-rowshard.jsonl)):
 
 | Prompt Length | c1 (tok/s) | c2 (tok/s) | c4 (tok/s) | c8 (tok/s, 4-slot cap) |
 |---|---:|---:|---:|---:|
@@ -74,7 +87,7 @@ Aggregate prefill throughput (`sum(prompt_tokens) / max(ttft_s)`), median across
 | 128k (131,072) | 2,353.2 | **2,435.2** | 2,417.0 | 2,420.3 |
 
 Pure cold `c1` prefill on the active `f754cd21` binary matches to within noise
-(`2,531.6 / 2,273.8 / 2,500.2 / 2,363.6 / 2,425.9 tok/s` — [`prefill-c1-cap1024.jsonl`](receipts/flare-s10-mixed-20261202/prefill-c1-cap1024.jsonl)),
+(`2,531.6 / 2,273.8 / 2,500.2 / 2,363.6 / 2,425.9 tok/s` — [`prefill-c1-cap1024.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/prefill-c1-cap1024.jsonl)),
 confirming **0% tax** when no decoders are active.
 
 ### 3. Mixed-Load Tail Latency Control (`--scheduler-mixed-prefill-max-tokens`)
@@ -82,7 +95,7 @@ confirming **0% tax** when no decoders are active.
 When a heavy prefill arrives alongside active decoding streams, `patches/flare-mixed-prefill-cap.patch`
 dynamically caps prefill tokens per step **only while decoders are running**. Operators can tune
 between all three points via `.env` with zero rebuild
-([`flare-s10-mixed-20261202/`](receipts/flare-s10-mixed-20261202/)):
+([`flare-s10-mixed-20261202/`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202)):
 
 | Setting (`FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS`) | `decode_overlap` p99 ITL | `decode_overlap` max ITL | `decode1` elapsed | `unequal_burst` 4k TTFT | Pure Decode / Pure Prefill |
 |---|---:|---:|---:|---:|---|
@@ -94,13 +107,13 @@ between all three points via `.env` with zero rebuild
 
 | Benchmark | Result | Receipt |
 |---|---|---|
-| **980k cold exact retrieval** (`979,545` tokens, 200 decoys, depth 0.5) | **PASS** — `466.44 s` (**2,100 tok/s**), exact needle, `finish_reason=stop` | [`retrieval-980k-s9-rowshard.json`](receipts/flare-s9-rowshard-20261202/retrieval-980k-s9-rowshard.json) |
-| **Simultaneous 2× 1M cold admission** | **PASS** — 0 preemptions, 0 OOMs, steady memory headroom | [`capacity-stress-2x1m-s6-cp.jsonl`](receipts/flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl) |
-| **Multi-turn agent cohort** (4 concurrent agents × 3 rounds + 1-offs) | **99.05%** follow-up cache hit, **0.210 s** median TTFT, **92.1 ms** max p99 ITL, **2.68** mean spec accept len (pos1 `82.6%` / pos2 `53.2%` / pos3 `34.5%`) | [`agent-cohort-s9-rowshard.json`](receipts/flare-s9-rowshard-20261202/agent-cohort-s9-rowshard.json) |
-| **NVMe prefix cache + CPU ZKV1** (200 GiB/rank, `168h` TTL) | **−31.34%** NVMe footprint (~291 GiB raw equiv), **0.685 s** 128k restore across restart, 0 GPU VRAM overhead | [`flare-s2b-compression-20261201/cpu/`](receipts/flare-s2b-compression-20261201/cpu/) |
-| **100-item public generation quality** | **44/50** (64-tok) · **49/50** (1024-tok, 0 exhausted) | [`generation-s9-rowshard.jsonl`](receipts/flare-s9-rowshard-20261202/generation-s9-rowshard.jsonl) |
-| **Cold boot KV pool stability** (2× cold restarts, graceful exit-0 both ranks) | Boot 1: **7,180,800** tokens · Boot 2: **6,902,784** tokens · Live prod: **6,879,232** tokens | [`cold-boots-2x.json`](receipts/flare-s9-rowshard-20261202/cold-boots-2x.json) |
-| **7-check API & contract smoke** | **7/7 PASS** (chat, streaming, tools, reasoning `Max`/`low`/`high`, JSON schema, cancel/recover, health) | [`api-smoke-cap512.json`](receipts/flare-s10-mixed-20261202/api-smoke-cap512.json) |
+| **980k cold exact retrieval** (`979,545` tokens, 200 decoys, depth 0.5) | **PASS** — `466.44 s` (**2,100 tok/s**), exact needle, `finish_reason=stop` | [`retrieval-980k-s9-rowshard.json`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/retrieval-980k-s9-rowshard.json) |
+| **Simultaneous 2× 1M cold admission** | **PASS** — 0 preemptions, 0 OOMs, steady memory headroom | [`capacity-stress-2x1m-s6-cp.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s6-cp-20261201/capacity-stress-2x1m-s6-cp.jsonl) |
+| **Multi-turn agent cohort** (4 concurrent agents × 3 rounds + 1-offs) | **99.05%** follow-up cache hit, **0.210 s** median TTFT, **92.1 ms** max p99 ITL, **2.68** mean spec accept len (pos1 `82.6%` / pos2 `53.2%` / pos3 `34.5%`) | [`agent-cohort-s9-rowshard.json`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/agent-cohort-s9-rowshard.json) |
+| **NVMe prefix cache + CPU ZKV1** (200 GiB/rank, `168h` TTL) | **−31.34%** NVMe footprint (~291 GiB raw equiv), **0.685 s** 128k restore across restart, 0 GPU VRAM overhead | [`flare-s2b-compression-20261201/cpu/`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216/receipts/flare-s2b-compression-20261201/cpu) |
+| **100-item public generation quality** | **44/50** (64-tok) · **49/50** (1024-tok, 0 exhausted) | [`generation-s9-rowshard.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/generation-s9-rowshard.jsonl) |
+| **Cold boot KV pool stability** (2× cold restarts, graceful exit-0 both ranks) | Boot 1: **7,180,800** tokens · Boot 2: **6,902,784** tokens · Live prod: **6,879,232** tokens | [`cold-boots-2x.json`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/cold-boots-2x.json) |
+| **7-check API & contract smoke** | **7/7 PASS** (chat, streaming, tools, reasoning `Max`/`low`/`high`, JSON schema, cancel/recover, health) | [`api-smoke-cap512.json`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/api-smoke-cap512.json) |
 
 ---
 
@@ -147,10 +160,12 @@ cp env.example .env
 # and the WorkingDirectory/ExecStart paths in systemd/b12x-flare*.service on both nodes.
 ```
 
-Validate host readiness & RDMA/CX7 fabric before building:
+Check host readiness (platform, free disk and memory, build tools, pinned Flare checkout and locks,
+checkpoint shards, GB10 driver, no active incumbent) before building. The command
+prints blockers and exits non-zero while any remain:
 
 ```bash
-uv run --offline --no-project --python /usr/bin/python3 scripts/flare_doctor.py --rank 0
+uv run python scripts/flare_candidate.py preflight --rank 0
 ```
 
 ### Step 2 — Build the Pinned Flare Binary Arm (`f754cd21`)
@@ -195,8 +210,8 @@ to `local/production-decision.json` (updating `binary_sha256` / `core_primary_sh
 and generate `local/production-pin.json` on both nodes. Verify both ranks pass before starting:
 
 ```bash
-python3 scripts/flare_production.py verify --rank 0
-ssh 192.168.177.11 'cd /home/nvidia/b12x-flare && python3 scripts/flare_production.py verify --rank 1'
+uv run --offline --no-project --python /usr/bin/python3 scripts/flare_production.py verify --rank 0
+ssh 192.168.177.11 'cd /home/nvidia/b12x-flare && ~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 scripts/flare_production.py verify --rank 1'
 ```
 
 ### Step 4 — Install `systemd --user` Units & Enable Auto-Start on Reboot
@@ -268,7 +283,7 @@ echo 'FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=1024' >> /home/nvidia/b12x-flare/
 # Status, logs, and live watchdog check
 systemctl --user status b12x-flare-production.service b12x-flare-production-watchdog.timer b12x-flare-tailscale.service
 journalctl --user -u b12x-flare-production.service -n 40
-python3 scripts/flare_watchdog.py
+uv run --offline --no-project --python /usr/bin/python3 scripts/flare_watchdog.py
 
 # Verify zero file drift between git repo, head, and worker
 uv run python scripts/flare_drift_check.py
@@ -290,9 +305,10 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
 - **GB10 long-uptime / warm-reboot slowdown:** On GB10 hardware, decode throughput can decay 25–40%
   after long uptime or warm `reboot` while clocks still read normal. A full **AC power cycle**
   restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
-- **Rollback:** Prior pure-upstream Flare arm `39eaeabd`, earlier exported cores, and the legacy
-  vLLM-B12X service (`vllm-b12x.service`) are preserved as documented in [`docs/02-runbook.md`](docs/02-runbook.md)
-  and [`docs/64-b12x-rollback-runbook.md`](docs/64-b12x-rollback-runbook.md). Never run two owners simultaneously.
+- **Rollback:** the prior pure-upstream Flare arm `39eaeabd` and earlier exported cores stay on the
+  Sparks ([`docs/02-runbook.md`](docs/02-runbook.md)). The legacy vLLM-B12X service still runs from
+  `/home/nvidia/b12x` on the head ([`docs/64`](docs/64-b12x-rollback-runbook.md)); its launch files
+  left this repository and remain at the archive tag. Never run two owners at the same time.
 
 ---
 
@@ -304,10 +320,10 @@ patches/         surgical upstream patches + SHA-256 MANIFEST.json
 scripts/         Flare rank runner, production owner, strict config parser, watchdog, drift checker, benchmarks
 systemd/         reboot-persistent owner, watchdog and tailscale proxy
 monitoring/      Prometheus alert rules (flare-alerts.yml)
-receipts/        current production benchmark, capacity, retrieval, and smoke receipts
-docs/            architecture, runbooks, A/B gate protocols, and full qualification history (see docs/INDEX.md)
-tests/           unit tests + minimal parser fixtures
-qualification/   archived rollback-arm patches and qualification helpers
+receipts/        receipts that open work depends on (v0.7.4 source pins, arm P build); the rest are archived
+docs/            architecture, runbooks, A/B gate protocols, and qualification history (see docs/INDEX.md)
+tests/           offline unit tests + a reference benchmark fixture (run in CI)
+qualification/   three native-arm patches that rollback-arm verification still checks by digest
 ```
 
 Full documentation map: **[`docs/INDEX.md`](docs/INDEX.md)** · Release history: **[`CHANGELOG.md`](CHANGELOG.md)**
@@ -317,7 +333,8 @@ Full documentation map: **[`docs/INDEX.md`](docs/INDEX.md)** · Release history:
 ## Credits and Licenses
 
 Integrates NVIDIA Flare, the `nvidia/GLM-5.3-Flash-FP4-Local` checkpoint and chat template,
-FlashInfer (`b12x` kernels), `hyperflare-recipes`, vLLM, and Eugene Rakhmatulin's
-`spark-vllm-docker`. Kit code is Apache-2.0; upstream components and weights retain their own
-licenses — see [`CREDITS.md`](CREDITS.md) and [`NOTICE`](NOTICE). No weights, container images, or
-upstream source trees are redistributed.
+FlashInfer (`b12x` kernels) and `hyperflare-recipes`. The earlier vLLM-B12X path (vLLM and Eugene
+Rakhmatulin's `spark-vllm-docker`) is credited as historical. Kit code is Apache-2.0; upstream
+components and weights retain their own licenses — see [`CREDITS.md`](CREDITS.md) and
+[`NOTICE`](NOTICE). No weights, native binaries, exported cores, or upstream source trees are
+redistributed.

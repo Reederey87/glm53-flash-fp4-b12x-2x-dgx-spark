@@ -1,1 +1,0 @@
-Operational smoke on 4e71cb53649c488aaaff71cfe3936fa4 after startup qualification. Use the incumbent harness unchanged except owner, receipt path and fresh seed 2026121303. 3 full reps, 200 tokens, unique cold prompts. Require 84 complete batches, 225 cold probes, 90 full decodes. Stop on first health error, invocation change or <1.5GiB MemFree. No paired speed claim.

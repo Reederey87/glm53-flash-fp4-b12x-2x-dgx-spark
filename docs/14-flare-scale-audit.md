@@ -29,9 +29,9 @@ B12X restoration began immediately after collection and hash verification. Origi
 
 This gate follows the [source-level precision review](10-flare-precision-audit.md). Exa located the [related Marlin report](https://github.com/sgl-project/sglang/issues/48906) and [rescaling implementation](https://github.com/vllm-project/vllm/pull/34577); pinned FlashInfer A16 preparation confirms that the full expert population sets the factor. The related MXFP4/E8M0 issue is a different format and is not evidence of a failure in this NVFP4/E4M3 checkpoint.
 
-- [All scanned populations and histograms](../receipts/flare-qualification-20261115/scale-audit-layers-3-24-44.jsonl)
-- [Window identity, hashes and resource evidence](../receipts/flare-qualification-20261115/scale-audit-window.json)
-- [Collected transient-unit snapshot; see limitation above](../receipts/flare-qualification-20261115/scale-audit-terminal.txt)
+- [All scanned populations and histograms](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-layers-3-24-44.jsonl)
+- [Window identity, hashes and resource evidence](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-window.json)
+- [Collected transient-unit snapshot; see limitation above](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-terminal.txt)
 
-- [Restored identities, services and retained smoke exit](../receipts/flare-qualification-20261115/scale-audit-restored-runtime.txt)
-- [Fresh B12X functional smoke](../receipts/flare-qualification-20261115/scale-audit-restored-smoke.txt)
+- [Restored identities, services and retained smoke exit](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-restored-runtime.txt)
+- [Fresh B12X functional smoke](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/scale-audit-restored-smoke.txt)

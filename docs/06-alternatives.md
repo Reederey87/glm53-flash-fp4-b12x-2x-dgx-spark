@@ -33,7 +33,7 @@ the original 2% performance gate did not pass. A full matched 84-row B12X versus
 selected-Flare comparison is outstanding. Historical balanced-Flare decode and
 B12X MTP-3 numbers are labeled separately in the README and must not be presented
 as the current release's benchmark. [Complete ABBA result](50-counterbalanced-performance-repeat.md),
-[raw comparison](../receipts/flare-qualification-20261115/performance-abba-comparison.json).
+[raw comparison](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/performance-abba-comparison.json).
 
 This kit offers a reproducible operational checkpoint and an explicit record
 of incomplete qualification. It does not claim exclusive systemd support,
