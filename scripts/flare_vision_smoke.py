@@ -36,7 +36,8 @@ def require(ok, reason):
 
 
 def request(path, body=None, status=200, ready=None, gzip_payload=None):
-    # Direct connection only. Never follow a redirect, consult proxy variables or log content.
+    # Direct connection only. Never follow a redirect, consult proxy variables or log request
+    # content. On an unexpected status, up to 300 bytes of the server's error reply are kept.
     payload = None if body is None else json.dumps(body).encode()
     headers = {"Content-Type": "application/json"}
     if gzip_payload is not None:
@@ -58,7 +59,10 @@ def request(path, body=None, status=200, ready=None, gzip_payload=None):
                 raise
         response = conn.getresponse()
         if response.status != status:
-            detail = response.read(300).decode(errors="replace")
+            try:
+                detail = response.read(300).decode(errors="replace")
+            except OSError as error:
+                detail = f"(reply unreadable: {type(error).__name__})"
             raise ValueError(f"{path} HTTP {response.status}, expected {status}: {detail}")
         if status != 200:
             return status

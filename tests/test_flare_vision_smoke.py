@@ -240,6 +240,23 @@ class VisionSmokeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "400, expected 413: context_length_exceeded"):
                 smoke.request(smoke.CHAT, status=413, gzip_payload=b"x")
 
+    def test_refusals_probe_body_limit_with_gzip(self):
+        calls = []
+
+        def fake(path, body=None, status=200, ready=None, gzip_payload=None):
+            calls.append((path, body, status, gzip_payload))
+            return status
+
+        literal = (smoke.summarize({}, usage(0), "x") | {"image_tokens": 0}, ZERO)
+        with (
+            patch.object(smoke, "request", side_effect=fake),
+            patch.object(smoke, "oversized_gzip", return_value=b"packed"),
+            patch.object(smoke, "measure", return_value=literal),
+        ):
+            smoke.refusals()
+        self.assertIn((smoke.CHAT, None, 413, b"packed"), calls)
+        self.assertFalse(any(status == 413 and body is not None for _, body, status, _ in calls))
+
     def test_missing_or_invalid_metrics(self):
         with (
             patch.object(smoke, "request", return_value="flare_active_requests 0"),
