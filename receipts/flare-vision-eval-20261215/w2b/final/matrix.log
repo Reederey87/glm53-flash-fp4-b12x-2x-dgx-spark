@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 559, in <module>
+    main()
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 548, in main
+    require(all(r["within_bound"] for r in result["mixed"]), "text gap limit exceeded")
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 35, in require
+    raise ValueError(reason)
+ValueError: text gap limit exceeded

@@ -122,3 +122,16 @@ Record A14, 2026-12-16T12:35Z, final rerun launched under A13:
 - Reviews of the A13 change before staging: Codex 3 passes (audit, then PASS, then PASS; budget used), Neon 2 rounds (round 1 APPROVE with one test nit, fixed; round 2 APPROVE, approval matches the staged diff). Staged head w2/client/scripts/flare_vision_smoke.py = kit afe1372, sha256 cc88b34a....
 - A10-rerun label files moved aside first (head w2/vb-rerun1, worker w2/vb-rerun1-worker); OPS verified; C idle, owner 7a945d61.
 - Unit vision-eval-w2b invocation e446ad86; vs switch completed, pool this start 6,569,472 tokens.
+
+Record A15, 2026-12-16T12:40Z, final rerun result; eval ends (A13: no further rerun). C restored:
+- Unit vision-eval-w2b invocation e446ad86, 12:05Z-12:22:42Z, Result=exit-code. Receipts: w2b/final.
+- Solo (pool 6,569,472): PASSED. Matrix (pool 6,553,600; post-load MemFree/MemAvailable kB head 6,659,684 / 5,182,324, worker 2,972,224 / 3,442,888; MemFree under load stayed above 2.7 GiB):
+  - queue PASSED (replies_match_solo [false, true, true, false]).
+  - refusals PASSED: http, https, invalid data URL and bare image token 400; gzip body over the limit 413; literal "<|image|>" 0 image tokens.
+  - formats PASSED: PNG, JPEG, WEBP, GIF with 1 and 4 images (361 / 1,444 image tokens, tower 1 / 4).
+  - TTFT ladder, unloaded, streaming: 512x512 0.787 s (361 image tokens); 1024x768 2.513 s (1,036); 1920x1080 3.384 s (2,691); 3840x2160 7.609 s (7,973).
+  - interference, three 1,200-token text streams plus one image: 1024x768 image TTFT 5.014 s, text gap p99 during the image 0.434 s, full p99 0.153 s, worst gap 1.868 s: within the registered bound (p99 <= T 0.960 + 0.150 = 1.110 s). 3840x2160 image TTFT 26.558 s, text gap p99 0.237 s, worst gap 5.228 s: FAILS the registered 4K max gap <= 3 s.
+- Not run: windows, replay, COCO128.
+- Classification against the gate: pool -6.1%; memory fine; text speed not neutral (A8); MTP within -2 pp; mixed overlap p99 V 0.653 s vs T 0.960 s; image TTFT ladder measured; 1024x768 interference within bound; 4K max gap 5.23 s > 3 s; smoke phases incomplete; COCO not measured. Arm P is uncapped (no mixed-prefill cap 512, gate line 11), so the 4K stall is an uncapped-binary result; a capped vision binary does not exist yet.
+- Adoption: not adopted. The owner's conditional go required the results to stand; text speed and the 4K gap do not.
+- C restored by the window: smoke passed, health ok, owner invocation 728650f5, NRestarts 0, watchdog and proxy active, no marker, pool 6,680,576.
