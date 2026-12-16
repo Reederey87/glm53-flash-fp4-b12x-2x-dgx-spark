@@ -157,6 +157,7 @@ git clone https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark /home/
 cd /home/nvidia/b12x-flare
 cp env.example .env
 # If your QSFP IPs, user, or runtime_root differ from defaults, update recipes/flare-glm53.json
+# (add head_host / worker_host there if your hostnames are not spark-a183 / spark-7829)
 # and the WorkingDirectory/ExecStart paths in systemd/b12x-flare*.service on both nodes.
 ```
 
@@ -168,10 +169,13 @@ prints blockers and exits non-zero while any remain:
 uv run python scripts/flare_candidate.py preflight --rank 0
 ```
 
-### Step 2 — Build the Pinned Flare Binary Arm (`f754cd21`)
+### Step 2 — Build the Flare Binary Arm
 
-Checkout upstream `flare` at `571a44712a281dd2b523585ad57a8811405d063d`, verify and apply our surgical
-mixed-prefill-cap patch, build release, and install the immutable arm on **both** nodes:
+Production runs arm `f754cd21`: upstream `flare@571a44712a281dd2b523585ad57a8811405d063d` with the
+mixed-prefill-cap patch. An arm is the directory `native/<arm>/` holding the `flare` binary and a
+`manifest.json`; `<arm>` is the SHA-256 of that manifest, and the launcher checks the manifest
+digest, the binary digest, the Cargo lock digests and the patch digest against `patches/MANIFEST.json`.
+A rebuilt binary has its own digest, so a rebuild gets a new arm ID:
 
 ```bash
 # In your flare source checkout at commit 571a44712a281dd2b523585ad57a8811405d063d:
@@ -182,14 +186,29 @@ cargo test --manifest-path helios/Cargo.toml --lib
 cargo test --manifest-path flare-cli/Cargo.toml --lib
 cargo build --release --manifest-path flare-cli/Cargo.toml --bin flare
 
-# Install immutable arm into runtime root and sync to worker:
-ARM=f754cd21a98d110ef0fac06e5957938acb2eb5a0ad14653747652c588a21b551
+# Write the arm manifest, derive the arm ID from it, install on both nodes:
+uv run --no-project python - <<'PY'
+import hashlib, json
+from pathlib import Path
+d = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+patch = "/home/nvidia/b12x-flare/patches/flare-mixed-prefill-cap.patch"
+manifest = {"schema": 1, "kind": "upstream-binary-refresh",
+            "flare_binary_revision": "571a44712a281dd2b523585ad57a8811405d063d",
+            "binary_sha256": d("target/release/flare"),
+            "lock_sha256": {n: d(n) for n in ("helios/Cargo.lock", "flare-cli/Cargo.lock")},
+            "patch_path": "patches/flare-mixed-prefill-cap.patch", "patch_sha256": d(patch),
+            "supports_mixed_prefill_cap": True}
+Path("manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+PY
+ARM=$(sha256sum manifest.json | cut -c1-64)
 mkdir -p "/home/nvidia/b12x-flare/native/$ARM"
-cp target/release/flare "/home/nvidia/b12x-flare/native/$ARM/flare"
+cp target/release/flare manifest.json "/home/nvidia/b12x-flare/native/$ARM/"
 rsync -av "/home/nvidia/b12x-flare/native/$ARM/" "192.168.177.11:/home/nvidia/b12x-flare/native/$ARM/"
+echo "FLARE_NATIVE_ARM=$ARM"   # append to .env on both nodes; use it as native_arm in Step 3
 ```
 
-*(Don't need the mixed-load cap? You can skip `git apply`, build vanilla `flare@571a4471`, and set `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=off` in `.env`.)*
+*(Don't need the mixed-load cap? Skip `git apply`, drop `patch_path`, `patch_sha256` and
+`supports_mixed_prefill_cap` from the manifest, and set `FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=off` in `.env`.)*
 
 ### Step 3 — Export & Sign the TP2 Context-Parallel + Row-Sharded Core
 
@@ -206,7 +225,7 @@ uv run python scripts/flare_candidate.py render --rank 1
 ```
 
 Once exported, record `local/accepted-core.json`, copy `recipes/flare-production-decision-20261202.json`
-to `local/production-decision.json` (updating `binary_sha256` / `core_primary_sha256` if rebuilt),
+to `local/production-decision.json` (updating `native_arm`, `binary_sha256` and `core_primary_sha256` if rebuilt),
 and generate `local/production-pin.json` on both nodes. Verify both ranks pass before starting:
 
 ```bash
@@ -323,7 +342,7 @@ monitoring/      Prometheus alert rules (flare-alerts.yml)
 receipts/        receipts that open work depends on (v0.7.4 source pins, arm P build); the rest are archived
 docs/            architecture, runbooks, A/B gate protocols, and qualification history (see docs/INDEX.md)
 tests/           offline unit tests + a reference benchmark fixture (run in CI)
-qualification/   three native-arm patches that rollback-arm verification still checks by digest
+qualification/   two native-arm patches rollback-arm verification checks by digest, plus one archived entry patches/MANIFEST.json catalogs
 ```
 
 Full documentation map: **[`docs/INDEX.md`](docs/INDEX.md)** · Release history: **[`CHANGELOG.md`](CHANGELOG.md)**

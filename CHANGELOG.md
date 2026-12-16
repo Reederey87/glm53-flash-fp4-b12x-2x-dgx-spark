@@ -4,7 +4,7 @@
 
 - Tagged the prior tip as [`archive/pre-housekeeping-20261216`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216), then removed files that no open work needs (328 files):
   - the legacy vLLM-B12X launch path: `launch.sh`, the vLLM recipe, 12 scripts and the 4 `vllm-b12x*` units. The rollback service still runs from `/home/nvidia/b12x` on the head;
-  - the November qualification harnesses and window scripts under `qualification/`, plus `flare_qualify.sh` and its unit. Kept the three patches that rollback-arm verification checks by digest;
+  - the November qualification harnesses and window scripts under `qualification/`, plus `flare_qualify.sh` and its unit. Kept the two patches that rollback-arm verification checks by digest and the archived patch `patches/MANIFEST.json` catalogs;
   - the finished ABBA comparison tool, the workload-trace analyzer test and their fixtures;
   - the superseded 2026-11-16 decision record;
   - the receipts of finished windows. Kept the v0.7.4 source pins and the arm P build receipt.

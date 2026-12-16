@@ -4,8 +4,8 @@ Copyright 2026 Reederey87
 This product includes work developed by third parties. The full attribution,
 license terms and the exact way each work is used are in CREDITS.md.
 
-  nvidia/GLM-5.3-Flash-FP4-Local ............ NVIDIA Corporation (model card,
-      serving command and chat template; model under the NVIDIA Open Model
+  nvidia/GLM-5.3-Flash-FP4-Local ............ NVIDIA Corporation (model card and
+      chat template; model under the NVIDIA Open Model
       Agreement). Weights are not redistributed here.
   GLM-5.3-Flash ............................. Z.ai / Zhipu AI (MIT), the base
       model the checkpoint quantizes.
@@ -15,7 +15,7 @@ license terms and the exact way each work is used are in CREDITS.md.
       the pinned native production engine; integration patches and qualification
       fixtures are supplied by this kit, retaining upstream attribution.
   glm53-flash-exl3-2x-dgx-spark ............. Reederey87 (Apache-2.0), the
-      earlier kit this runtime tree derives its watchdog and proxy from.
+      earlier kit this runtime tree derives its proxy and unit shape from.
 
 This repository contains integration scripts, source patches, qualification
 fixtures, documentation and pinned recipes.
