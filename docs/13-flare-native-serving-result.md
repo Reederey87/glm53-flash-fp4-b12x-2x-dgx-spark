@@ -68,12 +68,12 @@ The [CLI contract](https://github.com/NVIDIA/hyperflare-inference/blob/main/docs
 
 ## Receipts
 
-- [Matched comparison](../receipts/flare-qualification-20261115/native-activation-comparison.json)
-- [Candidate raw matrix](../receipts/flare-qualification-20261115/native-activation-full-bench.jsonl)
-- [B12X raw matrix](../receipts/flare-qualification-20261115/reference-full-bench.jsonl)
-- [Candidate exit state](../receipts/flare-qualification-20261115/native-activation-benchmark-terminal.txt)
-- [Two-node memory samples](../receipts/flare-qualification-20261115/native-activation-memory.jsonl)
-- [Lifecycle preflight failure](../receipts/flare-qualification-20261115/native-activation-lifecycle-preflight-failure.txt)
+- [Matched comparison](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-comparison.json)
+- [Candidate raw matrix](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-full-bench.jsonl)
+- [B12X raw matrix](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/reference-full-bench.jsonl)
+- [Candidate exit state](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-benchmark-terminal.txt)
+- [Two-node memory samples](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-memory.jsonl)
+- [Lifecycle preflight failure](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-lifecycle-preflight-failure.txt)
 
-- [Restored runtime identity and health](../receipts/flare-qualification-20261115/native-activation-restored-runtime.txt)
-- [Restored B12X smoke](../receipts/flare-qualification-20261115/native-activation-restored-smoke.txt)
+- [Restored runtime identity and health](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-restored-runtime.txt)
+- [Restored B12X smoke](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/43c4b6694338ff9b764ff9bd3dbaa284b96967ae/receipts/flare-qualification-20261115/native-activation-restored-smoke.txt)

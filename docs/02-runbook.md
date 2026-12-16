@@ -226,7 +226,7 @@ as much as on the release. Two consequences, both handled by the start path:
 
 - **Check memory on both ranks.** Startup advises the kernel to release eligible
   file pages and waits for free and available memory. There is no privileged
-  cache flush. [Warm restarts](../receipts/flare-warm-restart-20261211/README.md)
+  cache flush. [Warm restarts](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-warm-restart-20261211/README.md)
   have yielded around 1–2% fewer KV tokens than a cold boot. Compare
   `MemAvailable`, `Cached`, `MemFree` and `min_free_kbytes` in the readiness
   receipt before attributing a pool change to the binary.

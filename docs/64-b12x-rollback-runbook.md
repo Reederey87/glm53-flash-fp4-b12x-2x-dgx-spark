@@ -4,6 +4,16 @@ This describes the retained B12X deployment. Flare is the approved production
 engine; use [the current runbook](02-runbook.md) for ownership changes.
 Do not run these GPU launch commands alongside Flare.
 
+The B12X files (`launch.sh`, the vLLM recipe, `scripts/preflight.sh`, `smoke.py`,
+`watchdog.sh` and the `vllm-b12x*` units) were removed from this repository on
+2026-12-16. They remain installed in `/home/nvidia/b12x` on the head, where these
+commands run, and in git at the
+[`archive/pre-housekeeping-20261216`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216)
+tag. While Flare owns the cluster, `vllm-b12x.service` and `vllm-b12x-watchdog.timer` stay
+disabled (`scripts/flare_production.sh` refuses to start if `vllm-b12x.service` is enabled). The
+boot-persistence and watchdog sections below describe them after a rollback re-enables them.
+Receipts this page names by path are archived at the same tag.
+
 ## Start / stop
 
 ```bash

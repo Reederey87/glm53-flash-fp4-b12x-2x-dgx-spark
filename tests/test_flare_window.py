@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import flare_bench
-from decode_bench import acceptance
 from flare_arm_evidence import collect, load_pair, CORE_ABIS, WIRE_LAYOUTS
 from flare_candidate import RECIPE, load_recipe, inspect_host, blockers, render
 from flare_production import validate_pin
@@ -125,32 +124,6 @@ class WindowTests(unittest.TestCase):
         facts["resolved_flashinfer_revision"] = heads["flashinfer"]
         del facts["lock_sha256"]["helios/Cargo.lock"]
         self.assertTrue(blockers(self.recipe, facts))
-
-    def test_flare_positions_and_overall_use_deltas(self):
-        def scrape(n):
-            return (
-                f'flare_speculative_drafts_total{{depth="1",source="mtp",outcome="offered"}} {100 + 4 * n}\n'
-                f'flare_speculative_drafts_total{{depth="1",source="mtp",outcome="accepted"}} {50 + 3 * n}\n'
-                f'flare_speculative_drafts_total{{depth="2",source="mtp",outcome="offered"}} {95 + 4 * n}\n'
-                f'flare_speculative_drafts_total{{depth="2",source="mtp",outcome="accepted"}} {45 + n}\n'
-            )
-
-        self.assertEqual(acceptance(scrape(0), scrape(1))["accept_length"], 2)
-        with self.assertRaises(ValueError):
-            acceptance(scrape(1), scrape(0))
-
-        def totals(n):
-            return (
-                scrape(n) + f"flare_accepted_draft_tokens_total {90 + 3 * n}\n"
-                f"flare_verification_draft_tokens_total {180 + 6 * n}\n"
-                f"flare_draft_request_rounds_total {90 + 3 * n}\n"
-                f"flare_verification_request_rounds_total {100 + 4 * n}\n"
-            )
-
-        result = acceptance(totals(0), totals(1))
-        self.assertEqual(result["drafts"], 3)
-        self.assertEqual(result["accept_rate"], 0.5)
-        self.assertEqual(result["per_position_acceptance"]["2"]["accept_rate"], 0.25)
 
     def arm(self):
         meta = {

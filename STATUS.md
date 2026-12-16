@@ -1,12 +1,14 @@
+2026-12-16 UTC — Housekept the kit repository: removed the legacy vLLM-B12X launch files, the November qualification harnesses and finished window receipts (archived at tag `archive/pre-housekeeping-20261216`). No Spark runtime change.
+
 2026-12-15 UTC — Enabled the locked vision dependencies in the kit test workflow. CI checks the Pillow import before the offline suite. Removed an ignored setup-uv input and retained the pinned action's bundled checksums.
 
-2026-12-15 UTC — Staged the v0.7.3 diagnostic binary on both Sparks. [Two fresh incumbent controls missed the capacity floor](receipts/flare-073-capacity-20261215/README.md) before any benchmark. Restored f754cd21, both original stores and pins, API 7/7, drift 10/10, pool 6,783,488. No candidate traffic.
+2026-12-15 UTC — Staged the v0.7.3 diagnostic binary on both Sparks. [Two fresh incumbent controls missed the capacity floor](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-073-capacity-20261215/README.md) before any benchmark. Restored f754cd21, both original stores and pins, API 7/7, drift 10/10, pool 6,783,488. No candidate traffic.
 
 2026-12-14 UTC — Built two native binary variants on the idle head and verified both on each Spark. [Rejected stock v0.7.4](receipts/flare-074-abba-20261214/README.md) after four matched launches. Restored f754cd21, both stores, pins, watchdog and proxy. Capped variant stayed offline.
 
 2026-12-14 UTC — Tested scheduler pricing variants in disposable ARM64 containers on the Mac. Removed the test containers and stopped the temporary VM. No Spark installation or runtime change from the CPU tests.
 
-2026-12-13 UTC — Restarted only the idle worker user WirePlumber unit before [qualifying the no-sudo startup](receipts/flare-idle-worker-20261213/README.md) on both Sparks. Runtime files match fb71e26, pool 6,990,336, API 7/7, drift 10/10. Native text binary and core unchanged.
+2026-12-13 UTC — Restarted only the idle worker user WirePlumber unit before [qualifying the no-sudo startup](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-idle-worker-20261213/README.md) on both Sparks. Runtime files match fb71e26, pool 6,990,336, API 7/7, drift 10/10. Native text binary and core unchanged.
 
 2026-12-13 UTC — Pinned Pillow 13.0.0 in the candidate preparation stack and raised the optional image-test dependency floor to 13.0.0. Both Sparks passed 18/18 focused tests using isolated wheel-only environments in `local/vision-074-20261213/pillow-1da3796/kit/.venv`. Existing Flare environments remain unchanged.
 
@@ -14,7 +16,7 @@
 
 2026-12-13 UTC — Added the isolated Flare image smoke and a locked optional Pillow group in the kit. The production environment and serving dependencies are unchanged.
 
-2026-12-13 UTC — Both Sparks passed the isolated image export kit checks and text receipt verification. Restored the prior startup files after the [capacity gate](receipts/flare-unprivileged-start-20261213/README.md) missed. No binary or core switch.
+2026-12-13 UTC — Both Sparks passed the isolated image export kit checks and text receipt verification. Restored the prior startup files after the [capacity gate](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-unprivileged-start-20261213/README.md) missed. No binary or core switch.
 
 2026-12-13 UTC — Added opt-in image export to the Flare kit and a candidate recipes patch for `d14ddc9c`. Both shipped recipes remain text-only. No runtime change in this PR.
 
@@ -754,9 +756,9 @@ Research paused; current operations, failed-attempt evidence and resume checkpoi
 - 2026-12-11 — Added passive native process uptime and RoCE sequence warnings to both ranks' watchdog reporting. No new restart trigger.
 
 - 2026-12-12 — Adopted the verified measurement, provenance and passive watchdog kit from PRs #28–30 on both Sparks. Model and production pins unchanged.
-- 2026-12-12 — [Warm-restart ABBA](receipts/flare-warm-restart-20261211/README.md) rejected removal of the failed sudo calls. One of two candidate starts met the pool target. Retained the original start script.
-- 2026-12-12 — [Targeted prefix file advice](receipts/flare-file-advice-20261212/README.md) met the warm-pool band twice, but c1 code decode fell 4.01% and 2.93%. Restored the original startup scripts and production cache on both ranks.
+- 2026-12-12 — [Warm-restart ABBA](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-warm-restart-20261211/README.md) rejected removal of the failed sudo calls. One of two candidate starts met the pool target. Retained the original start script.
+- 2026-12-12 — [Targeted prefix file advice](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-file-advice-20261212/README.md) met the warm-pool band twice, but c1 code decode fell 4.01% and 2.93%. Restored the original startup scripts and production cache on both ranks.
 - 2026-12-12 — Flare candidate readiness, production readiness and the watchdog require HTTP 200 and JSON status ok. The legacy rollback health contract is unchanged.
-- 2026-12-12 — Adopted [awake health checks](receipts/flare-awake-health-20261212/README.md) on both Sparks. Recovered 6,974,464 KV and API 7/7. The c4 prose p99 event gap rose 17.41% in the comparison.
-- 2026-12-12 — [Prefix payload advice](receipts/flare-prefix-payload-20261212/README.md) missed both pool checks and regressed c4 prose decode. Restored the approved kit and verified five NVMe restores.
+- 2026-12-12 — Adopted [awake health checks](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-awake-health-20261212/README.md) on both Sparks. Recovered 6,974,464 KV and API 7/7. The c4 prose p99 event gap rose 17.41% in the comparison.
+- 2026-12-12 — [Prefix payload advice](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-prefix-payload-20261212/README.md) missed both pool checks and regressed c4 prose decode. Restored the approved kit and verified five NVMe restores.
 - 2026-12-13 — Verified [COCO128](docs/70-coco128-vision-smoke.md) offline and 21 vision client and export tests per Spark at f4e9b77. Staged isolated checks under local/vision-074-20261214 on each host, cached locked dependencies on the head and snapshotted both text deployments. No live image requests yet.
