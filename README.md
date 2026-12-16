@@ -34,7 +34,7 @@ live 2× DGX Spark hardware and backed by receipts, archived at the
 
 | Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Current Kit (Dec 2026)** | Improvement vs Initial Flare |
 |---|---:|---:|---:|---|
-| Physical GPU KV pool | ~2.35M | ~2.35M | **6.88M – 7.18M** | **~3.0×** (CP + row-sharding) |
+| Physical GPU KV pool | ~2.35M | ~2.35M | **6.78M – 7.18M** | **~3.0×** (CP + row-sharding) |
 | Decode `c1` / `c4` / `c8` (tok/s) | 40.2 / — / 79.4 | 43.0 / 101.1 / 99.1 | **44.3 / 162.1 / 160.2** | **+60% @ c4, +62% @ c8** |
 | 980k cold exact retrieval | — | 521.4 s (1,879 tok/s) | **466.4 s (2,100 tok/s)** | **−55.0 s (−10.6%)** |
 | Simultaneous 2× 1M cold load | — | — | **Pass (0 preempt, 0 OOM)** | Unlocked by DCP (`page_tokens=512`) |
