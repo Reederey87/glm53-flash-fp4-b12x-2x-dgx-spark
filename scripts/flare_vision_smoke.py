@@ -7,6 +7,7 @@ import json
 import math
 import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from io import BytesIO
@@ -34,25 +35,31 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def request(path, body=None, status=200, ready=None):
+def request(path, body=None, status=200, ready=None, gzip_payload=None):
     # Direct connection only. Never follow a redirect, consult proxy variables or log content.
     payload = None if body is None else json.dumps(body).encode()
+    headers = {"Content-Type": "application/json"}
+    if gzip_payload is not None:
+        payload = gzip_payload
+        headers["Content-Encoding"] = "gzip"
     conn = HTTPConnection("127.0.0.1", 8001, timeout=300)
     try:
         start = time.monotonic()
         try:
             conn.request(
-                "GET" if body is None else "POST",
+                "GET" if payload is None else "POST",
                 path,
                 payload,
-                {"Content-Type": "application/json"},
+                headers,
             )
         except (BrokenPipeError, ConnectionResetError):
             # Early refusal may interrupt the upload. Still require a real HTTP 413.
             if status != 413:
                 raise
         response = conn.getresponse()
-        require(response.status == status, f"{path} HTTP {response.status}, expected {status}")
+        if response.status != status:
+            detail = response.read(300).decode(errors="replace")
+            raise ValueError(f"{path} HTTP {response.status}, expected {status}: {detail}")
         if status != 200:
             return status
         if body is None or not body.get("stream"):
@@ -303,6 +310,25 @@ def seeded(tag, limits, reference=None, record=None):
     return queue
 
 
+def oversized_gzip(body, limit=256 * 1024**2):
+    """Gzip a chat body whose decoded JSON exceeds the largest server body limit.
+
+    Ignition sizes max_body_bytes from the model (capped at 256 MiB), so a fixed raw size can
+    pass the limit and then fail admission (400). A raw body over the limit is also refused only
+    after the server has read up to the limit, and the closed connection can hide the 413. About
+    260 KiB of gzip decodes past the cap and is refused cleanly with 413.
+    """
+    marker = "OVERSIZED_CONTENT"
+    body = dict(body, messages=[*body["messages"][:-1], {"role": "user", "content": marker}])
+    head, tail = json.dumps(body).encode().split(f'"{marker}"'.encode())
+    packer = zlib.compressobj(wbits=31)
+    chunk = b"A" * (1 << 20)
+    parts = [packer.compress(head + b'"')]
+    parts += [packer.compress(chunk) for _ in range(limit // len(chunk) + 1)]
+    parts += [packer.compress(b'"' + tail), packer.flush()]
+    return b"".join(parts)
+
+
 def refusals():
     results = {}
     for name, url in (
@@ -317,8 +343,7 @@ def refusals():
         "/v1/completions", {"model": MODEL, "prompt": [154854], "max_tokens": 1}, 400
     )
     body = chat("size", count=0)
-    body["messages"][-1]["content"] = "A" * (32 * 1024**2)
-    results["body"] = request(CHAT, body, 413)
+    results["body"] = request(CHAT, status=413, gzip_payload=oversized_gzip(body))
     body["messages"][-1]["content"] = "Repeat this literal string: <|image|>"
     row, _ = measure(lambda: answer(body), 0)
     require(row["image_tokens"] == 0, "literal became an image")

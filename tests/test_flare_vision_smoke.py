@@ -1,4 +1,5 @@
 import base64
+import gzip
 import io
 import json
 import sys
@@ -209,6 +210,35 @@ class VisionSmokeTests(unittest.TestCase):
                 smoke.request(smoke.CHAT, {}, 413)
             with self.assertRaises(BrokenPipeError):
                 smoke.request(smoke.CHAT, {})
+
+    def test_oversized_body_decodes_past_limit(self):
+        body = smoke.chat("size", count=0)
+        packed = smoke.oversized_gzip(body, limit=1 << 20)
+        self.assertLess(len(packed), 64 * 1024)
+        sent = json.loads(gzip.decompress(packed))
+        self.assertGreater(len(sent["messages"][-1]["content"]), 1 << 20)
+        self.assertEqual(set(sent["messages"][-1]["content"]), {"A"})
+        self.assertEqual(sent | {"messages": body["messages"]}, body)
+        self.assertEqual(sent["messages"][:-1], body["messages"][:-1])
+        # The default exceeds the 256 MiB server cap, the largest limit Ignition can set.
+        unpacker, size = smoke.zlib.decompressobj(wbits=31), 0
+        packed = smoke.oversized_gzip(body)
+        for i in range(0, len(packed), 4096):
+            size += len(unpacker.decompress(packed[i : i + 4096]))
+        self.assertGreater(size, 256 * 1024**2)
+
+    def test_gzip_request_headers_and_error_detail(self):
+        with patch.object(smoke, "HTTPConnection") as client:
+            conn = client.return_value
+            conn.getresponse.return_value.status = 413
+            self.assertEqual(smoke.request(smoke.CHAT, status=413, gzip_payload=b"x"), 413)
+            method, path, payload, headers = conn.request.call_args.args
+            self.assertEqual((method, path, payload), ("POST", smoke.CHAT, b"x"))
+            self.assertEqual(headers["Content-Encoding"], "gzip")
+            conn.getresponse.return_value.status = 400
+            conn.getresponse.return_value.read.return_value = b"context_length_exceeded"
+            with self.assertRaisesRegex(ValueError, "400, expected 413: context_length_exceeded"):
+                smoke.request(smoke.CHAT, status=413, gzip_payload=b"x")
 
     def test_missing_or_invalid_metrics(self):
         with (
