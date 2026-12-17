@@ -120,7 +120,10 @@ class Stack075Tests(unittest.TestCase):
                 # A v0.7.4 fix repinned to the v0.7.5 exporter, a wrong source, or a listed-twice entry.
                 [dict(p, flare_revision=V075_FLARE) if p is old954 else p for p in catalog["patches"]],
                 [dict(p, source="ignition/other.py") if p is old954 else p for p in catalog["patches"]],
-                catalog["patches"] + [own]):
+                catalog["patches"] + [own],
+                # Malformed entries get the same diagnostic.
+                [{k: v for k, v in p.items() if k != "path"} if p is own else p for p in catalog["patches"]],
+                [{k: v for k, v in p.items() if k != "source"} if p is own else p for p in catalog["patches"]]):
             manifest.write_text(json.dumps(dict(catalog, patches=patches)))
             with self.assertRaisesRegex(ValueError, "reviewed set"):
                 export_fixes(self.text)
@@ -142,9 +145,10 @@ class Stack075Tests(unittest.TestCase):
         catalog = {p["path"]: p for p in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]}
         work = self.root / "apply"
         for path, (tree, revision, source) in trees.items():
-            shown = subprocess.run(["git", "-C", str(tree), "show", f"{revision}:{source}"], capture_output=True)
-            if shown.returncode:
+            if not (tree / ".git").exists():
                 self.skipTest(f"pinned upstream checkout unavailable: {tree.name}")
+            shown = subprocess.run(["git", "-C", str(tree), "show", f"{revision}:{source}"],
+                                   capture_output=True, check=True)
             entry = catalog[path]
             with self.subTest(path=path):
                 self.assertEqual(entry.get("source", source), source)

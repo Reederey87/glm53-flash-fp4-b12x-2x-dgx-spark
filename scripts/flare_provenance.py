@@ -64,11 +64,11 @@ def export_fixes(recipe):
         source, key, pin = reviewed.get(p.get('path'), (None, None, None))
         return (key is None or p.get('source') != source or p.get(key) != pin
                 or [k for k in PIN_KEYS if k in p] != [key])
+    if catalog.get('schema') != 1 or len(set(paths)) != len(paths) or any(map(drift, fixes)):
+        raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
     own = {path for path, _, _ in expected}
     entries = [p for p in fixes if p['path'] in own]
-    pinned = [(p['path'], p['source'], reviewed[p['path']][1]) for p in entries]
-    if (catalog.get('schema') != 1 or len(set(paths)) != len(paths) or any(map(drift, fixes))
-            or pinned != list(expected)):
+    if [(p['path'], p['source'], reviewed[p['path']][1]) for p in entries] != list(expected):
         raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
     for entry, (_, _, key) in zip(entries, expected):
         if entry[key] != recipe[key] or entry['sha256'] != sha256(root / entry['path']):
