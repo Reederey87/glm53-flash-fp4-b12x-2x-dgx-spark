@@ -29,7 +29,7 @@ actual_head=$(git -C "$LAB/src" rev-parse HEAD)
 [[ "$actual_head" == "$COMMIT" ]]
 
 if [[ -n "$CAP_PATCH" ]]; then
-    [[ "$CAP_PATCH" == patches/flare-074-mixed-prefill-cap.patch ]]
+    [[ "$CAP_PATCH" =~ ^patches/flare-07[45]-mixed-prefill-cap\.patch$ ]]
     uv run --offline --no-project --python /usr/bin/python3 python - "$ROOT" "$COMMIT" "$CAP_PATCH" "$LAB" <<'PYCAP'
 import hashlib, json, sys
 from pathlib import Path

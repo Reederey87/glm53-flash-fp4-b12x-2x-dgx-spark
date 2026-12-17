@@ -61,6 +61,21 @@
       "purpose": "Keep the decode-aware prefill cap on Flare v0.7.4, including discovery, feedback and packed prefill paths."
     },
     {
+      "name": "flare-075-mixed-prefill-cap",
+      "path": "patches/flare-075-mixed-prefill-cap.patch",
+      "sha256": "0714e51279fad1b7e18ab31789039975ea16e540000a316a547902203ad87029",
+      "status": "candidate",
+      "arms": [],
+      "flare_binary_revision": "395a4a2185b16318098862e7cdcdc34799d68de8",
+      "purpose": "Port of the decode-aware prefill cap to Flare v0.7.5: --scheduler-mixed-prefill-max-tokens in SchedulerOptions; while any request decodes, caps solo, terminal, scored and packed prefill candidates, the #964 cheapest-cover pricing catalog, the #928 first-token guard terminal loop, the fairness service-rate normalizer and the terminal-completion feasibility checks. Each solo graph family (ordinary, terminal, scored) keeps its smallest capacity if none fits; packed graphs above the cap are dropped. Also carries the test-only removal from open upstream PR #1155 so the aarch64 helios test build compiles; it does not change the release binary.",
+      "upstream": [
+        "https://github.com/NVIDIA/hyperflare-inference/pull/1155"
+      ],
+      "upstream_commits": [
+        "c8629234319370c4ed6f7b2d49ce51ac9476da9e"
+      ]
+    },
+    {
       "name": "recipes-swiglu-down-benchmark-336",
       "path": "patches/recipes-swiglu-down-benchmark-336.patch",
       "sha256": "75b71eeff93ed2b7babad4c5f4306ef4a5329001288d4ab54d3f2fb25f771c5b",
