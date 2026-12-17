@@ -18,9 +18,10 @@ import uuid
 
 from flare_candidate import (
     DURATION_SPEC_RE, RECIPE, blockers, inspect_host, load_recipe,
-    parse_size_bytes, render, serving_reserve_gib,
+    parse_size_bytes, render, reviewed_stack, serving_reserve_gib,
 )
 from flare_config import ALLOWED_ENV_KEYS, apply_env_ledger
+from flare_refresh_stack import RELEASES
 from flare_provenance import (
     VISION_FLARE, VISION_PATCH, VISION_SOURCE, export_fixes, export_receipt, sha256,
     verify_export_receipt, vision_patch,
@@ -70,10 +71,10 @@ def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):
 def verify_native_arm(recipe, command):
     """Verify an immutable host-policy or upstream-refreshed binary without replacing the pinned exporter."""
     arm = recipe.get("native_arm", "upstream")
-    refreshed = recipe.get("vision") or recipe.get("flare_revision") == VISION_FLARE
+    refreshed = recipe.get("vision") or reviewed_stack(recipe)
     if arm == "upstream":
         if refreshed:
-            raise ValueError("refreshed export requires the verified v0.7.4 native arm")
+            raise ValueError("refreshed export requires a verified native arm of the exporter revision")
         return
     root = Path(recipe["runtime_root"]).resolve()
     directory = root / "native" / arm
@@ -88,8 +89,9 @@ def verify_native_arm(recipe, command):
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
     if refreshed and (kind != "upstream-binary-refresh"
-                      or data.get("flare_binary_revision") != VISION_FLARE):
-        raise ValueError("refreshed export requires the verified v0.7.4 native arm")
+                      or data.get("flare_binary_revision") != recipe["flare_revision"]
+                      or not reviewed_stack(recipe)):
+        raise ValueError("refreshed export requires a verified native arm of the exporter revision")
     if kind == "prefill-latency":
         if data.get("flare_revision") != recipe["flare_revision"]:
             raise ValueError("native arm source revision mismatch")
@@ -139,7 +141,7 @@ def verify_native_arm(recipe, command):
             if (catalog.get("schema") != 1 or len(matches) != 1
                     or matches[0]["sha256"] != patch_digest
                     or matches[0].get("flare_binary_revision", revision) != revision
-                    or (revision == VISION_FLARE and "flare_binary_revision" not in matches[0])):
+                    or (revision in RELEASES and "flare_binary_revision" not in matches[0])):
                 raise ValueError("native arm patch path or digest differs from MANIFEST.json")
         if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
             raise ValueError("native arm does not declare mixed prefill cap support")
@@ -237,7 +239,7 @@ def prepare_launch(recipe, rank):
     plan = render(recipe, rank)
     argv = plan["prepare"]
     # The build unit installed the extras. Keep the complete ignition subcommand.
-    offline = ["--offline"] if recipe["flare_revision"] == VISION_FLARE else []
+    offline = ["--offline"] if reviewed_stack(recipe) else []
     return (["uv", "run", *offline, "--no-sync", *argv[argv.index("ignition"):]],
             Path(plan["cwd"]), {**os.environ, **plan["prepare_env"]})
 
@@ -350,7 +352,7 @@ def main():
                    cwd=root / "upstream/flare", check=True)
     if args.action == "prepare":
         command, cwd, env = prepare_launch(recipe, args.rank)
-        if recipe["flare_revision"] == VISION_FLARE:
+        if reviewed_stack(recipe):
             served = serving_recipe(recipe)
             verify_native_arm(served, render(served, args.rank)["serve"])
             from flare_refresh_stack import verify_environment

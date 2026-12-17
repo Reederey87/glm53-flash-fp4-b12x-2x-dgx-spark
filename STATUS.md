@@ -1,3 +1,5 @@
+2026-12-17 UTC — Built Flare v0.7.5-2 + cap 512 (arm 1b719af9) and exported the stack-075 text (24b39822) and vision (cdcf8001) cores on both Sparks. Then switched production to vision (V) and, by owner decision, kept it although the live gate did not pass (4K image text pause 3.6 s > 3 s). Pool 6.58–6.60M, API 7/7. `.env` comment block `owner-keep` appended on both ranks (backup `.env.bak-vision-075-keep`). [Receipt](receipts/flare-vision-075-20261217/README.md). Rollback C (arm f754cd21, core 61367345) via the deploy kit's `switch.sh revert`.
+
 2026-12-16 UTC — Housekept the kit repository: removed the legacy vLLM-B12X launch files, the November qualification harnesses and finished window receipts (archived at tag `archive/pre-housekeeping-20261216`). No Spark runtime change.
 
 2026-12-15 UTC — Enabled the locked vision dependencies in the kit test workflow. CI checks the Pillow import before the offline suite. Removed an ignored setup-uv input and retained the pinned action's bundled checksums.

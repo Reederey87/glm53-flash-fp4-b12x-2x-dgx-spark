@@ -182,6 +182,16 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(WIRE_LAYOUTS[cap["flare_binary_revision"]], 10)
         self.assertEqual(WIRE_LAYOUTS["026d20da3e6e043a0da8268be737b6e416006fba"], 6)
 
+    def test_075_patch_revision_and_wire(self):
+        root = RECIPE.parents[1]
+        patches = json.loads((root / "patches/MANIFEST.json").read_bytes())["patches"]
+        cap, = [p for p in patches if p["name"] == "flare-075-mixed-prefill-cap"]
+        self.assertEqual(cap["status"], "candidate")
+        self.assertEqual(cap["flare_binary_revision"], "395a4a2185b16318098862e7cdcdc34799d68de8")
+        self.assertEqual(WIRE_LAYOUTS[cap["flare_binary_revision"]], 11)
+        patch = (root / cap["path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(patch).hexdigest(), cap["sha256"])
+
     def test_arm_receipts(self):
         arm, _ = self.arm()
         (self.root / "local").mkdir()

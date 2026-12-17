@@ -4,26 +4,77 @@ Production deployment kit for serving the full **320B MoE (18B active) `nvidia/G
 model at **1,048,576-token context** on **two NVIDIA DGX Spark (GB10 / SM121)** nodes over
 dual-rail ConnectX-7 RoCEv2 using the native **NVIDIA Flare** engine.
 
-- **~6.7–7.2M GPU KV tokens** across 2× 128 GB boxes, depending on the boot (**~3×** stock non-CP capacity; KV room for about six 1M contexts behind 4 serving slots; **2× 1M concurrent cold admission** verified with zero preemptions or OOMs)
-- **44.3 tok/s** single-stream decode · **162.1 tok/s** aggregate at 4 concurrent · **160.2 tok/s** at 8 concurrent (fixed MTP-3)
-- **2,353–2,538 tok/s** cold prefill (8k–128k, `c1–c8`) · **980k-token cold exact retrieval in 466.4 s (2,100 tok/s)**
-- **−59% mixed-load decode p99 ITL** (`1,430 → 585 ms`) and **−73% max ITL** (`2,576 → 689 ms`) via decode-aware prefill chunk capping with **0% tax** on pure decode or pure prefill
-- **200 GiB/rank persistent NVMe prefix cache + CPU ZKV1 lossless compression** (`−31.3%` disk footprint ≈ 291 GiB raw equivalent, **0.685 s** 128k cross-restart restore, **99.05%** multi-turn agent cache hit rate, 0 GPU VRAM overhead)
+- **Text and image input** since 2026-12-17: PNG, JPEG, WebP and GIF, several images per request, first token in **0.6 s** (512×512) to **7.5 s** (4K)
+- **6.58–6.60M GPU KV tokens** across 2× 128 GB boxes with image input on (KV room for about six 1M contexts behind 4 serving slots)
+- **~41 tok/s** single stream · **~76 tok/s** total at 4 and 8 concurrent (200-token chat replies, sampling on, fixed MTP-3)
+- **2,390–2,590 tok/s** cold prefill (8k–128k, `c1–c8`) · **980k-token cold exact retrieval in 466.4 s** (text release)
+- **−59% mixed-load decode p99 ITL** (`1,430 → 585 ms`) and **−73% max ITL** (`2,576 → 689 ms`) via decode-aware prefill chunk capping with **0% tax** on pure decode or pure prefill (text release; same cap in production)
+- **200 GiB/rank persistent NVMe prefix cache + CPU ZKV1 lossless compression** (`−31.3%` disk footprint ≈ 291 GiB raw equivalent, **0.685 s** 128k cross-restart restore, **99.05%** multi-turn agent cache hit rate, 0 GPU VRAM overhead; text release)
 - **Turnkey production ops:** strict `.env` schema validation, SHA-256 cluster drift checker, reboot-persistent `systemd --user` units with linger, bounded watchdog with passive GB10 TPS-decay detection, Prometheus alert rules, and rollback to prior Flare arms and cores
 
 ## Status
 
-- **Provisional production** since 2026-11-16, refreshed adoption record 2026-12-02
-  ([`recipes/flare-production-decision-20261202.json`](recipes/flare-production-decision-20261202.json)).
-  Full qualification is still incomplete; see [`docs/63`](docs/63-production-pause-checkpoint.md).
-- The KV pool is sized at each start from free memory. Restores on 2026-12-13, 2026-12-15 and
-  2026-12-16 recorded 6,990,336, 6,783,488 and 6,688,256 tokens.
-- **Not in production:** the Flare v0.7.4 export stack, which needs pinned FlashInfer and recipe
-  fixes, and image input on top of it. Image input was evaluated on 2026-12-16 and not adopted:
-  text speed was not neutral, and a 4K image stalled concurrent text for 5.2 s
-  ([receipt](receipts/flare-vision-eval-20261215/README.md)). The stock v0.7.4 binary was rejected
-  for an ~11% cold 8k prefill loss ([receipt](receipts/flare-074-abba-20261214/README.md)).
-  Production stays text-only.
+- **In production since 2026-12-17: the vision release (text + image).** Flare `v0.7.5-2`
+  (`a0df39ba`) with the mixed-prefill cap 512 (arm `1b719af9`) serves the vision core `cdcf8001`
+  ([decision](recipes/flare-production-decision-20261217.json), [receipt](receipts/flare-vision-075-20261217/README.md)).
+  The owner kept it in production although one image check failed: a 4K image pauses other
+  users' replies for up to 3.6 s (the limit was 3 s). The other checks that ran passed, except
+  decode, which was inconclusive because one point was slower (below). Two checks never ran:
+  the image cache check across a restart, and a third memory-pool reading after a restart.
+- **Rollback: the text release** (arm `f754cd21`, core `61367345`; production from the 2026-12-02 refresh to
+  2026-12-17, [decision](recipes/flare-production-decision-20261202.json)). The quick start below
+  rebuilds this text release. The vision release build and switch steps are in the receipt's
+  [window kit](receipts/flare-vision-075-20261217/window-kit/) and [deploy kit](receipts/flare-vision-075-20261217/deploy-kit/).
+- The KV pool is sized at each start from free memory: 6,601,216 and 6,577,152 tokens on the
+  vision release; 6,990,336, 6,783,488 and 6,688,256 on text release restores (2026-12-13 to 12-16).
+- Full qualification is still incomplete; see [`docs/63`](docs/63-production-pause-checkpoint.md).
+  Not adopted: the earlier v0.7.4 image evaluation ([receipt](receipts/flare-vision-eval-20261215/README.md))
+  and the stock v0.7.4 binary ([receipt](receipts/flare-074-abba-20261214/README.md)).
+
+## Image Input (Vision)
+
+**What it is.** The model can read pictures. Send an image inside a normal chat request and ask
+about it. Text-only requests work as before.
+
+**How to send one.** Put the image itself inside the request, base64-encoded as a `data:` URL.
+Links to images on the web are refused. The example uses the Linux `base64` command.
+
+```bash
+IMG=$(base64 -w0 photo.jpg)
+curl --fail http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' -d @- <<EOF
+{"model": "nvidia/GLM-5.3-Flash-FP4-Local", "max_tokens": 512,
+ "messages": [{"role": "user", "content": [
+   {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,$IMG"}},
+   {"type": "text", "text": "What is in this picture?"}]}]}
+EOF
+```
+
+**Limits** (from `/v1/models`, checked live):
+
+| | |
+|---|---|
+| Formats | PNG, JPEG, WebP, GIF |
+| Source | the image inside the request (`data:image/...;base64,...`). `http(s)://` links, broken data and a bare image token get HTTP 400 |
+| Size | up to 32 MiB and 67 megapixels per image; a request over the server's size limit gets HTTP 413 |
+| Image tokens | up to 8,192 per image. Larger images are shrunk to fit, not refused. 1080p ≈ 2,700 tokens, 4K ≈ 8,000 |
+| Images per request | several (tested with 1 and 4) |
+| Processing | one image at a time (`image_concurrency 1`); other images wait their turn |
+
+**Speed.** Time to first token with one request at a time: 512×512 **0.59 s** · 1024×768
+**1.73 s** · 1920×1080 **2.36 s** · 3840×2160 **7.53 s**.
+
+**What it costs text users**, against the text release measured the same day:
+- **Memory:** the KV pool is about 1.5% smaller (6.59M vs 6.69M tokens).
+- **Speed:** text prefill and decode are level or slightly faster (median about +1% prefill, +1.5..+8%
+  decode), partly thanks to the newer Flare. One point was slower: two prose requests at once
+  (−6% total, −12% per request).
+- **Known limit:** while the server reads a large image, other replies pause: about 1.7 s for a
+  1024×768 image and up to 3.6 s for a 4K image. Shrink very large images first if that matters.
+
+**Quality.** On 128 everyday photos (COCO128) the model answered **250 of 252** yes/no questions
+about which objects are in the picture correctly (124/126 present, 126/126 absent, none invalid;
+the bar was 114 per side). A spot check of 8 of its 128 captions found them accurate
+([receipt](receipts/flare-vision-075-20261217/live/coco/)). This is a smoke test, not a benchmark score.
 
 ---
 
@@ -34,7 +85,7 @@ allocator, RoCE, scheduling, and tail-latency cliffs. Every knob in this kit was
 live 2× DGX Spark hardware and backed by receipts, archived at the
 [`archive/pre-housekeeping-20261216`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/tree/archive/pre-housekeeping-20261216/receipts) tag and linked inline below:
 
-| Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Current Kit (Dec 2026)** | Improvement vs Initial Flare |
+| Metric | Legacy vLLM-B12X (Nov 2026) | Initial Flare Release (Nov 18) | **Text Release (Dec 2, 2026)** | Improvement vs Initial Flare |
 |---|---:|---:|---:|---|
 | Physical GPU KV pool | ~2.35M | ~2.35M | **6.69M – 7.18M** | **~3.0×** (CP + row-sharding) |
 | Decode `c1` / `c4` / `c8` (tok/s) | 40.2 / — / 79.4 | 43.0 / 101.1 / 99.1 | **44.3 / 162.1 / 160.2** | **+60% @ c4, +62% @ c8** |
@@ -43,6 +94,9 @@ live 2× DGX Spark hardware and backed by receipts, archived at the
 | Mixed-load decode p99 ITL | — | 1,430 ms (uncapped `balanced`) | **585 ms** (`cap=512`) | **−59.0%** (max ITL **−73.2%**) |
 | 128k cross-restart prefix restore | None | None | **0.685 s** (NVMe + CPU ZKV1) | **~82×–321×** faster warm resume |
 | Persistent prefix cache capacity | None | None | **200 GiB/rank (~291 GiB raw)** | Survives restarts & 168h TTL |
+
+The vision release (Dec 17) adds image input at a pool of 6.58–6.60M tokens; its speed, on a newer benchmark, is under
+[Measured Performance](#measured-performance). The decode rows above come from an older benchmark and are not comparable with it.
 
 ### Why `nvidia/GLM-5.3-Flash-FP4-Local`?
 
@@ -53,20 +107,53 @@ live 2× DGX Spark hardware and backed by receipts, archived at the
 - **Published near-lossless accuracy.** GPQA Diamond 92.1% → **91.3%**, ToolEvalBench
   91.9% → **92.4%** vs BF16, validated specifically for 2× DGX Spark 128 GB.
 - **Engineered for two Sparks.** On 2× GB10, exported context-parallel + row-sharded weights take
-  only **84.79 / 84.65 GiB per rank**, leaving generous headroom for ~7M GPU KV tokens without
+  only **84.79 / 84.65 GiB per rank** (text core), leaving room for 6.6–7.2M GPU KV tokens without
   touching host swap or degrading decode throughput.
 
 ---
 
 ## Measured Performance
 
-All numbers below come directly from the active production release: Flare arm `f754cd21`
+### Vision release (production, 2026-12-17)
+
+Measured live with `scripts/flare_bench.py` (seed 2026121302, 3 reps, 200-token chat replies,
+temperature 1.0, top-p 0.95). "Text release" is the same script on the text release the same
+day (mean of two runs). Total tok/s = all reply tokens / batch wall time, including time to first
+token ([receipts](receipts/flare-vision-075-20261217/live/v1/), [verdict](receipts/flare-vision-075-20261217/live/verdict.json)).
+
+| Concurrency | Total tok/s, prose / code | Per request, prose / code | Text release total | MTP accept length |
+|---|---:|---:|---:|---:|
+| 1 | **40.3 / 40.9** | 42.9 / 43.6 | 37.2 / 37.1 | 2.76 / 2.83 |
+| 2 | **50.9 / 55.4** | 27.4 / 31.4 | 54.2 / 54.7 | 2.72 / 2.94 |
+| 4 | **74.4 / 77.5** | 21.1 / 21.9 | 69.6 / 72.6 | 2.75 / 2.90 |
+| 8 *(4-slot cap)* | **75.0 / 75.9** | 20.3 / 20.4 | 68.6 / 70.4 | 2.76 / 2.88 |
+
+Cold prefill, total prompt tok/s (`sum(prompt_tokens) / max(ttft_s)`, median of 3 reps). The text
+release measured 2,348–2,519 tok/s on the same grid.
+
+| Prompt Length | c1 | c2 | c4 | c8 *(4-slot cap)* |
+|---|---:|---:|---:|---:|
+| 8k | **2,579** | 2,594 | 2,583 | 2,387 |
+| 16k | 2,578 | 2,570 | 2,465 | 2,432 |
+| 32k | 2,576 | 2,469 | 2,455 | 2,453 |
+| 64k | 2,451 | 2,452 | 2,467 | 2,456 |
+| 128k | 2,416 | 2,433 | 2,438 | 2,417 |
+
+Mixed load: while a long prompt is processed, the gap between streamed reply chunks stays under
+**485 ms** at p99 (limit 616 ms). Image timings and costs are under
+[Image Input (Vision)](#image-input-vision).
+
+### Text release (2026-12-02, archived receipts)
+
+The tables below were measured on the text release with an older benchmark and have not been
+re-run on the vision release; the vision release keeps the same cap, slots, MTP and cache settings.
+Measured on Flare arm `f754cd21`
 (`flare@571a4471` + [`patches/flare-mixed-prefill-cap.patch`](patches/flare-mixed-prefill-cap.patch),
 `balanced`, `--scheduler-mixed-prefill-max-tokens 512`), core `61367345` (`gb10-tp2-202612020406`,
 `--context-parallel --row-shard-prefill --row-shard-attention`, `B12X_W4A16_A4_PREFILL=1`),
 TP2 / 4 slots / fixed MTP-3 / `-4G` reserve / 200G NVMe prefix cache + CPU ZKV1.
 
-### 1. Pure Decode Throughput (200 tokens, 3 reps; measured with the since-archived `decode_bench.py`)
+#### 1. Pure Decode Throughput (200 tokens, 3 reps; measured with the since-archived `decode_bench.py`)
 
 | Concurrency | Aggregate tok/s | Per-request tok/s | Receipt |
 |---|---:|---:|---|
@@ -75,7 +162,7 @@ TP2 / 4 slots / fixed MTP-3 / `-4G` reserve / 200G NVMe prefix cache + CPU ZKV1.
 | 4 | **162.08** | 40.60 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
 | 8 *(4-slot cap)* | **160.16** | 40.12 | [`decode-s10-cap1024`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/decode-cap1024/decode-s10-cap1024-20261202T055135Z.json) |
 
-### 2. Cold Prefill Throughput (`8k–128k × c1–c8`, unique uncached prompts)
+#### 2. Cold Prefill Throughput (`8k–128k × c1–c8`, unique uncached prompts)
 
 Aggregate prefill throughput (`sum(prompt_tokens) / max(ttft_s)`), median across reps
 ([`speed-smoke-s9-rowshard.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s9-rowshard-20261202/speed-smoke-s9-rowshard.jsonl)):
@@ -88,11 +175,11 @@ Aggregate prefill throughput (`sum(prompt_tokens) / max(ttft_s)`), median across
 | 64k (65,536) | 2,371.6 | 2,446.4 | **2,453.3** | 2,434.7 |
 | 128k (131,072) | 2,353.2 | **2,435.2** | 2,417.0 | 2,420.3 |
 
-Pure cold `c1` prefill on the active `f754cd21` binary matches to within noise
+Pure cold `c1` prefill on the `f754cd21` binary matches to within noise
 (`2,531.6 / 2,273.8 / 2,500.2 / 2,363.6 / 2,425.9 tok/s` — [`prefill-c1-cap1024.jsonl`](https://github.com/Reederey87/glm53-flash-fp4-b12x-2x-dgx-spark/blob/archive/pre-housekeeping-20261216/receipts/flare-s10-mixed-20261202/prefill-c1-cap1024.jsonl)),
 confirming **0% tax** when no decoders are active.
 
-### 3. Mixed-Load Tail Latency Control (`--scheduler-mixed-prefill-max-tokens`)
+#### 3. Mixed-Load Tail Latency Control (`--scheduler-mixed-prefill-max-tokens`)
 
 When a heavy prefill arrives alongside active decoding streams, `patches/flare-mixed-prefill-cap.patch`
 dynamically caps prefill tokens per step **only while decoders are running**. Operators can tune
@@ -105,7 +192,7 @@ between all three points via `.env` with zero rebuild
 | `1024` | 759 ms *(−46.9%)* | 802–823 ms *(−68.5%)* | 34.08 s | 3.39 s | 0% regression |
 | **`512` (production default)** | **585–587 ms *(−59.0%)*** | **689 ms *(−73.2%)*** | **28.86 s *(−16.5%)*** | **1.73 s *(−46.4%)*** | **0% regression** |
 
-### 4. Long-Context, Prefix Cache, Agent Cohort & Quality
+#### 4. Long-Context, Prefix Cache, Agent Cohort & Quality
 
 | Benchmark | Result | Receipt |
 |---|---|---|
@@ -126,9 +213,11 @@ between all three points via `.env` with zero rebuild
 | Hardware | 2× NVIDIA DGX Spark (GB10 / SM121, 121 GiB unified memory each), dual-rail ConnectX-7 QSFP RoCEv2 (MTU 9000) |
 | OS / Driver / Kernel | DGX OS 7.6.0 (Ubuntu 24.04 aarch64), driver `580.178.04`, kernel `7.0.0-1025-nvidia` *(avoid `610.43.02` / `7.0.0-1019-nvidia`)* |
 | Checkpoint | `nvidia/GLM-5.3-Flash-FP4-Local` @ `76348ddb2be2e35e39ecfc00e75dc07703f4f3d5` (~166 GiB) |
-| Native Flare Binary | `flare@571a4471` + [`patches/flare-mixed-prefill-cap.patch`](patches/flare-mixed-prefill-cap.patch) → arm `f754cd21`, `binary_sha256: 9589d250...` |
-| Export Toolchain | `hyperflare-recipes@339ca580`, `flashinfer@e34540cc7`, `B12X_W4A16_A4_PREFILL=1` (both ranks) |
-| Exported Core | `61367345` (`gb10-tp2-202612020406`, `84.79 / 84.65 GiB`, `--context-parallel --row-shard-prefill --row-shard-attention`) |
+| Native Flare Binary | `flare@a0df39ba` (v0.7.5-2) + [`patches/stack-075/flare-mixed-prefill-cap.patch`](patches/stack-075/flare-mixed-prefill-cap.patch) → arm `1b719af9`, `binary_sha256: 97a29f2f...` |
+| Export Toolchain | `hyperflare-recipes@ba577682`, `flashinfer@2a609f33`, the [`patches/stack-075/`](patches/stack-075/) export fixes, `B12X_W4A16_A4_PREFILL=1` (both ranks) |
+| Exported Core | vision core `cdcf8001` (`gb10-tp2-202612171726`, `--context-parallel --row-shard-prefill --row-shard-attention`, `--image-concurrency 1`) |
+| Input | text and image ([Image Input](#image-input-vision)) |
+| Rollback (text release) | `flare@571a4471` + [`patches/flare-mixed-prefill-cap.patch`](patches/flare-mixed-prefill-cap.patch) → arm `f754cd21` (`binary_sha256: 9589d250...`); core `61367345` (`gb10-tp2-202612020406`, `84.79 / 84.65 GiB`; `hyperflare-recipes@339ca580`, `flashinfer@e34540cc7`) |
 | Serving Contract | TP2 · 4 slots · fixed MTP-3 (`--no-mtp-adaptive-verification`) · chunk `4096` · `balanced` · mixed prefill cap `512` · `-4G` reserve |
 | Prefix Cache | 200 GiB/rank NVMe (`--prefix-cache-memory 0`, `--prefix-cache-max-age 168h`, `--lossless-kv-compression cpu`) |
 | API Endpoints | Head loopback `http://127.0.0.1:8001/v1` · Tailscale proxy `http://<tailnet-ip>:8000/v1` |
@@ -137,6 +226,9 @@ between all three points via `.env` with zero rebuild
 ---
 
 ## Quick-Start Deployment Guide (Fresh 2× DGX Spark Cluster)
+
+This guide rebuilds the **text release**, the tested rollback. The vision release uses the v0.7.5 build
+and export steps in the receipt's [window kit](receipts/flare-vision-075-20261217/window-kit/).
 
 ### Prerequisites (Both Nodes)
 
@@ -173,7 +265,7 @@ uv run python scripts/flare_candidate.py preflight --rank 0
 
 ### Step 2 — Build the Flare Binary Arm
 
-Production runs arm `f754cd21`: upstream `flare@571a44712a281dd2b523585ad57a8811405d063d` with the
+The text release runs arm `f754cd21`: upstream `flare@571a44712a281dd2b523585ad57a8811405d063d` with the
 mixed-prefill-cap patch. An arm is the directory `native/<arm>/` holding the `flare` binary and a
 `manifest.json`; `<arm>` is the SHA-256 of that manifest, and the launcher checks the manifest
 digest, the binary digest, the Cargo lock digests and the patch digest against `patches/MANIFEST.json`.
@@ -280,7 +372,7 @@ curl --fail http://127.0.0.1:8001/v1/chat/completions \
   }'
 ```
 
-Omit `reasoning_effort` for the checkpoint's **Max** default (`low` / `high` / `max` are also supported).
+To send images, see [Image Input (Vision)](#image-input-vision). Omit `reasoning_effort` for the checkpoint's **Max** default (`low` / `high` / `max` are also supported).
 Access is bounded by loopback (`:8001`) or Tailscale (`:8000`) — see [`docs/67-tailscale-client-access.md`](docs/67-tailscale-client-access.md).
 
 ---
@@ -326,7 +418,8 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
 - **GB10 long-uptime / warm-reboot slowdown:** On GB10 hardware, decode throughput can decay 25–40%
   after long uptime or warm `reboot` while clocks still read normal. A full **AC power cycle**
   restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
-- **Rollback:** the prior pure-upstream Flare arm `39eaeabd` and earlier exported cores stay on the
+- **Rollback:** the text release (arm `f754cd21`, core `61367345`) comes first, through the deploy kit's
+  `switch.sh revert` ([receipt](receipts/flare-vision-075-20261217/README.md)). Before it, the pure-upstream Flare arm `39eaeabd` and earlier exported cores stay on the
   Sparks ([`docs/02-runbook.md`](docs/02-runbook.md)). The legacy vLLM-B12X service still runs from
   `/home/nvidia/b12x` on the head ([`docs/64`](docs/64-b12x-rollback-runbook.md)); its launch files
   left this repository and remain at the archive tag. Never run two owners at the same time.
@@ -341,7 +434,7 @@ patches/         surgical upstream patches + SHA-256 MANIFEST.json
 scripts/         Flare rank runner, production owner, strict config parser, watchdog, drift checker, benchmarks
 systemd/         reboot-persistent owner, watchdog and tailscale proxy
 monitoring/      Prometheus alert rules (flare-alerts.yml)
-receipts/        receipts that open work depends on (v0.7.4 source pins, arm P build); the rest are archived
+receipts/        receipts that open work depends on (vision release, v0.7.4 source pins, arm P build); the rest are archived
 docs/            architecture, runbooks, A/B gate protocols, and qualification history (see docs/INDEX.md)
 tests/           offline unit tests + a reference benchmark fixture (run in CI)
 qualification/   two native-arm patches rollback-arm verification checks by digest, plus one archived entry patches/MANIFEST.json catalogs

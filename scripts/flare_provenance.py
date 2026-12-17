@@ -3,10 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 
-from flare_candidate import REFRESH_FLARE, image_slots, stack_directory
+from flare_candidate import REFRESH_FLARE, image_slots, reviewed_stack, stack_directory
 
 VISION_FLARE = REFRESH_FLARE
+V075_FLARE = "a0df39ba0943e6fa75072600f3da433b0c1167f5"
 VISION_PATCH = "patches/recipes-glm53-vision-a16.patch"
+# The same vision patch, recorded per reviewed stack because its source digests are per revision.
+VISION_PATCHES = {VISION_FLARE: VISION_PATCH, V075_FLARE: "patches/stack-075/recipes-glm53-vision-a16.patch"}
 VISION_SOURCE = "hyperflare_recipes/recipes/glm53/vision.py"
 # Reviewed upstream fixes for the v0.7.4 exporter: (patch path, patched source, pinned revision key),
 # applied in order. Sources are relative to the overlay: hyperflare_recipes/..., flashinfer/... or ignition/...
@@ -26,7 +29,15 @@ EXPORT_FIXES = (
     ("patches/flare-roce-load-programs-954.patch",
      "ignition/components/roce/_preparation.py", "flare_revision"),
 )
+# v0.7.5 has every v0.7.4 fix upstream except open Flare #954.
+EXPORT_FIXES_BY_FLARE = {
+    VISION_FLARE: EXPORT_FIXES,
+    V075_FLARE: (("patches/stack-075/flare-roce-load-programs-954.patch",
+                  "ignition/components/roce/_preparation.py", "flare_revision"),),
+}
 PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision", "flare_revision")
+PIN_REPOS = {"hyperflare_recipes_revision": "hyperflare-recipes", "flashinfer_revision": "flashinfer",
+             "flare_revision": "flare"}
 
 
 def sha256(path):
@@ -34,18 +45,32 @@ def sha256(path):
 
 
 def export_fixes(recipe):
-    """Upstream recipes, FlashInfer and Ignition fixes pinned to the reviewed v0.7.4 exporter; applied to text and vision exports."""
-    if recipe.get('flare_revision') != REFRESH_FLARE:
+    """Upstream recipes, FlashInfer and Ignition fixes pinned to a reviewed exporter; applied to text and vision exports."""
+    expected = EXPORT_FIXES_BY_FLARE.get(recipe.get('flare_revision'))
+    if expected is None:
         return []
-    from flare_refresh_stack import validate_recipe
+    from flare_refresh_stack import RELEASES, validate_recipe
     validate_recipe(recipe)
     root = Path(recipe['runtime_root'])
     catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
-    entries = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
-    pinned = [(p.get('path'), p.get('source'), *(k for k in PIN_KEYS if k in p)) for p in entries]
-    if catalog.get('schema') != 1 or pinned != list(EXPORT_FIXES):
+    # Every export fix in the catalog must be a reviewed one, pinned to its own stack and listed once;
+    # a catalog may omit whole stacks (production holds stack-074 only). This stack applies only its own.
+    reviewed = {path: (source, key, RELEASES[flare]['revisions'][PIN_REPOS[key]])
+                for flare, fixes in EXPORT_FIXES_BY_FLARE.items() for path, source, key in fixes}
+    fixes = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
+    paths = [p.get('path') for p in fixes]
+
+    def drift(p):
+        source, key, pin = reviewed.get(p.get('path'), (None, None, None))
+        return (key is None or p.get('source') != source or p.get(key) != pin
+                or [k for k in PIN_KEYS if k in p] != [key])
+    if catalog.get('schema') != 1 or len(set(paths)) != len(paths) or any(map(drift, fixes)):
         raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
-    for entry, (_, _, key) in zip(entries, EXPORT_FIXES):
+    own = {path for path, _, _ in expected}
+    entries = [p for p in fixes if p['path'] in own]
+    if [(p['path'], p['source'], reviewed[p['path']][1]) for p in entries] != list(expected):
+        raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
+    for entry, (_, _, key) in zip(entries, expected):
         if entry[key] != recipe[key] or entry['sha256'] != sha256(root / entry['path']):
             raise ValueError('export fix pin or digest differs from MANIFEST.json')
     return entries
@@ -55,16 +80,17 @@ def vision_patch(recipe):
     """Bind the patch to the reviewed split exporter and verify its local bytes."""
     if not image_slots(recipe):
         return None
-    if recipe['flare_revision'] != VISION_FLARE:
-        raise ValueError('vision requires the reviewed v0.7.4 exporter with #708')
+    path = VISION_PATCHES.get(recipe['flare_revision'])
+    if path is None:
+        raise ValueError('vision requires a reviewed exporter (v0.7.4 with #708, or v0.7.5)')
     from flare_refresh_stack import validate_recipe
     validate_recipe(recipe)
     root = Path(recipe['runtime_root'])
     catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
-    entries = [p for p in catalog['patches'] if p['path'] == VISION_PATCH]
+    entries = [p for p in catalog['patches'] if p['path'] == path]
     if (catalog.get('schema') != 1 or len(entries) != 1
             or entries[0]['hyperflare_recipes_revision'] != recipe.get('hyperflare_recipes_revision')
-            or entries[0]['sha256'] != sha256(root / VISION_PATCH)):
+            or entries[0]['sha256'] != sha256(root / path)):
         raise ValueError('vision patch pin or digest differs from MANIFEST.json')
     return entries[0]
 
@@ -142,10 +168,11 @@ def export_receipt(recipe, command, log, previous_primaries, *, recipes_patch_sh
         receipt['flashinfer_revision'] = recipe['flashinfer_revision']
     if 'hyperflare_recipes_revision' in recipe:
         receipt['hyperflare_recipes_revision'] = recipe['hyperflare_recipes_revision']
-    if recipe['flare_revision'] == REFRESH_FLARE:
-        from flare_refresh_stack import verified_lock
+    if reviewed_stack(recipe):
+        from flare_refresh_stack import release, verified_lock
         lock = stack_directory(recipe) / "hyperflare-recipes/uv.lock"
-        receipt['export_lock_sha256'] = hashlib.sha256(verified_lock(lock)).hexdigest()
+        digest = release(recipe['flare_revision'])['lock_sha256']
+        receipt['export_lock_sha256'] = hashlib.sha256(verified_lock(lock, digest)).hexdigest()
     if patch:
         receipt['recipes_patch_sha256'] = recipes_patch_sha256
     if fixes:
@@ -175,10 +202,11 @@ def verify_export_receipt(recipe, state):
             raise ValueError('export provenance hyperflare_recipes pin differs from recipe')
         if receipt.get('flashinfer_revision') != recipe['flashinfer_revision']:
             raise ValueError('export provenance flashinfer pin differs from recipe')
-    if recipe['flare_revision'] == REFRESH_FLARE:
-        from flare_refresh_stack import verified_lock
+    if reviewed_stack(recipe):
+        from flare_refresh_stack import release, verified_lock
         lock = stack_directory(recipe) / "hyperflare-recipes/uv.lock"
-        if receipt.get('export_lock_sha256') != hashlib.sha256(verified_lock(lock)).hexdigest():
+        digest = release(recipe['flare_revision'])['lock_sha256']
+        if receipt.get('export_lock_sha256') != hashlib.sha256(verified_lock(lock, digest)).hexdigest():
             raise ValueError('export provenance dependency lock mismatch')
     native = recipe.get('native_dense_activations', False)
     if receipt.get('plan', {}).get('native_dense_activations') is not native:

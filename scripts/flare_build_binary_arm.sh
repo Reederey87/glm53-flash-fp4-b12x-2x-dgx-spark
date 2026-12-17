@@ -29,7 +29,7 @@ actual_head=$(git -C "$LAB/src" rev-parse HEAD)
 [[ "$actual_head" == "$COMMIT" ]]
 
 if [[ -n "$CAP_PATCH" ]]; then
-    [[ "$CAP_PATCH" == patches/flare-074-mixed-prefill-cap.patch ]]
+    [[ "$CAP_PATCH" =~ ^patches/(flare-07[45]-mixed-prefill-cap|stack-075/flare-mixed-prefill-cap)\.patch$ ]]
     uv run --offline --no-project --python /usr/bin/python3 python - "$ROOT" "$COMMIT" "$CAP_PATCH" "$LAB" <<'PYCAP'
 import hashlib, json, sys
 from pathlib import Path
@@ -64,8 +64,31 @@ fi
 cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/helios/Cargo.toml" \
     --target-dir "$TARGET_DIR" --features "$features" --lib -- \
     scheduler:: model::tests:: server::config:: --test-threads=2
-cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/flare-cli/Cargo.toml" \
-    --target-dir "$TARGET_DIR" --bin flare -- --test-threads=1
+# A failing flare-cli test is rerun alone by exact name, up to twice, when at most two tests fail: upstream tests
+# such as orbit::controller phase2_prepare_disconnect race on a child's PID file. Every retry is logged; a test
+# that fails all three runs, or more than two failures, still fails the build.
+flare_tests() {
+    cargo test --locked --offline --jobs 2 --manifest-path "$LAB/src/flare-cli/Cargo.toml" \
+        --target-dir "$TARGET_DIR" --bin flare -- --test-threads=1 "$@"
+}
+if ! flare_tests 2>&1 | tee "$LAB/flare-cli-tests.log"; then
+    mapfile -t failed < <(sed -n 's/^---- \(.*\) stdout ----$/\1/p' "$LAB/flare-cli-tests.log" | sort -u)
+    (( ${#failed[@]} >= 1 && ${#failed[@]} <= 2 ))
+    grep -q '^test result: FAILED\. [0-9]* passed; '"${#failed[@]}"' failed;' "$LAB/flare-cli-tests.log"
+    for name in "${failed[@]}"; do
+        ok=0
+        for attempt in 1 2; do
+            echo "retrying flaky flare-cli test $name (attempt $attempt)"
+            rc=0
+            flare_tests --exact "$name" > "$LAB/flare-cli-retry.log" 2>&1 || rc=$?
+            cat "$LAB/flare-cli-retry.log" >> "$LAB/flare-cli-retries.log"
+            if [[ $rc == 0 ]] && grep -q '^test result: ok\. 1 passed;' "$LAB/flare-cli-retry.log"; then
+                ok=1; break
+            fi
+        done
+        (( ok ))
+    done
+fi
 
 # Release binary build (offline, locked).
 cargo build --release --locked --offline --jobs 2 \

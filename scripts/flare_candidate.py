@@ -79,13 +79,20 @@ def load_recipe(path):
 CARGO_LOCKS = ("flare-cli/Cargo.lock", "helios/Cargo.lock")
 
 
+def reviewed_stack(recipe):
+    """True for a Flare revision with a reviewed isolated export stack (v0.7.4 or v0.7.5)."""
+    from flare_refresh_stack import RELEASES
+
+    return recipe.get("flare_revision") in RELEASES
+
+
 def stack_directory(recipe):
     upstream = Path(recipe["runtime_root"]) / "upstream"
-    if recipe.get("flare_revision") == REFRESH_FLARE:
-        from flare_refresh_stack import RELEASE_DIR, validate_recipe
+    if reviewed_stack(recipe):
+        from flare_refresh_stack import release, validate_recipe
 
         validate_recipe(recipe)
-        return upstream / RELEASE_DIR
+        return upstream / release(recipe["flare_revision"])["directory"]
     if "hyperflare_recipes_revision" in recipe and (upstream / "s5-stack/flare").is_dir():
         return upstream / "s5-stack"
     return upstream
@@ -319,7 +326,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
     inspection_errors = []
     index = snapshot / "model.safetensors.index.json"
     if index.is_file():
-        if recipe["flare_revision"] == REFRESH_FLARE:
+        if reviewed_stack(recipe):
             from flare_refresh_stack import verified_weight_map
 
             try:
@@ -367,7 +374,7 @@ def inspect_host(recipe, rank, *, include_flare_owner=True):
         checkout_ok = True
     revision = resolved_flashinfer(recipes_dir, flashinfer_dir, flashinfer_head)
     dependency_pin = checkout_ok and revision == recipe["flashinfer_revision"]
-    if recipe["flare_revision"] == REFRESH_FLARE:
+    if reviewed_stack(recipe):
         from flare_refresh_stack import audit
 
         try:

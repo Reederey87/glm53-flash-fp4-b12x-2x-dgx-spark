@@ -1,0 +1,5 @@
+
+# --- vision-075-deploy-20261217 owner-keep 2026-12-17T19:40Z ---
+# Owner decision 2026-12-17 ~15:40Z: "I dont need to restores C automatically I need to put vision build to production".
+# Live verdict REVERT (matrix: 4K image text gap 3.6 s > 3 s; replay/coco not reached); run.sh policy keep exited 5 and V stays.
+# No setting changes in this block. Rollback: local/vision-075-deploy-20261217/switch.sh revert control original OWNER_INVOCATION.
