@@ -94,7 +94,7 @@ class Stack075Tests(unittest.TestCase):
                 export_fixes(self.text)
         manifest.write_text(json.dumps(dict(catalog, patches=[
             dict(p, flare_revision=stack.REVISIONS["flare"]) if p is entry else p for p in catalog["patches"]])))
-        with self.assertRaisesRegex(ValueError, "pin or digest"):
+        with self.assertRaisesRegex(ValueError, "reviewed set"):
             export_fixes(self.text)
 
     def test_vision_patch_is_bound_to_the_v075_recipes_pin(self):
@@ -111,19 +111,58 @@ class Stack075Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "vision patch"):
             vision_patch(self.vision)
 
-    def test_patches_apply_with_the_recorded_digests(self):
-        """Each overlay patch's source and patched digests are those of the pinned upstream files."""
+    def test_catalog_drift_in_any_release_fails_closed(self):
+        manifest = self.root / "patches/MANIFEST.json"
+        catalog = json.loads(manifest.read_bytes())
+        old954 = next(p for p in catalog["patches"] if p["path"] == "patches/flare-roce-load-programs-954.patch")
+        own = next(p for p in catalog["patches"] if p["path"] == IGN_075)
+        for patches in (
+                # A v0.7.4 fix repinned to the v0.7.5 exporter, a wrong source, or a listed-twice entry.
+                [dict(p, flare_revision=V075_FLARE) if p is old954 else p for p in catalog["patches"]],
+                [dict(p, source="ignition/other.py") if p is old954 else p for p in catalog["patches"]],
+                catalog["patches"] + [own]):
+            manifest.write_text(json.dumps(dict(catalog, patches=patches)))
+            with self.assertRaisesRegex(ValueError, "reviewed set"):
+                export_fixes(self.text)
+        # The production catalog holds stack-074 only; it stays valid for a v0.7.4 export.
+        manifest.write_text(json.dumps(dict(catalog, patches=[
+            p for p in catalog["patches"] if not p["path"].startswith("patches/stack-075/")])))
+        v074 = dict(self.text, flare_revision=stack.REVISIONS["flare"], flashinfer_revision=stack.REVISIONS["flashinfer"],
+                    hyperflare_recipes_revision=stack.REVISIONS["hyperflare-recipes"])
+        self.assertEqual(len(export_fixes(v074)), 7)
+        with self.assertRaisesRegex(ValueError, "reviewed set"):
+            export_fixes(self.text)
+
+    def test_patches_apply_to_the_pinned_upstream_sources(self):
+        """Real git apply of each overlay to the pinned upstream bytes, from sibling checkouts when present."""
+        trees = {IGN_075: (ROOT.parent / "hyperflare-inference", V075["revisions"]["flare"],
+                           "ignition/components/roce/_preparation.py"),
+                 A16_075: (ROOT.parent / "hyperflare-recipes", V075["revisions"]["hyperflare-recipes"],
+                           "hyperflare_recipes/recipes/glm53/vision.py")}
         catalog = {p["path"]: p for p in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]}
-        expected = [*EXPORT_FIXES_BY_FLARE[V075_FLARE], (A16_075, None, None)]
-        sources = {IGN_075: "ignition/components/roce/_preparation.py",
-                   A16_075: "hyperflare_recipes/recipes/glm53/vision.py"}
-        for path, _, _ in expected:
+        work = self.root / "apply"
+        for path, (tree, revision, source) in trees.items():
+            shown = subprocess.run(["git", "-C", str(tree), "show", f"{revision}:{source}"], capture_output=True)
+            if shown.returncode:
+                self.skipTest(f"pinned upstream checkout unavailable: {tree.name}")
             entry = catalog[path]
-            patch = (ROOT / path).read_text()
-            self.assertEqual(entry["sha256"], digest(ROOT / path))
-            self.assertEqual(patch.count("+++ b/"), 1, path)
-            self.assertIn("+++ b/" + sources[path] + "\n", patch)
-            self.assertNotEqual(entry["source_sha256"], entry["patched_sha256"])
+            with self.subTest(path=path):
+                self.assertEqual(entry.get("source", source), source)
+                shutil.rmtree(work, ignore_errors=True)
+                (work / source).parent.mkdir(parents=True)
+                (work / source).write_bytes(shown.stdout)
+                self.assertEqual(digest(work / source), entry["source_sha256"])
+                patch = (ROOT / path).read_bytes()
+                self.assertEqual(hashlib.sha256(patch).hexdigest(), entry["sha256"])
+                subprocess.run(["git", "apply", "--whitespace=error", "-"], cwd=work, input=patch, check=True)
+                self.assertEqual(digest(work / source), entry["patched_sha256"])
+                # Damaged context no longer applies: drop the first non-blank context line the patch needs.
+                hunks = patch[patch.index(b"\n@@"):].splitlines(keepends=True)
+                removed = next(line[1:] for line in hunks if line[:1] in b" -" and line[1:].strip())
+                self.assertIn(removed, shown.stdout)
+                (work / source).write_bytes(shown.stdout.replace(removed, b"", 1))
+                self.assertNotEqual(subprocess.run(["git", "apply", "--check", "-"], cwd=work, input=patch,
+                                                   capture_output=True).returncode, 0)
 
     def test_cap_patch_and_serving_arm_revision(self):
         catalog = {p["path"]: p for p in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]}
@@ -157,6 +196,14 @@ class Stack075Tests(unittest.TestCase):
             verify_native_arm(dict(self.vision, native_arm=old), [old_bin])
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm="upstream"), ["flare"])
+        # A v0.7.5 cap entry must name its binary revision explicitly.
+        manifest = self.root / "patches/MANIFEST.json"
+        catalog = json.loads(manifest.read_bytes())
+        manifest.write_text(json.dumps(dict(catalog, patches=[
+            {k: v for k, v in p.items() if k != "flare_binary_revision"} if p["path"] == CAP_075 else p
+            for p in catalog["patches"]])))
+        with self.assertRaisesRegex(ValueError, "differs from MANIFEST"):
+            verify_native_arm(dict(self.vision, native_arm=good), [good_bin])
 
 
 if __name__ == "__main__":

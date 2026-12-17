@@ -243,11 +243,11 @@ class VisionTests(unittest.TestCase):
                 export_fixes(self.refresh_text)
         self.manifest.write_text(json.dumps(dict(catalog, patches=[
             dict(p, flashinfer_revision="0" * 40) if p is fi[0][0] else p for p in catalog["patches"]])))
-        with self.assertRaisesRegex(ValueError, "pin or digest"):
+        with self.assertRaisesRegex(ValueError, "reviewed set"):
             export_fixes(self.refresh_text)
         self.manifest.write_text(json.dumps(dict(catalog, patches=[
             dict(p, flare_revision="0" * 40) if p is ign else p for p in catalog["patches"]])))
-        with self.assertRaisesRegex(ValueError, "pin or digest"):
+        with self.assertRaisesRegex(ValueError, "reviewed set"):
             export_fixes(self.refresh_text)
         self.manifest.write_text(json.dumps(catalog))
         ign_source.write_text("drift")

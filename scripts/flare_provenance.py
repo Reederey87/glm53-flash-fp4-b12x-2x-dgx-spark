@@ -36,6 +36,8 @@ EXPORT_FIXES_BY_FLARE = {
                   "ignition/components/roce/_preparation.py", "flare_revision"),),
 }
 PIN_KEYS = ("hyperflare_recipes_revision", "flashinfer_revision", "flare_revision")
+PIN_REPOS = {"hyperflare_recipes_revision": "hyperflare-recipes", "flashinfer_revision": "flashinfer",
+             "flare_revision": "flare"}
 
 
 def sha256(path):
@@ -47,18 +49,26 @@ def export_fixes(recipe):
     expected = EXPORT_FIXES_BY_FLARE.get(recipe.get('flare_revision'))
     if expected is None:
         return []
-    from flare_refresh_stack import validate_recipe
+    from flare_refresh_stack import RELEASES, validate_recipe
     validate_recipe(recipe)
     root = Path(recipe['runtime_root'])
     catalog = json.loads((root / 'patches/MANIFEST.json').read_bytes())
-    # Every export fix must belong to a reviewed stack; this stack applies only its own.
-    known = {path for fixes in EXPORT_FIXES_BY_FLARE.values() for path, _, _ in fixes}
-    paths = {path for path, _, _ in expected}
+    # Every export fix in the catalog must be a reviewed one, pinned to its own stack and listed once;
+    # a catalog may omit whole stacks (production holds stack-074 only). This stack applies only its own.
+    reviewed = {path: (source, key, RELEASES[flare]['revisions'][PIN_REPOS[key]])
+                for flare, fixes in EXPORT_FIXES_BY_FLARE.items() for path, source, key in fixes}
     fixes = [p for p in catalog['patches'] if p.get('status') == 'export-fix']
-    entries = [p for p in fixes if p.get('path') in paths]
-    pinned = [(p.get('path'), p.get('source'), *(k for k in PIN_KEYS if k in p)) for p in entries]
-    if (catalog.get('schema') != 1 or pinned != list(expected)
-            or any(p.get('path') not in known for p in fixes)):
+    paths = [p.get('path') for p in fixes]
+
+    def drift(p):
+        source, key, pin = reviewed.get(p.get('path'), (None, None, None))
+        return (key is None or p.get('source') != source or p.get(key) != pin
+                or [k for k in PIN_KEYS if k in p] != [key])
+    own = {path for path, _, _ in expected}
+    entries = [p for p in fixes if p['path'] in own]
+    pinned = [(p['path'], p['source'], reviewed[p['path']][1]) for p in entries]
+    if (catalog.get('schema') != 1 or len(set(paths)) != len(paths) or any(map(drift, fixes))
+            or pinned != list(expected)):
         raise ValueError('export fixes in MANIFEST.json differ from the reviewed set')
     for entry, (_, _, key) in zip(entries, expected):
         if entry[key] != recipe[key] or entry['sha256'] != sha256(root / entry['path']):
