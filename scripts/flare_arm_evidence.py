@@ -17,6 +17,7 @@ WIRE_LAYOUTS = {
     "026d20da3e6e043a0da8268be737b6e416006fba": 6,
     "1204b6d1e03941487feb877e937a622cb47aea5b": 10,
     "395a4a2185b16318098862e7cdcdc34799d68de8": 11,
+    "a0df39ba0943e6fa75072600f3da433b0c1167f5": 11,
 }
 # Exported proxy contract, distinct from the highest ABI supported by a binary.
 CORE_ABIS = {"613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae": 14}

@@ -1,0 +1,163 @@
+"""The v0.7.5 export stack: release selection, its single overlay fix, its vision patch and its serving arm."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from flare_candidate import RECIPE, load_recipe, reviewed_stack, stack_directory
+import flare_refresh_stack as stack
+from flare_provenance import EXPORT_FIXES_BY_FLARE, V075_FLARE, VISION_PATCHES, export_fixes, vision_patch
+from flare_run import verify_native_arm
+
+V075 = stack.RELEASES[V075_FLARE]
+IGN_075 = "patches/stack-075/flare-roce-load-programs-954.patch"
+A16_075 = "patches/stack-075/recipes-glm53-vision-a16.patch"
+CAP_075 = "patches/stack-075/flare-mixed-prefill-cap.patch"
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class Stack075Tests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        pins = V075["revisions"]
+        self.text = dict(load_recipe(RECIPE), runtime_root=str(self.root), vision=False,
+                         flare_revision=pins["flare"], flashinfer_revision=pins["flashinfer"],
+                         hyperflare_recipes_revision=pins["hyperflare-recipes"])
+        self.vision = dict(self.text, vision=True, image_concurrency=1)
+        (self.root / "patches/stack-075").mkdir(parents=True)
+        for path in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]:
+            if (ROOT / path["path"]).is_file():
+                (self.root / path["path"]).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / path["path"], self.root / path["path"])
+        shutil.copyfile(ROOT / "patches/MANIFEST.json", self.root / "patches/MANIFEST.json")
+
+    def test_release_selection_and_pins(self):
+        self.assertTrue(reviewed_stack(self.text))
+        self.assertEqual(stack_directory(self.text), self.root / "upstream/stack-075")
+        self.assertEqual(stack.release_for_directory(Path("/x/stack-075")), V075)
+        with self.assertRaisesRegex(ValueError, "reviewed stack directory"):
+            stack.release_for_directory(Path("/x/stack-076"))
+        for key in ("flashinfer_revision", "hyperflare_recipes_revision"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "reviewed"):
+                stack.validate_recipe(dict(self.text, **{key: "0" * 40}))
+        with self.assertRaisesRegex(ValueError, "no reviewed export stack"):
+            stack.validate_recipe(dict(self.text, flare_revision="0" * 40))
+        # Every pin and ancestor is a full commit id; v0.7.4 names stay bound to v0.7.4.
+        for name, revision in V075["revisions"].items():
+            self.assertRegex(revision, "^[0-9a-f]{40}$")
+            for fix in V075["fixes"][name]:
+                self.assertRegex(fix, "^[0-9a-f]{40}$")
+            self.assertLessEqual(set(stack.FIXES[name]), set(V075["fixes"][name]))
+        self.assertEqual(stack.RELEASE_DIR, "stack-074")
+
+    def test_lock_is_exact_local_and_reviewed(self):
+        contents = stack.verified_lock(V075["lock"], V075["lock_sha256"])
+        stack.check_lock(contents.decode())
+        with self.assertRaisesRegex(ValueError, "lock drift"):
+            stack.verified_lock(V075["lock"], stack.LOCK_SHA256)
+        # The GPU toolchain is unchanged from the v0.7.4 export lock.
+        versions = lambda path: {p["name"]: p.get("version") for p in tomllib.loads(Path(path).read_text())["package"]}
+        old, new = versions(stack.LOCK), versions(V075["lock"])
+        for name in ("torch", "nvidia-cutlass-dsl", "triton", "cuda-python", "pillow"):
+            self.assertEqual(old[name], new[name], name)
+
+    def test_only_unmerged_954_overlays_the_v075_export(self):
+        fixes = export_fixes(self.text)
+        self.assertEqual([p["path"] for p in fixes], [IGN_075])
+        self.assertEqual(fixes[0]["flare_revision"], V075_FLARE)
+        self.assertEqual(fixes[0]["sha256"], digest(self.root / IGN_075))
+        self.assertEqual(export_fixes(self.vision), fixes)
+        # The v0.7.4 fixes stay in the catalog without applying to v0.7.5, and vice versa.
+        self.assertEqual(len(export_fixes(dict(self.text, **{
+            "flare_revision": stack.REVISIONS["flare"], "flashinfer_revision": stack.REVISIONS["flashinfer"],
+            "hyperflare_recipes_revision": stack.REVISIONS["hyperflare-recipes"]}))), 7)
+        manifest = self.root / "patches/MANIFEST.json"
+        catalog = json.loads(manifest.read_bytes())
+        entry = next(p for p in catalog["patches"] if p["path"] == IGN_075)
+        for patches in ([p for p in catalog["patches"] if p is not entry],
+                        catalog["patches"] + [dict(entry, path="patches/stack-075/unreviewed.patch")],
+                        [dict(p, status="candidate") if p is entry else p for p in catalog["patches"]]):
+            manifest.write_text(json.dumps(dict(catalog, patches=patches)))
+            with self.assertRaisesRegex(ValueError, "reviewed set"):
+                export_fixes(self.text)
+        manifest.write_text(json.dumps(dict(catalog, patches=[
+            dict(p, flare_revision=stack.REVISIONS["flare"]) if p is entry else p for p in catalog["patches"]])))
+        with self.assertRaisesRegex(ValueError, "pin or digest"):
+            export_fixes(self.text)
+
+    def test_vision_patch_is_bound_to_the_v075_recipes_pin(self):
+        self.assertIsNone(vision_patch(self.text))
+        entry = vision_patch(self.vision)
+        self.assertEqual(entry["path"], A16_075)
+        self.assertEqual(VISION_PATCHES[V075_FLARE], A16_075)
+        self.assertEqual(digest(self.root / A16_075), digest(ROOT / "patches/recipes-glm53-vision-a16.patch"))
+        manifest = self.root / "patches/MANIFEST.json"
+        catalog = json.loads(manifest.read_bytes())
+        manifest.write_text(json.dumps(dict(catalog, patches=[
+            dict(p, hyperflare_recipes_revision=stack.REVISIONS["hyperflare-recipes"]) if p["path"] == A16_075 else p
+            for p in catalog["patches"]])))
+        with self.assertRaisesRegex(ValueError, "vision patch"):
+            vision_patch(self.vision)
+
+    def test_patches_apply_with_the_recorded_digests(self):
+        """Each overlay patch's source and patched digests are those of the pinned upstream files."""
+        catalog = {p["path"]: p for p in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]}
+        expected = [*EXPORT_FIXES_BY_FLARE[V075_FLARE], (A16_075, None, None)]
+        sources = {IGN_075: "ignition/components/roce/_preparation.py",
+                   A16_075: "hyperflare_recipes/recipes/glm53/vision.py"}
+        for path, _, _ in expected:
+            entry = catalog[path]
+            patch = (ROOT / path).read_text()
+            self.assertEqual(entry["sha256"], digest(ROOT / path))
+            self.assertEqual(patch.count("+++ b/"), 1, path)
+            self.assertIn("+++ b/" + sources[path] + "\n", patch)
+            self.assertNotEqual(entry["source_sha256"], entry["patched_sha256"])
+
+    def test_cap_patch_and_serving_arm_revision(self):
+        catalog = {p["path"]: p for p in json.loads((ROOT / "patches/MANIFEST.json").read_bytes())["patches"]}
+        self.assertEqual(digest(ROOT / CAP_075), digest(ROOT / "patches/flare-075-mixed-prefill-cap.patch"))
+        self.assertEqual(catalog[CAP_075]["flare_binary_revision"], V075_FLARE)
+        self.assertEqual(catalog[CAP_075]["sha256"], digest(ROOT / CAP_075))
+        build = (ROOT / "scripts/flare_build_binary_arm.sh").read_text()
+        self.assertIn("stack-075/flare-mixed-prefill-cap", build)
+        # A v0.7.5 vision export needs a native arm built from the exporter revision itself.
+        arm_dir = self.root / "native"
+        arm_dir.mkdir()
+
+        def arm(revision):
+            binary = b"flare-" + revision.encode()
+            manifest = json.dumps({
+                "schema": 1, "kind": "upstream-binary-refresh", "flare_binary_revision": revision,
+                "binary_sha256": hashlib.sha256(binary).hexdigest(),
+                "lock_sha256": {"helios/Cargo.lock": "a" * 64, "flare-cli/Cargo.lock": "b" * 64},
+                "patch_path": CAP_075, "patch_sha256": digest(ROOT / CAP_075),
+                "supports_mixed_prefill_cap": True}).encode()
+            name = hashlib.sha256(manifest).hexdigest()
+            (arm_dir / name).mkdir()
+            (arm_dir / name / "manifest.json").write_bytes(manifest)
+            (arm_dir / name / "flare").write_bytes(binary)
+            return name, str(arm_dir / name / "flare")
+
+        good, good_bin = arm(V075_FLARE)
+        verify_native_arm(dict(self.vision, native_arm=good), [good_bin])
+        old, old_bin = arm(stack.REVISIONS["flare"])
+        with self.assertRaisesRegex(ValueError, "exporter revision"):
+            verify_native_arm(dict(self.vision, native_arm=old), [old_bin])
+        with self.assertRaisesRegex(ValueError, "exporter revision"):
+            verify_native_arm(dict(self.vision, native_arm="upstream"), ["flare"])
+
+
+if __name__ == "__main__":
+    unittest.main()

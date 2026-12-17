@@ -200,6 +200,50 @@
       "source": "ignition/components/roce/_preparation.py",
       "source_sha256": "54eca44d88f9a1353114ee6d7cbcc16891a427e19fff5d1f27f5182b399d59e6",
       "patched_sha256": "3f998874f920e51a7c2a10c0e64d78021ec9c893ae7c84f7a5ee579c1f6a3a72"
+    },
+    {
+      "name": "stack-075-flare-roce-load-programs-954",
+      "path": "patches/stack-075/flare-roce-load-programs-954.patch",
+      "sha256": "6a13402b12b719caeeb2582dfd76b48153f09a3d58bc4bc150ef3bb300045228",
+      "status": "export-fix",
+      "arms": [],
+      "purpose": "Open Flare PR #954 at head 49dbda62, ignition/components/roce/_preparation.py hunks verbatim (test hunks omitted): declare _PreparedRoce.__b12x_dependencies__ (the seven launcher fields) and call load_programs(programs) right after compile_roce, the contract FlashInfer #337 enforces. The only v0.7.4 export fix not yet merged upstream at Flare a0df39ba. Replace with the merged commit when one exists.",
+      "upstream": [
+        "https://github.com/NVIDIA/hyperflare-inference/pull/954"
+      ],
+      "upstream_commits": [
+        "49dbda62890df6bed5db382e7c912293c7f9f71d"
+      ],
+      "flare_revision": "a0df39ba0943e6fa75072600f3da433b0c1167f5",
+      "source": "ignition/components/roce/_preparation.py",
+      "source_sha256": "26e59b0f135350f9ebe88fbf96bd81013fafeacdfc29d38195b866aa3b229ab1",
+      "patched_sha256": "863b4c686e7b3ac2e42bcf60c258cb6a308be140bfc3268f8bc77f3ce94a9c93"
+    },
+    {
+      "name": "stack-075-recipes-glm53-vision-a16",
+      "path": "patches/stack-075/recipes-glm53-vision-a16.patch",
+      "sha256": "c3dc2e9e184aca9db1868d969fc82787a1ec7a4a8fe9e0ad940cd5138ddbdd9b",
+      "status": "candidate",
+      "arms": [],
+      "purpose": "Keep W4A16 GLM vision MLP and merger activations at A16 during native dense export. Same bytes as patches/recipes-glm53-vision-a16.patch; glm53/vision.py is unchanged between recipes d14ddc9c and ba577682.",
+      "hyperflare_recipes_revision": "ba5776820a0dca643d7e05670f39bd5b9db4b3a6",
+      "source_sha256": "127cc11373a3c3d2c5861c00be253524068304cb741702d9797f77ff439723b4",
+      "patched_sha256": "58925d0da536a23b51224688d3a3d957a547fda2172149eac910164c23d87363"
+    },
+    {
+      "name": "stack-075-flare-mixed-prefill-cap",
+      "path": "patches/stack-075/flare-mixed-prefill-cap.patch",
+      "sha256": "0714e51279fad1b7e18ab31789039975ea16e540000a316a547902203ad87029",
+      "status": "candidate",
+      "arms": [],
+      "flare_binary_revision": "a0df39ba0943e6fa75072600f3da433b0c1167f5",
+      "purpose": "The v0.7.5 decode-aware prefill cap (same bytes as patches/flare-075-mixed-prefill-cap.patch, which pins 395a4a21) for the serving binary of the v0.7.5 export stack at a0df39ba; applies cleanly there.",
+      "upstream": [
+        "https://github.com/NVIDIA/hyperflare-inference/pull/1155"
+      ],
+      "upstream_commits": [
+        "c8629234319370c4ed6f7b2d49ce51ac9476da9e"
+      ]
     }
   ]
 }
