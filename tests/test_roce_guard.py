@@ -62,6 +62,7 @@ class RoceGuardTests(unittest.TestCase):
         cmd = seen[0]
         self.assertEqual(cmd[cmd.index("-u") + 1], "b12x-flare@1.service")
         self.assertIn("-b", cmd)
+        self.assertIn("--user", cmd)
 
     def test_week_boundary(self):
         self.assertNotIn("severity", self.sample(604800))
