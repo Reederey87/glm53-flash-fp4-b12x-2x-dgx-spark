@@ -217,7 +217,11 @@ def roce_sample(root, rank):
     phrase = 'sequence space exhausted'
     log = root / 'logs' / f'serve-rank{rank}.log'
     hit = subprocess.run(['grep', '-Fiq', phrase, str(log)], timeout=4, capture_output=True)
-    journal = subprocess.run(['journalctl', '--user', '-b', '--no-pager', '-q', '-n', '1',
+    # Message text is not indexed, so an unscoped --grep reads the whole boot's journal; on the
+    # worker that passed the 4 s budget (scan_error since 2026-12-16). The exact unit name is an
+    # indexed match. The rank's output itself goes to the log file above (StandardOutput=append).
+    journal = subprocess.run(['journalctl', '--user', '-b', '-u', f'b12x-flare@{rank}.service',
+                              '--no-pager', '-q', '-n', '1',
                               '-g', phrase, '--case-sensitive=no', '-o', 'cat'],
                              timeout=4, capture_output=True)
     exhausted = hit.returncode == 0 or bool(journal.stdout)

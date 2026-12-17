@@ -42,6 +42,27 @@ class RoceGuardTests(unittest.TestCase):
         self.assertEqual(result["severity"], "CRITICAL")
         self.assertTrue(result["sequence_exhausted"])
 
+    def test_journal_scan_is_scoped_to_the_rank_unit(self):
+        seen = []
+        run = subprocess.run
+
+        def dispatch(cmd, **kwargs):
+            if cmd[0] == "journalctl":
+                seen.append(cmd)
+                return subprocess.CompletedProcess(cmd, 1, b"", b"")
+            return run(cmd, **kwargs)
+
+        self.root.joinpath("logs/serve-rank1.log").write_text("healthy\n")
+        with (
+            patch.object(guard, "native_uptime", return_value=60),
+            patch.object(subprocess, "run", side_effect=dispatch),
+        ):
+            sample = guard.roce_sample(self.root, 1)
+        self.assertNotIn("scan_error", sample)
+        cmd = seen[0]
+        self.assertEqual(cmd[cmd.index("-u") + 1], "b12x-flare@1.service")
+        self.assertIn("-b", cmd)
+
     def test_week_boundary(self):
         self.assertNotIn("severity", self.sample(604800))
         sample = self.sample(604801)
