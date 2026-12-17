@@ -6,8 +6,8 @@ endpoint, built on NVIDIA's native **Flare** engine, with everything pinned, tes
 
 ## Why Use This Kit
 
-- **A frontier-class model on your desk.** Two Sparks linked by a pair of QSFP cables serve the
-  whole 320B model. You need no datacenter GPUs and no cloud account.
+- **A 320B model on your desk.** Two Sparks linked by a pair of QSFP cables serve the whole model
+  locally. You need no datacenter GPUs and no cloud API.
 - **Sees and reads.** Send text, or text with PNG, JPEG, WebP or GIF images, to the same chat API.
 - **Huge working memory.** About **6.6M tokens** of GPU KV cache, enough for about six full 1M-token
   conversations behind 4 serving slots.
@@ -15,20 +15,23 @@ endpoint, built on NVIDIA's native **Flare** engine, with everything pinned, tes
   3-token speculative decoding. Long prompts load at **2,390–2,590 tok/s**.
 - **Smooth when busy.** A decode-aware prefill cap keeps streaming replies flowing while someone
   else sends a long prompt: p99 gap **485 ms**.
-- **Remembers across restarts.** A 200 GiB per node NVMe prefix cache with lossless compression
-  brings long conversations back without recomputing them.
-- **Runs itself.** It starts on boot, a bounded watchdog heals it, and it has strict config
-  validation, a drift checker across both nodes, Prometheus alert rules and rollback to earlier builds.
-- **Reproducible.** Every binary, model export and patch is pinned by SHA-256, and every number below
-  comes with a receipt.
+- **Fast resume after restarts.** A 200 GiB per node NVMe prefix cache with lossless compression
+  (kept up to 7 days) means a long conversation sent again does not have to be recomputed from scratch.
+- **Automated operations.** It starts on boot, and a bounded watchdog restarts an unhealthy server
+  (up to 3 times in 6 hours). Strict config validation, a drift checker across both nodes, Prometheus
+  alert rules and rollback to earlier builds are included.
+- **Reproducible.** Every binary, model export and patch is pinned by SHA-256, and every measured
+  number below comes with a receipt.
 
 ---
 
 ## Performance
 
 Measured live on 2× DGX Spark with [`scripts/flare_bench.py`](scripts/flare_bench.py) (3 repetitions,
-200-token chat replies, temperature 1.0, top-p 0.95, fixed MTP-3, 4 slots). Total tok/s is all
-reply tokens divided by the batch wall time, including time to first token
+200-token chat replies, temperature 1.0, top-p 0.95, 4 slots; MTP-3 = fixed 3-token speculative
+decoding). Tables show medians of the 3 runs. Total tok/s is all reply tokens divided by the batch
+wall time, including time to first token; per request counts only the streaming part after the first
+token, so it can be higher than the total at one request
 ([receipts](receipts/flare-vision-075-20261217/README.md)).
 
 **Decode**
@@ -40,7 +43,8 @@ reply tokens divided by the batch wall time, including time to first token
 | 4 | **74.4 / 77.5** | 21.1 / 21.9 | 2.75 / 2.90 |
 | 8 *(queued behind 4 slots)* | **75.0 / 75.9** | 20.3 / 20.4 | 2.76 / 2.88 |
 
-**Cold prefill** (unique prompts, no cache hits; prompt tokens ÷ slowest time to first token)
+**Cold prefill**, total tok/s across the batch (unique prompts, no cache hits; all prompt tokens ÷ slowest
+time to first token)
 
 | Prompt length | 1 request | 2 | 4 | 8 *(4 slots)* |
 |---|---:|---:|---:|---:|
@@ -81,8 +85,8 @@ EOF
 
 | Limit | Value |
 |---|---|
-| Formats | PNG, JPEG, WebP, GIF; several images per request |
-| Per image | up to 32 MiB and 67 megapixels; larger images are shrunk to at most 8,192 image tokens, not refused |
+| Formats | PNG, JPEG, still WebP and GIF (animated ones are refused); several images per request |
+| Per image | up to 32 MiB and 67 megapixels (bigger files are refused). Within that, large images are shrunk to at most 8,192 image tokens |
 | Refused | `http(s)://` links, broken data, a bare image token (HTTP 400); an oversized request (HTTP 413) |
 | Processing | one image at a time; other images wait their turn |
 
@@ -123,8 +127,10 @@ EOF
 ## Quick-Start Deployment Guide (Fresh 2× DGX Spark Cluster)
 
 The steps below build the text-only configuration (Flare `571a4471` + cap patch, core exported with
-`hyperflare-recipes@339ca580`). For image input, build and export with the v0.7.5 stack above as
-recorded in the [build kit](receipts/flare-vision-075-20261217/window-kit/).
+`hyperflare-recipes@339ca580`). For image input, build and export with the v0.7.5 stack above. The
+scripts used to do that on this cluster are kept as a reference: the [build kit](receipts/flare-vision-075-20261217/window-kit/) and
+the [switch kit](receipts/flare-vision-075-20261217/deploy-kit/). They upgrade an existing text-only cluster; they are not a
+fresh-install script.
 
 ### Prerequisites (Both Nodes)
 
@@ -268,7 +274,7 @@ curl --fail http://127.0.0.1:8001/v1/chat/completions \
   }'
 ```
 
-To send images, see [Image Input](#image-input). Omit `reasoning_effort` for the checkpoint's **Max** default (`low` / `high` / `max` are also supported).
+On a build exported with image input, see [Image Input](#image-input) to send images. Omit `reasoning_effort` for the checkpoint's **Max** default (`low` / `high` / `max` are also supported).
 Access is bounded by loopback (`:8001`) or Tailscale (`:8000`) — see [`docs/67-tailscale-client-access.md`](docs/67-tailscale-client-access.md).
 
 ---
