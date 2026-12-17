@@ -1,0 +1,93 @@
+{
+  "created": 1797528865,
+  "temperature": 0.95,
+  "limits": {
+    "max_images_per_prompt": 1048576,
+    "max_image_tokens_per_image": 8192,
+    "max_image_tokens_per_prompt": 1048576,
+    "image_feature_window_tokens": 8192,
+    "max_image_pixels": 67108864,
+    "max_image_bytes": 33554432
+  },
+  "modalities": [
+    "text",
+    "image"
+  ],
+  "phase": "solo",
+  "run": "vision-eval-20261215",
+  "passed": true,
+  "solo": [
+    {
+      "input_sha256": "2e49c27eddd40cb9284a29ed8d9ea6a797eb68f7b3e9d03005ce410a21ee8e2c",
+      "output_sha256": "95776224a01108503cd0dccca95fbb958e825a62429c564a4f7c7cdcf98896f1",
+      "image_tokens": 2691,
+      "cached_tokens": 0,
+      "prompt_tokens": 2728,
+      "completion_tokens": 82,
+      "thinking_token_budget": 64,
+      "reasoning_tokens": 52,
+      "work": {
+        "tower": 1,
+        "restore": 1,
+        "prepared": 1,
+        "disk": 0,
+        "stored": 2,
+        "errors": 0
+      }
+    },
+    {
+      "input_sha256": "820f402dc997fd98413e0382914ff88ba21e464d191fbb7e82d776cec1fda344",
+      "output_sha256": "e564a6aa20824ca87306a654cb470cc3e3647ffde37eaba6b6a0d53f9605eca6",
+      "image_tokens": 2691,
+      "cached_tokens": 0,
+      "prompt_tokens": 2728,
+      "completion_tokens": 98,
+      "thinking_token_budget": 64,
+      "reasoning_tokens": 64,
+      "work": {
+        "tower": 1,
+        "restore": 1,
+        "prepared": 1,
+        "disk": 0,
+        "stored": 2,
+        "errors": 0
+      }
+    },
+    {
+      "input_sha256": "a901b22673b819523a01de7ca0f0e1f038ee64aa7465848742c7932b78bf0e1f",
+      "output_sha256": "862cdea593fd276c73ae4e260c09660272aa981536831cb6974beb05c0f8a6d7",
+      "image_tokens": 2691,
+      "cached_tokens": 0,
+      "prompt_tokens": 2728,
+      "completion_tokens": 103,
+      "thinking_token_budget": 64,
+      "reasoning_tokens": 64,
+      "work": {
+        "tower": 1,
+        "restore": 1,
+        "prepared": 1,
+        "disk": 0,
+        "stored": 2,
+        "errors": 0
+      }
+    },
+    {
+      "input_sha256": "240d1ea4b06b44d9d6e822096d384e6b1459bb3b8637309eef2bcfecd6c2d69f",
+      "output_sha256": "1f7a72139797a05e240fe9574d340e698049252b89fff49f5efc958a2651e5e1",
+      "image_tokens": 2691,
+      "cached_tokens": 0,
+      "prompt_tokens": 2728,
+      "completion_tokens": 94,
+      "thinking_token_budget": 64,
+      "reasoning_tokens": 64,
+      "work": {
+        "tower": 1,
+        "restore": 1,
+        "prepared": 1,
+        "disk": 0,
+        "stored": 2,
+        "errors": 0
+      }
+    }
+  ]
+}

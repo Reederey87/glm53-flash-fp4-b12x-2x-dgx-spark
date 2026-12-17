@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 559, in <module>
+    main()
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 545, in main
+    mixed(f"{tag}-mix-{i}", s, limits, args.baseline_p99_s)
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 492, in mixed
+    rows, work = measure(run)
+                 ^^^^^^^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 244, in measure
+    result = call()
+             ^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 490, in run
+    return overlap(rows, image | {"size": size}, baseline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 426, in overlap
+    require(
+  File "/home/nvidia/b12x-flare/local/vision-eval-20261215/w2/client/scripts/flare_vision_smoke.py", line 35, in require
+    raise ValueError(reason)
+ValueError: image stalled or outlasted text

@@ -1,0 +1,9 @@
+{
+  "core_primary": "/home/nvidia/b12x-flare/cores/models/nvidia_2FGLM-5.3-Flash-FP4-Local/gb10-tp2-202612171726/model.safetensors",
+  "core_primary_sha256": "2e59a8cc55393659ba583f6088bd1114c4dff1346069fa0cdf3fc3470f39944a",
+  "publisher_profile_sha256": "5bd9b5230ab5baa2309757caf7056ba61c31575b2a4592e22f2388230e238865",
+  "key_fingerprint": "9d18db4d422c26c4a543d9987f8531c7dbbf0c9312c563d562a65576d5adcbcb",
+  "core_id": "cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547",
+  "export_receipt": "/home/nvidia/b12x-flare/local/export-rank0-d3ce5264af53431d850f0a8873107b48.json",
+  "export_receipt_sha256": "ab3da377be38c1a2f9c96c76ebe19f7b7e439574e8a24b37ac0b0caaba279db4"
+}

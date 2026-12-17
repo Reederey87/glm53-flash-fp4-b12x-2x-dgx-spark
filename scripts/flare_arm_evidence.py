@@ -20,7 +20,12 @@ WIRE_LAYOUTS = {
     "a0df39ba0943e6fa75072600f3da433b0c1167f5": 11,
 }
 # Exported proxy contract, distinct from the highest ABI supported by a binary.
-CORE_ABIS = {"613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae": 14}
+CORE_ABIS = {
+    "613673456e58fdcb356ff23a6b6374f2cdefea1acae21f167497427a27973aae": 14,
+    # stack-075 exports (Flare a0df39ba, FlashInfer 2a609f33, recipes ba577682), 2026-12-17.
+    "24b398228040ee92734f431735c05fe8d871915d56c457192ce64edc31746421": 15,  # text
+    "cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547": 15,  # vision (production)
+}
 
 
 def device_read():

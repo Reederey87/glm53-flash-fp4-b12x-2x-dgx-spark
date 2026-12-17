@@ -1,0 +1,17 @@
+{
+  "phases": {
+    "solo": {
+      "rc": 0
+    },
+    "matrix": {
+      "rc": 1
+    },
+    "replay": {
+      "rc": -1
+    },
+    "coco": {
+      "rc": -1
+    }
+  },
+  "coco_passed": false
+}

@@ -1,0 +1,111 @@
+{
+  "speed": {
+    "per_request_prefill_tok_s": {
+      "median_pct": {
+        "cp0": 1.26,
+        "cp3": 0.9
+      },
+      "points_below_-4_both": [],
+      "verdict": "PASS"
+    },
+    "aggregate_prompt_tok_s": {
+      "median_pct": {
+        "cp0": 1.44,
+        "cp3": 0.9
+      },
+      "points_below_-4_both": [],
+      "verdict": "PASS"
+    },
+    "aggregate_tok_s": {
+      "median_pct": {
+        "cp0": 7.98,
+        "cp3": 6.81
+      },
+      "points_below_-4_both": [
+        [
+          2,
+          "prose"
+        ]
+      ],
+      "verdict": "INCONCLUSIVE"
+    },
+    "per_request_decode_tok_s": {
+      "median_pct": {
+        "cp0": 3.15,
+        "cp3": 1.49
+      },
+      "points_below_-4_both": [
+        [
+          2,
+          "prose"
+        ]
+      ],
+      "verdict": "INCONCLUSIVE"
+    },
+    "acceptance_length": {
+      "median_pct": {
+        "cp0": 0.41,
+        "cp3": -1.11
+      },
+      "points_below_-4_both": [],
+      "verdict": "PASS"
+    },
+    "draft_accept_rate": {
+      "median_pct": {
+        "cp0": 0.61,
+        "cp3": -1.21
+      },
+      "points_below_-4_both": [],
+      "verdict": "PASS"
+    }
+  },
+  "c8_aggregate_decode_and_e2e": {
+    "median_pct": {
+      "cp0": 6.71,
+      "cp3": 6.59
+    },
+    "points_below_-4_both": [],
+    "verdict": "PASS"
+  },
+  "mixed_overlap_p99_ms": 484.85,
+  "mixed_pass": true,
+  "capacity": {
+    "pools": {
+      "deploy": 6601216,
+      "vm": 6577152,
+      "vr": null
+    },
+    "ratio_to_C_mean": {
+      "deploy": 0.9864,
+      "vm": 0.9828
+    },
+    "pass": false
+  },
+  "images": {
+    "phases": {
+      "solo": {
+        "rc": 0
+      },
+      "matrix": {
+        "rc": 1
+      },
+      "replay": {
+        "rc": -1
+      },
+      "coco": {
+        "rc": -1
+      }
+    },
+    "coco_passed": false
+  },
+  "images_pass": false,
+  "inconclusive": [
+    "aggregate_tok_s",
+    "per_request_decode_tok_s"
+  ],
+  "revert_reasons": [
+    "capacity",
+    "images"
+  ],
+  "decision": "REVERT"
+}
