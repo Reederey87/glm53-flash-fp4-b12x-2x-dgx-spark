@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, "scripts")
 import flare_compare as bench
 import flare_mixed_compare as mixed
+from flare_arrival_bench import during, summarize as arrival_summary
 
 live = Path(sys.argv[1])
 EPS = 1e-9  # floating-point slack at the -2 / -4 boundaries
@@ -27,22 +28,42 @@ def pool_of(path):
     return int(rows[0][1])
 
 
+def arrivals_of(d):
+    """Recomputed from the raw rows, never from the client's own summary: each rep has one cold prompt, one full
+    decode and every arrival index once; overlap is judged from that rep's decode delivery times. Returns the
+    manifest, the summary and the request fingerprints (which must match between arms)."""
+    lines = [json.loads(x) for x in (d / "arrival.jsonl").read_text().splitlines()]
+    manifests = [x["manifest"] for x in lines if "manifest" in x]
+    assert len(manifests) == 1 and sum("summary" in x for x in lines) == 1, "arrival receipt incomplete"
+    man = manifests[0]
+    rows = [x for x in lines if "kind" in x]
+    assert len(rows) == man["reps"] * (man["arrivals"] + 2), "arrival rows missing or extra"
+    judged = []
+    for rep in range(man["reps"]):
+        mine = [x for x in rows if x["rep"] == rep]
+        decodes = [x for x in mine if x["kind"] == "decode"]
+        assert len(decodes) == 1 and sum(x["kind"] == "cold" for x in mine) == 1, f"rep {rep}: cold or decode missing"
+        deliveries = decodes[0]["delivery_times_s"]
+        assert decodes[0]["completion_tokens"] == man["decode_tokens"] and deliveries, f"rep {rep}: decode incomplete"
+        arr = sorted((x for x in mine if x["kind"] == "arrival"), key=lambda x: x["index"])
+        assert [x["index"] for x in arr] == list(range(man["arrivals"])), f"rep {rep}: arrivals missing"
+        judged += [dict(x, during_decode=during(x, deliveries)) for x in arr]
+    requests = sorted(((x["kind"], x["rep"], x.get("index"), x["input_sha256"]) for x in rows), key=str)
+    return man, arrival_summary(judged, man["limit_s"]), requests
+
+
 def arm(d):
     m, rows = bench.load(d / "speed.jsonl", "flare")
     m.pop("arm_evidence", None)
     mix = mixed.load(d / "mixed.jsonl", "balanced")
-    during = []
+    gaps = []
     for (rep, case, key), r in mix[1].items():
         if not key.startswith("decode"):
             continue
         a, b = mix[2][rep, case]["overlap"]["prompt_interval_s"]
         t = r["delivery_times_s"]
-        during += [(v - u) * 1000 for u, v in zip(t, t[1:]) if a <= u <= v <= b]
-    arrival = [json.loads(x) for x in (d / "arrival.jsonl").read_text().splitlines()]
-    summary = [x["summary"] for x in arrival if "summary" in x]
-    manifest = [x["manifest"] for x in arrival if "manifest" in x]
-    assert len(summary) == 1 and len(manifest) == 1
-    return (m, rows), mix, p99(during), (manifest[0], summary[0])
+        gaps += [(v - u) * 1000 for u, v in zip(t, t[1:]) if a <= u <= v <= b]
+    return (m, rows), mix, p99(gaps), arrivals_of(d)
 
 
 def e2e_c8(rows):
@@ -68,10 +89,10 @@ def family(changes):
     return {"median_pct": round(med, 2), "points_below_-4": below4, "verdict": verdict}
 
 
-T, t_mix, t_p99, (t_arr_manifest, t_arrival) = arm(live / "t")
-V, v_mix, v_p99, (v_arr_manifest, v_arrival) = arm(live / "v")
+T, t_mix, t_p99, (t_arr_manifest, t_arrival, t_requests) = arm(live / "t")
+V, v_mix, v_p99, (v_arr_manifest, v_arrival, v_requests) = arm(live / "v")
 mixed.compare(v_mix, t_mix)  # same mixed workload: manifest, inputs and prompt counts
-assert t_arr_manifest == v_arr_manifest, "arrival clients differ between arms"
+assert t_arr_manifest == v_arr_manifest and t_requests == v_requests, "arrival clients differ between arms"
 points = bench.compare(V, T)
 speed = {}
 for metric in ("per_request_prefill_tok_s", "aggregate_prompt_tok_s", "aggregate_tok_s", "per_request_decode_tok_s",

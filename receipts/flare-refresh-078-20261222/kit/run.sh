@@ -4,6 +4,8 @@
 # measures T (fresh store; 3 starts) and V (fresh throwaway store; 2 starts) with the same clients, restores V with
 # its original store (v3), and writes the verdict. It always ends on V: adopting T is a separate owner decision.
 # Any failure, or stopping this unit, returns production to V; it acts only on owner invocations it found or started.
+# A stop request during a switch is acted on when that switch ends (every switch step has a deadline). A window that
+# ends before its verdict still writes live/verdict.json: REJECT (a client failed, or T failed) or INCOMPLETE.
 source "$(dirname "$0")/common.sh"
 export PYTHONPATH=$PWD/scripts REFRESH_078_RUN=1
 id=$1
@@ -42,7 +44,7 @@ bg() { # LOG CMD...: run CMD in the background so a stop request can interrupt i
 guarded() { # NAME LIMIT_S DIR CMD...: CMD in DIR under guard.sh and a wall-clock limit; output to $out/NAME.log
  local name=$1 limit=$2 dir=$3; shift 3
  stopping
- (cd "$dir" && exec timeout -s TERM "$limit" "$@") > "$out/$name.log" 2>&1 &
+ (cd "$dir" && exec timeout -k 60 -s TERM "$limit" "$@") > "$out/$name.log" 2>&1 &
  local job=$!
  child=$job
  bash "$e/guard.sh" "$job" "$id" "$out/$name-memory" &
@@ -51,6 +53,7 @@ guarded() { # NAME LIMIT_S DIR CMD...: CMD in DIR under guard.sh and a wall-cloc
  reap "$guard" || rc=1
  child=
  echo "$(date -u +%FT%TZ) $name rc=$rc"
+ [[ $rc == 0 || $term != 0 ]] || echo "$name rc=$rc" >> "$out/failed"
  stopping
  return "$rc"
 }
@@ -71,14 +74,14 @@ v_ok() { # production is V on both ranks with its original store, decision and p
  done
  curl -m 8 -fsS localhost:8001/health | jq -e '.status=="ok"' > /dev/null
 }
-switch() { # LABEL VARIANT STORE: one fenced switch; follow the new owner; settle 120 s under the stop rules
+switch() { # LABEL VARIANT STORE: one fenced switch; follow the invocation that switch started; settle 120 s
  stopping
- local rc=0
+ local rc=0 d
  bash "$e/switch.sh" "$1" "$2" "$3" "$id" > "$out/switch-$1.log" 2>&1 || rc=$?
- id=$(systemctl --user show "$owner" -p InvocationID --value)
- [[ $rc == 0 && $id =~ ^[0-9a-f]{32}$ ]] && owned "$id" || { echo "switch $1 failed rc=$rc"; return 1; }
- local d
- d=$(ls -d "$e"/switch-"$1"-* | tail -1)
+ d=$(ls -d "$e"/switch-"$1"-* 2>/dev/null | tail -1)
+ [[ $rc == 0 && -n $d && -s $d/started-id ]] || { echo "switch $1 failed rc=$rc"; return 1; }
+ id=$(tail -1 "$d/started-id")
+ [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$id" ]] && owned "$id" || { echo "switch $1: owner is not its start"; return 1; }
  cp "$d/pool.txt" "$out/$1-pool"
  cp "$d/smoke.json" "$out/$1-smoke.json"
  local _
@@ -116,6 +119,13 @@ finish() {
  set +e
  [[ -z $child ]] || kill -TERM "$child" 2>/dev/null
  echo "$(date -u +%FT%TZ) run exit rc=$rc phase=$phase verdict=$decision"
+ # The window ended before its verdict: say so in the verdict receipt (adopt accepts neither of these).
+ if [[ $phase =~ ^(t|v|restore|verdict)$ && ! -s $out/verdict.json ]]; then
+  why=INCOMPLETE
+  if [[ -s $out/failed || ( $rc != 143 && $phase =~ ^(t|verdict)$ ) ]]; then why=REJECT; fi
+  jq -n --arg d "$why" --arg p "$phase" --argjson rc "$rc" --arg f "$(cat "$out/failed" 2>/dev/null)" \
+   '{decision: $d, ended_early: true, phase: $p, rc: $rc, failed_steps: $f, observed_kv_tokens: null}' > "$out/verdict.json"
+ fi
  if [[ -e $e/manual ]]; then echo "manual recovery required ($(cat "$e/manual")); not touching production"; exit 4; fi
  if [[ -e $marker && ! $(cat "$marker") =~ $ours ]]; then
   echo "foreign marker ($(cat "$marker")); not touching production" | tee "$e/manual"; exit 2
@@ -135,8 +145,7 @@ finish() {
   peerq "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" || true
   [[ $(cat "$marker" 2>/dev/null) == refresh-078-build ]] && rm "$marker"
   systemctl --user reset-failed "$owner" 2>/dev/null
-  systemctl --user start "$owner"
-  systemctl --user show "$owner" -p InvocationID --value >> "$e/owned-ids"
+  start_owner "$e/owned-ids"
   systemctl --user start "$watch.timer"
   v_ok && { echo "build phase ended; V restarted unchanged"; exit $(( rc == 0 ? 3 : rc )); }
  fi
@@ -175,7 +184,7 @@ systemctl --user stop "$owner"
 [[ $(systemctl --user show b12x-flare@0.service -p ActiveState --value) =~ ^(inactive|failed)$ ]]
 [[ $(peerq 'systemctl --user show b12x-flare@1.service -p ActiveState --value') =~ ^(inactive|failed)$ ]]
 stopping
-bg "$out/build.log" timeout -s TERM 7200 bash "$e/build.sh"
+bg "$out/build.log" timeout -k 120 -s TERM 7200 bash "$e/build.sh"
 echo "$(date -u +%FT%TZ) build passed: T arm $(tarm)"
 stopping
 # 1. T: fresh store (V's store kept aside on each host), startup smoke 8/8 with the image check, then the clients.

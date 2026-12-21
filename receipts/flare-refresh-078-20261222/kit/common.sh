@@ -15,9 +15,11 @@ trev=4c89a8c92da7b4f54bf927141b76bcf8487c9c3d
 core=cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547
 tok=/home/nvidia/.cache/huggingface/hub/models--nvidia--GLM-5.3-Flash-FP4-Local/snapshots/76348ddb2be2e35e39ecfc00e75dc07703f4f3d5/tokenizer.json
 client=local/vision-eval-20261215/w2/client
-peer() { ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 nvidia@192.168.177.11 "cd $PWD && $1"; }
+# Every worker command has a deadline (local, then KILL); a remote command that can outlive its ssh carries its own
+# remote timeout too (rank.sh), and the per-rank lock makes a retry wait for it.
+peer() { timeout -k 10 "${PEER_LIMIT:-1200}" ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 nvidia@192.168.177.11 "cd $PWD && $1"; }
 # Bounded probe of the worker (guards and checks): a stuck ssh command cannot hold a guard.
-peerq() { timeout 20 ssh -n -o BatchMode=yes -o ConnectTimeout=10 nvidia@192.168.177.11 "cd $PWD && $1"; }
+peerq() { timeout -k 5 20 ssh -n -o BatchMode=yes -o ConnectTimeout=10 nvidia@192.168.177.11 "cd $PWD && $1"; }
 mem_ok() { # MemFree >= 1.5 GiB on both hosts
  local q='awk "/^MemFree:/{print \$2}" /proc/meminfo' h w
  h=$(bash -c "$q") && w=$(peerq "$q") || return 1
@@ -39,3 +41,18 @@ install_atomic() { # src dst
 backup_ok() { (cd "$e" && sha256sum --quiet -c backup.sha256) && (cd "$e/before" && sha256sum --quiet -c ../snapshot.sha256); }
 # The T arm built in this window; empty until build.sh has run on this rank.
 tarm() { [[ -s $e/stock/artifact.json ]] && jq -er .arm "$e/stock/artifact.json"; }
+# Start the owner and append the invocation this start created to each LEDGER file. Nothing is recorded when the start
+# fails, or when the active invocation left the inactive state before this start began (someone else's start won).
+start_owner() { # LEDGER...
+ local t0 rc=0 k v id= st= since= f
+ t0=$(py -c 'import time; print(time.monotonic_ns() // 1000)') || return 1
+ systemctl --user start "$owner" || rc=$?
+ [[ $rc == 0 ]] || return "$rc"
+ while IFS='=' read -r k v; do
+  case $k in InvocationID) id=$v;; ActiveState) st=$v;; InactiveExitTimestampMonotonic) since=$v;; esac
+ done < <(systemctl --user show "$owner" -p InvocationID -p ActiveState -p InactiveExitTimestampMonotonic)
+ if [[ ! $id =~ ^[0-9a-f]{32}$ || $st != active || ! $since =~ ^[0-9]+$ || $since -lt $t0 ]]; then
+  echo "owner invocation ${id:-none} ($st, since $since < $t0?) is not this start's: not recorded"; return 1
+ fi
+ for f; do echo "$id" >> "$f"; done
+}

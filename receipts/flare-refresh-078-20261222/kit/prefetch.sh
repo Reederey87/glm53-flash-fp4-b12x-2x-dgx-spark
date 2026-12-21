@@ -7,8 +7,9 @@ source "$(dirname "$0")/common.sh"
 # Serving headroom is small (~2.4 GB available): refuse to start below 1.5 GiB and cap the fetch's memory.
 awk '/^MemAvailable:/ {exit !($2 >= 1572864)}' /proc/meminfo
 budget=(systemd-run --user --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 --)
-git clone -q --no-checkout "$e/flare.bundle" "$e/prefetch"
-git -C "$e/prefetch" -c advice.detachedHead=false checkout -q --detach "$trev"
+# Every step that touches the bundle or the crates runs inside the same 1 GiB scope.
+"${budget[@]}" git clone -q --no-checkout "$e/flare.bundle" "$e/prefetch"
+"${budget[@]}" git -C "$e/prefetch" -c advice.detachedHead=false checkout -q --detach "$trev"
 [[ $(git -C "$e/prefetch" rev-parse HEAD) == "$trev" ]]
 source scripts/flare_env.sh
 export CUDA_VISIBLE_DEVICES=
@@ -26,6 +27,6 @@ tr '\0' '\n' < "/proc/$pid/cmdline" | tail -n +2 | awk '$0 == "--scheduler-mixed
 if grep -qxF -- --scheduler-mixed-prefill-max-tokens "$e/parse-argv.tmp"; then exit 1; fi
 mv "$e/parse-argv.tmp" "$e/parse-argv"
 peerq "test -d $e"
-scp -q "$e/parse-argv" nvidia@192.168.177.11:"$PWD/$e/parse-argv"
+timeout -k 5 60 scp -q "$e/parse-argv" nvidia@192.168.177.11:"$PWD/$e/parse-argv"
 [[ $(peerq "sha256sum < $e/parse-argv") == "$(sha256sum < "$e/parse-argv")" ]]
 echo "crates for $trev cached offline; $(grep -c '^--' "$e/parse-argv") flags recorded for the parse probe"

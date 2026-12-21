@@ -1,10 +1,12 @@
 # Usage: bash switch.sh LABEL t|v fresh|keep|original EXPECTED_OWNER|- [OBSERVED_KV_TOKENS]   (head)
 # One fenced production switch. It stops only an owner that is down, or active as this window's T or V under the
-# expected invocation (inside run.sh: also one this window started); a planned switch of a healthy owner first waits
+# expected invocation or one this switch started itself (inside run.sh it must also be one the window owns); the
+# check is repeated immediately before every stop, failback included. A planned switch of a healthy owner first waits
 # up to 10 min for in-flight requests. Any failure after the stop fails back to V (original store) and starts it,
-# with retries; an unverified result writes $e/manual and automation waits for a person.
+# with retries; an unverified result writes $e/manual and automation waits for a person. Every step has a deadline.
 # Legal: t1 t fresh | t2 t keep | t3 t keep | v1 v fresh | v2 v keep | v3 v original | revert v original |
-#        adopt t fresh OBSERVED (OBSERVED = the verdict's observed_kv_tokens; adopt needs the owner's go).
+#        adopt t fresh OBSERVED (OBSERVED = the verdict's observed_kv_tokens; adopt needs the owner's go recorded in
+#        $e/live/owner-go.json as {"date": "YYYY-MM-DD", "words": "..."}).
 source "$(dirname "$0")/common.sh"
 name=$1 variant=$2 store=$3 expected_owner=$4 observed=${5:-}
 case "$name $variant $store" in
@@ -13,8 +15,9 @@ case "$name $variant $store" in
 esac
 [[ $expected_owner =~ ^[0-9a-f]{32}$ || $expected_owner == - ]]
 if [[ $name == adopt ]]; then
- # The adopt baseline is the verdict's, never a free number.
- jq -e --argjson o "${observed:-0}" '.observed_kv_tokens==$o and (.decision=="ADOPT-READY" or .decision=="REVIEW")' "$e/live/verdict.json" > /dev/null
+ # The adopt baseline is the verdict's, never a free number; a REVIEW adopt carries its inconclusive gates.
+ jq -e --argjson o "${observed:-0}" '.observed_kv_tokens==$o and (.decision=="ADOPT-READY" or (.decision=="REVIEW" and (.inconclusive|length)>0))' "$e/live/verdict.json" > /dev/null
+ jq -e '(.date|test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and (.words|type=="string" and length>0)' "$e/live/owner-go.json" > /dev/null
 else
  [[ -z $observed ]]
 fi
@@ -26,10 +29,18 @@ peer "cd $e && sha256sum --quiet -c SHA256SUMS && test -s store-id-1 && test -s 
 [[ -s $e/store-id-0 && -s $e/preflight-0.json && ! -e $e/manual ]]
 out=$e/switch-$name-$(date -u +%s)
 mkdir "$out"
+startfile=$out/started-id   # the invocations this switch started (failback included)
+if [[ $name == adopt ]]; then
+ # The same adopt record on both ranks: the verdict's decision and inconclusive gates, its digest and the owner's go.
+ jq -n --slurpfile v "$e/live/verdict.json" --slurpfile g "$e/live/owner-go.json" --arg s "$(sha256sum < "$e/live/verdict.json" | cut -c1-64)" \
+  '{decision: $v[0].decision, inconclusive: $v[0].inconclusive, observed_kv_tokens: $v[0].observed_kv_tokens, verdict_sha256: $s, owner_go: $g[0]}' > "$e/adopt.json"
+ timeout -k 5 60 scp -q "$e/adopt.json" nvidia@192.168.177.11:"$PWD/$e/adopt.json"
+ [[ $(peerq "sha256sum < $e/adopt.json") == "$(sha256sum < "$e/adopt.json")" ]]
+fi
 both() { # LABEL VARIANT STORE [OBSERVED]: worker first, then head; both must agree on arm, core, recipe, decision, pin
  local a b x y
- a=$(peer "bash $e/rank.sh 1 $1 $2 $3 ${4:-}" | tail -1)
- b=$(bash "$e/rank.sh" 0 "$1" "$2" "$3" ${4:+"$4"} | tail -1)
+ a=$(peer "timeout -k 30 1140 bash $e/rank.sh 1 $1 $2 $3 ${4:-}" | tail -1)
+ b=$(timeout -k 30 1140 bash "$e/rank.sh" 0 "$1" "$2" "$3" ${4:+"$4"} | tail -1)
  echo "$a"; echo "$b"
  x=$(jq -ceS '{arm, core, recipe, decision, pin}' <<<"$a") || return 1
  y=$(jq -ceS '{arm, core, recipe, decision, pin}' <<<"$b") || return 1
@@ -47,19 +58,21 @@ quiet() { # owner, watchdog, both ranks and both prepare units are down
   [[ $s =~ ^(inactive|failed)$ ]] || return 1
  done
 }
-# The owner is down, or active as this window's T or V under the expected invocation.
+# The owner is down, or active as this window's T or V under the expected invocation or one this switch started.
 authorized() {
- local state live t
+ local state live t cur
  state=$(systemctl --user show "$owner" -p ActiveState --value) || return 1
  case $state in
   inactive|failed) return 0;;
   active)
    live=$(jq -er .native_arm local/production-decision.json) || return 1
    t=$(tarm 2>/dev/null) || t=none
-   [[ ($live == "$varm" || $live == "$t") && $expected_owner != - ]] || return 1
-   [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$expected_owner" ]] || return 1
+   [[ $live == "$varm" || $live == "$t" ]] || return 1
+   cur=$(systemctl --user show "$owner" -p InvocationID --value)
+   [[ $cur =~ ^[0-9a-f]{32}$ ]] || return 1
+   [[ ($expected_owner != - && $cur == "$expected_owner") ]] || grep -qxF -- "$cur" "$startfile" 2>/dev/null || return 1
    # Inside the window run, only an invocation the window found or started.
-   [[ ${REFRESH_078_RUN:-} != 1 ]] || owned "$expected_owner";;
+   [[ ${REFRESH_078_RUN:-} != 1 ]] || owned "$cur";;
   *) return 1;;
  esac
 }
@@ -76,17 +89,19 @@ wait_idle() { # up to 10 min for in-flight requests to finish; then stop anyway 
  for i in $(seq 120); do idle && return 0; sleep 5; done
  echo "$(date -u +%FT%TZ) not idle after 10 min; stopping with requests in flight" | tee -a "$out/not-idle"
 }
+unfence() { [[ $(cat "$marker" 2>/dev/null) == "$label" ]] && rm -f "$marker"; return 0; }
 hard_stop() {
  acquire || return 1
- if [[ $stopped != 1 ]] && ! authorized; then
-  [[ $(cat "$marker") == "$label" ]] && rm -f "$marker"
-  echo "not authorized: owner is not down and not this window's arm under $expected_owner"; return 1
+ if ! authorized; then
+  unfence; echo "not authorized: owner is not down and not this window's arm under $expected_owner or this switch's start"; return 1
  fi
  masked=1
  systemctl --user stop "$watch.timer" "$watch.service" || true
  # Drain only a planned switch of a healthy owner; recovery never waits.
  if [[ $label != refresh-078-failback && $name != revert && $(systemctl --user show "$owner" -p ActiveState --value) == active ]] \
     && curl -m 8 -fsS localhost:8001/health | jq -e '.status=="ok"' > /dev/null 2>&1; then wait_idle; fi
+ # Again immediately before the stop: the owner may have changed during the drain.
+ if ! authorized; then unfence; echo "owner changed before the stop; not stopping it"; return 1; fi
  stopped=1
  date -u +%FT%TZ > "$out/stop-time"
  systemctl --user stop "$owner" b12x-flare@0.service b12x-flare-prepare@0.service || true
@@ -103,16 +118,14 @@ dispatch_owner() {
  date -u +%FT%TZ > "$out/start-time"
  rm "$marker"
  systemctl --user reset-failed "$owner" 2>/dev/null || true
- local rc=0
- systemctl --user start "$owner" || rc=$?
- # Recorded whether or not the start succeeded: recovery may act on this invocation, and on no unknown one.
- systemctl --user show "$owner" -p InvocationID --value >> "$e/owned-ids"
- return "$rc"
+ # Only the invocation this start created is recorded (and so may be acted on later).
+ start_owner "$e/owned-ids" "$startfile"
 }
 check_owner() { # VARIANT: evidence after a start; the owner is already started
  local id n
  id=$(systemctl --user show "$owner" -p InvocationID --value)
  echo "$id" > "$out/new-id"
+ [[ $id == $(tail -1 "$startfile") ]]
  journalctl --user -u "$owner" --since "$(cat "$out/start-time")" --no-pager > "$out/owner.log" || true
  [[ $(systemctl --user show "$owner" -p ActiveState --value) == active && $(systemctl --user show "$owner" -p SubState --value) == exited ]]
  systemctl --user start "$watch.timer"
@@ -148,8 +161,9 @@ recover() {
   ok=0
   for i in 1 2 3; do
    r1=0; r0=0
-   peer "bash $e/rank.sh 1 failback v original" || r1=$?
-   bash "$e/rank.sh" 0 failback v original || r0=$?
+   # A timed-out attempt may still hold the rank lock: the retry waits for it, then works from the state it left.
+   peer "timeout -k 30 1140 bash $e/rank.sh 1 failback v original" || r1=$?
+   timeout -k 30 1140 bash "$e/rank.sh" 0 failback v original || r0=$?
    if [[ $r0 == 0 && $r1 == 0 ]]; then ok=1; break; fi
    echo "failback restore attempt $i failed r0=$r0 r1=$r1"; sleep 60
   done
@@ -162,7 +176,7 @@ recover() {
     (set -e; dispatch_owner); f=$?
     echo "failback dispatch attempt $i rc=$f"
     [[ $f == 0 ]] && break
-    [[ $i == 2 ]] || { systemctl --user stop "$owner"; sleep 60; memory; }
+    [[ $i == 2 ]] || { hard_stop || break; sleep 60; memory; }
    done
    systemctl --user start "$watch.timer"
    if [[ $f == 0 ]]; then
