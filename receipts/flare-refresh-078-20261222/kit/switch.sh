@@ -1,0 +1,180 @@
+# Usage: bash switch.sh LABEL t|v fresh|keep|original EXPECTED_OWNER|- [OBSERVED_KV_TOKENS]   (head)
+# One fenced production switch inside this window. It stops only an owner that is down, or active as this window's
+# T or V under the expected invocation (waiting up to 10 min for in-flight requests first). Any failure after the
+# stop fails back to V (original store) and starts it, with retries; automation then waits for manual recovery.
+source "$(dirname "$0")/common.sh"
+name=$1 variant=$2 store=$3 expected_owner=$4 observed=${5:-}
+[[ $name =~ ^(t1|t2|t3|v1|v2|revert|adopt)$ && $variant =~ ^(t|v)$ && $store =~ ^(fresh|keep|original)$ ]]
+[[ $expected_owner =~ ^[0-9a-f]{32}$ || $expected_owner == - ]]
+[[ $observed =~ ^([1-9][0-9]*)?$ ]]
+label=refresh-078-$name
+exec 9>local/refresh-078.lock
+flock -n 9
+(cd "$e" && sha256sum --quiet -c SHA256SUMS)
+peer "cd $e && sha256sum --quiet -c SHA256SUMS && test -s store-id-1 && test -s preflight-1.json"
+[[ -s $e/store-id-0 && -s $e/preflight-0.json && ! -e $e/manual ]]
+out=$e/switch-$name-$(date -u +%s)
+mkdir "$out"
+both() { # LABEL VARIANT STORE [OBSERVED]: worker first, then head; both must agree on arm, core, recipe, decision, pin
+ local a b x y
+ a=$(peer "bash $e/rank.sh 1 $1 $2 $3 ${4:-}" | tail -1)
+ b=$(bash "$e/rank.sh" 0 "$1" "$2" "$3" ${4:+"$4"} | tail -1)
+ echo "$a"; echo "$b"
+ x=$(jq -ceS '{arm, core, recipe, decision, pin}' <<<"$a") || return 1
+ y=$(jq -ceS '{arm, core, recipe, decision, pin}' <<<"$b") || return 1
+ jq -e 'all(.[]; . != null and . != "")' <<<"$x" > /dev/null || return 1
+ [[ $x == "$y" ]]
+}
+quiet() { # owner, watchdog, both ranks and both prepare units are down
+ local u s
+ for u in "$owner" "$watch.timer" "$watch.service" b12x-flare@0.service b12x-flare-prepare@0.service; do
+  s=$(systemctl --user show "$u" -p ActiveState --value) || return 1
+  [[ $s =~ ^(inactive|failed)$ ]] || return 1
+ done
+ for u in b12x-flare@1.service b12x-flare-prepare@1.service; do
+  s=$(peer "systemctl --user show $u -p ActiveState --value") || return 1
+  [[ $s =~ ^(inactive|failed)$ ]] || return 1
+ done
+}
+# The owner is down, or active as this window's T or V under the expected invocation.
+authorized() {
+ local state live t
+ state=$(systemctl --user show "$owner" -p ActiveState --value) || return 1
+ case $state in
+  inactive|failed) return 0;;
+  active)
+   live=$(jq -er .native_arm local/production-decision.json) || return 1
+   t=$(tarm 2>/dev/null) || t=none
+   [[ ($live == "$varm" || $live == "$t") && $expected_owner != - ]] || return 1
+   [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$expected_owner" ]];;
+  *) return 1;;
+ esac
+}
+# Take the marker if absent (no-clobber) or relabel it if it is this window's; never overwrite a foreign one.
+acquire() {
+ (set -C; echo "$label" > "$marker") 2>/dev/null && return 0
+ local m
+ m=$(cat "$marker") || return 1
+ if [[ ! $m =~ $ours ]]; then echo "foreign marker ($m): not stopping; manual recovery required" | tee "$e/manual"; return 1; fi
+ echo "$label" > "$marker"
+}
+wait_idle() { # up to 10 min for in-flight requests to finish; then stop anyway (logged)
+ local i
+ for i in $(seq 120); do idle && return 0; sleep 5; done
+ echo "$(date -u +%FT%TZ) not idle after 10 min; stopping with requests in flight" | tee -a "$out/not-idle"
+}
+hard_stop() {
+ acquire || return 1
+ if [[ $stopped != 1 ]] && ! authorized; then
+  [[ $(cat "$marker") == "$label" ]] && rm -f "$marker"
+  echo "not authorized: owner is not down and not this window's arm under $expected_owner"; return 1
+ fi
+ masked=1
+ systemctl --user stop "$watch.timer" "$watch.service" || true
+ [[ $(systemctl --user show "$owner" -p ActiveState --value) != active ]] || wait_idle
+ stopped=1
+ date -u +%FT%TZ > "$out/stop-time"
+ systemctl --user stop "$owner" b12x-flare@0.service b12x-flare-prepare@0.service || true
+ peer 'systemctl --user stop b12x-flare@1.service b12x-flare-prepare@1.service' || true
+ quiet
+}
+memory() {
+ py "$e/release.py" > "$out/release0.json" || true
+ peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" > "$out/release1.json" || true
+ py scripts/flare_production.py wait-memory --deadline 600
+}
+dispatch_owner() {
+ [[ $(cat "$marker") == "$label" ]]
+ date -u +%FT%TZ > "$out/start-time"
+ rm "$marker"
+ systemctl --user reset-failed "$owner" 2>/dev/null || true
+ systemctl --user start "$owner"
+}
+check_owner() { # VARIANT: evidence after a start; the owner is already started
+ local id n
+ id=$(systemctl --user show "$owner" -p InvocationID --value)
+ echo "$id" > "$out/new-id"
+ journalctl --user -u "$owner" --since "$(cat "$out/start-time")" --no-pager > "$out/owner.log" || true
+ [[ $(systemctl --user show "$owner" -p ActiveState --value) == active && $(systemctl --user show "$owner" -p SubState --value) == exited ]]
+ systemctl --user start "$watch.timer"
+ curl -m 8 -fsS localhost:8001/health | jq -e '.status=="ok"' > /dev/null
+ curl -m 8 -fsS localhost:8001/metrics | grep -E '^flare_(total_kv_tokens|total_kv_pages|kv_page_tokens) ' > "$out/pool.txt"
+ n=7; [[ $1 == v ]] || n=8   # T's decision serves images: the startup smoke adds the image check
+ jq -e --argjson n "$n" 'length==$n and all(.[]; .passed==true)' "local/production-smoke-$id.json" > /dev/null
+ cp "local/production-smoke-$id.json" "$out/smoke.json"
+ py "$e/verify.py" 0 "$1" > "$out/identity0.json"
+ peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/verify.py 1 $1" > "$out/identity1.json"
+ [[ $(systemctl --user show "$owner" -p NRestarts --value) == 0 ]]
+}
+masked=0 stopped=0
+recover() {
+ rc=$?
+ trap - EXIT
+ trap '' TERM INT
+ set +e
+ echo "switch $label failed rc=$rc at $(date -u +%FT%TZ); failing back to V"
+ if [[ $stopped == 1 ]]; then
+  label=refresh-078-failback
+  stop_ok=0
+  for i in 1 2 3; do
+   if hard_stop; then stop_ok=1; break; fi
+   [[ -e $e/manual ]] && break   # a foreign marker: never touch its owner's state
+   echo "hard stop attempt $i incomplete"; sleep 30
+  done
+  if [[ $stop_ok != 1 ]] || ! quiet; then
+   echo "FAILBACK ABORTED: no fenced stop of every unit after 3 attempts; files untouched; manual recovery required" | tee -a "$e/manual"
+   exit "$rc"
+  fi
+  ok=0
+  for i in 1 2 3; do
+   r1=0; r0=0
+   peer "bash $e/rank.sh 1 failback v original" || r1=$?
+   bash "$e/rank.sh" 0 failback v original || r0=$?
+   if [[ $r0 == 0 && $r1 == 0 ]]; then ok=1; break; fi
+   echo "failback restore attempt $i failed r0=$r0 r1=$r1"; sleep 60
+  done
+  if [[ $ok == 1 ]]; then
+   out=$e/switch-failback-$(date -u +%s); mkdir -p "$out"
+   memory
+   f=1
+   for i in 1 2; do
+    [[ -e $marker ]] || echo "$label" > "$marker"
+    (set -e; dispatch_owner); f=$?
+    echo "failback dispatch attempt $i rc=$f"
+    [[ $f == 0 ]] && break
+    [[ $i == 2 ]] || { systemctl --user stop "$owner"; sleep 60; memory; }
+   done
+   systemctl --user start "$watch.timer"
+   if [[ $f == 0 ]]; then
+    (set -e; check_owner v); cr=$?   # standalone: errexit stays on inside (recover runs under set +e)
+    [[ $cr == 0 ]] || echo "failback evidence incomplete (rc=$cr); the owner was started"
+   else
+    echo "FAILBACK START FAILED twice: owner $(systemctl --user show "$owner" -p ActiveState -p Result | tr '\n' ' '); manual recovery required" | tee "$e/manual"
+   fi
+  else
+   echo "FAILBACK RESTORE FAILED: production left stopped under marker; manual recovery required" | tee "$e/manual"
+  fi
+ elif [[ $masked == 1 ]]; then
+  [[ -e $marker && $(cat "$marker") =~ $ours ]] && rm "$marker"
+  systemctl --user start "$watch.timer"
+ fi
+ exit "$rc"
+}
+# Fence before anything changes: wait out a transition, then require authorization.
+[[ ! -e $marker || $(cat "$marker") =~ $ours ]] || exit 1
+for _ in $(seq 60); do
+ state=$(systemctl --user show "$owner" -p ActiveState --value) || exit 1
+  [[ $state =~ ^(activating|deactivating|reloading)$ ]] || break
+ sleep 10
+done
+authorized || exit 1
+trap recover EXIT
+hard_stop || { sleep 30; hard_stop; }
+both "$name" "$variant" "$store" "$observed" | tee "$out/stage.json"
+memory
+grep -E '^(MemFree|MemAvailable|Cached|AnonPages|SUnreclaim):' /proc/meminfo > "$out/prestart0"
+peer "grep -E '^(MemFree|MemAvailable|Cached|AnonPages|SUnreclaim):' /proc/meminfo" > "$out/prestart1"
+dispatch_owner
+check_owner "$variant"
+trap - EXIT
+echo "switch $name $variant complete: owner $(cat "$out/new-id")"
