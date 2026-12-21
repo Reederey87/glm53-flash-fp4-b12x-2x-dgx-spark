@@ -4,7 +4,8 @@
 source "$(dirname "$0")/common.sh"
 [[ $(cat "$marker") == refresh-078-build ]]
 kit=$(cat "$e/kit-commit")
-[[ $kit =~ ^[0-9a-f]{40}$ && -s $e/flags && -d $e/prefetch && ! -e $e/stock ]]
+[[ $kit =~ ^[0-9a-f]{40}$ && -s $e/parse-argv && -d $e/prefetch && ! -e $e/stock ]]
+(cd "$e" && sha256sum --quiet -c SHA256SUMS)
 out=$e/build
 mkdir "$out"
 source scripts/flare_env.sh

@@ -25,7 +25,16 @@ class ArrivalBenchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "tokenizer.json"
             path.write_text(json.dumps({"model": {"vocab": {"\u0120alpha": 5, "\u0120beta": 9}}}))
-            self.assertEqual(bench.words(path, [9, 5, 9]), "beta alpha beta")
+            self.assertEqual(bench.words(bench.token_table(path), [9, 5, 9]), "beta alpha beta")
+
+    def test_during_uses_the_decode_delivery_times(self):
+        arrival = {"start_s": 10.0, "ttft_s": 0.5}
+        self.assertTrue(bench.during(arrival, [9.0, 9.9, 10.6]))
+        self.assertFalse(bench.during(arrival, [9.0, 10.4]))   # decode stopped before the first output
+        self.assertFalse(bench.during(arrival, [10.2, 11.0]))  # decode had not started delivering
+
+    def test_default_model_is_the_served_name(self):
+        self.assertIn('default="nvidia/GLM-5.3-Flash-FP4-Local"', Path(bench.__file__).read_text())
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ q='awk "/^MemFree:/{f=\$2} /^MemAvailable:/{a=\$2} END{print f, a}" /proc/meminf
 while kill -0 "$pid" 2>/dev/null; do
  [[ ! -e $e/halt ]] || { stop "halt file present"; exit 1; }
  h=$(bash -c "$q")
- wk=$(peer "$q") || { stop "worker unreachable"; exit 1; }
+ wk=$(peerq "$q") || { stop "worker unreachable"; exit 1; }
  echo "$(date +%s.%N) $h $wk" >> "$log"
  if [[ ${h%% *} -lt 1572864 || ${wk%% *} -lt 1572864 ]]; then stop "MemFree stop rule: head $h worker $wk"; exit 1; fi
  [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$id" ]] || { stop "owner restarted"; exit 1; }

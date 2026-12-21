@@ -1,8 +1,9 @@
 # Usage: bash inspect.sh RANK   (after build.sh published the T arm on this rank)
-# CPU-only: digest, manifest contract, doctor, signed inspection of V's vision core with the T binary, flag surface.
+# CPU-only: digest, manifest contract, doctor, signed inspection of V's vision core with the T binary, and a parse probe
+# of V's whole serve argv (v0.7.8 hides --rank, --rendezvous and --no-mtp-adaptive-verification from --help).
 source "$(dirname "$0")/common.sh"
 rank=$1
-[[ $rank =~ ^[01]$ ]]
+[[ $rank =~ ^[01]$ && -s $e/parse-argv ]]
 arm=$(tarm)
 [[ $arm =~ ^[a-f0-9]{64}$ ]]
 source scripts/flare_env.sh
@@ -15,7 +16,15 @@ timeout 60 "$bin" doctor > "$e/doctor-$rank.log" 2>&1
 timeout 180 "$bin" inspect --rank "$rank" --json --graphs --publisher-keys "$PWD/development-publisher.json" --trust-store "$PWD/trust.toml" "$(jq -er .core_primary local/accepted-core.json)" > "$e/inspect-$rank.json"
 # The vision core exports RoCE proxy ABI 15 (flare_arm_evidence.CORE_ABIS); v0.7.8 keeps ABI 15.
 jq -e --argjson r "$rank" '.core != null and (.ranks[]|select(.rank==$r or .roce.rank==$r)|.roce.proxy_abi==15 and ((.roce.counters_bytes // 1) > 0))' "$e/inspect-$rank.json" > /dev/null
-"$bin" run --help > "$e/help-$rank.txt"
-while read -r opt; do grep -qF -- "$opt" "$e/help-$rank.txt" || { echo "missing $opt"; exit 1; }; done < "$e/flags"
-if grep -qF -- --scheduler-mixed-prefill-max-tokens "$e/help-$rank.txt"; then echo "unexpected cap flag"; exit 1; fi
-echo "rank $rank signed inspection, doctor and flag surface passed"
+# Clap parses argv in order and stops at the first unknown argument: with every V argument valid, the only error is
+# the trailing probe. The cap flag, which T must not have, is probed the same way.
+probe=--zz-refresh-078-parse-probe
+mapfile -t args < "$e/parse-argv"
+rc=0; timeout 30 "$bin" "${args[@]}" "$probe" > "$e/parse-$rank.txt" 2>&1 || rc=$?
+[[ $rc != 0 ]]
+grep -qF -- "unexpected argument '$probe'" "$e/parse-$rank.txt"
+[[ $(grep -c "unexpected argument" "$e/parse-$rank.txt") == 1 ]]
+rc=0; timeout 30 "$bin" "${args[@]}" --scheduler-mixed-prefill-max-tokens 512 "$probe" > "$e/parse-cap-$rank.txt" 2>&1 || rc=$?
+[[ $rc != 0 ]]
+grep -qF -- "unexpected argument '--scheduler-mixed-prefill-max-tokens'" "$e/parse-cap-$rank.txt"
+echo "rank $rank signed inspection, doctor and argv parse probe passed"

@@ -20,9 +20,9 @@ TREV = "4c89a8c92da7b4f54bf927141b76bcf8487c9c3d"
 CORE = "cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547"
 rank, label, variant, *rest = sys.argv[1:]
 assert rank in ("0", "1") and variant in ("t", "v")
-assert label in ("t1", "t2", "t3", "v1", "v2", "revert", "failback", "adopt")
+assert label in ("t1", "t2", "t3", "v1", "v2", "v3", "revert", "failback", "adopt")
 observed = int(rest[0]) if rest else None
-assert observed is None or (variant == "t" and observed > 0)
+assert (observed is not None) == (label == "adopt") and (observed is None or observed > 0)
 sha = lambda b: hashlib.sha256(b).hexdigest()
 dump = lambda x: (json.dumps(x, indent=2, sort_keys=True) + "\n").encode()
 
@@ -77,11 +77,17 @@ else:
                                 "core_id", "core_primary_sha256")}
     dec.update(native_arm=arm, previous_native_arm=VARM, flare_binary_revision=TREV, binary_sha256=m["binary_sha256"],
                image_concurrency=1, status="approved-provisional", approved_by_user=True, approval_date="2026-12-21",
-               approval="Owner goal 2026-12-21: A/B the Flare >= v0.7.8 refresh (TODO P1-3) against production V; "
-                        "council D2 pairs stock v0.7.8 with V's vision core, cap off first.",
+               approval=("Owner go to adopt stock Flare v0.7.8 after the P1-3 window verdict "
+                         "(local/refresh-078-20261222/live/verdict.json); council D2 pairing, cap off."
+                         if label == "adopt" else
+                         "Owner goal 2026-12-21: A/B the Flare >= v0.7.8 refresh (TODO P1-3) against production V; "
+                         "council D2 pairs stock v0.7.8 with V's vision core, cap off first."),
                qualification="P1-3 window refresh-078-20261222; receipts under local/refresh-078-20261222/live.",
-               open_gates=orig["open_gates"] + ["P1-3 window verdict (receipts/flare-refresh-078-20261222/gate.txt)",
-                                                "Owner adopt decision for v0.7.8"],
+               # V's open gates stay open (non-empty, as capacity_floor requires); the window's own gates are closed
+               # by an adopt and open during the window.
+               open_gates=orig["open_gates"] + ([] if label == "adopt" else
+                                                ["P1-3 window verdict (receipts/flare-refresh-078-20261222/gate.txt)",
+                                                 "Owner adopt decision for v0.7.8"]),
                rollback=f"V: arm {VARM} with cap 512, decision and pin from local/refresh-078-20261222/before and the "
                         "original prefix store; previous: " + orig["rollback"])
     if observed is not None:
