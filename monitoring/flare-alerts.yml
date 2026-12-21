@@ -36,7 +36,10 @@ groups:
 
       - alert: FlareBatch1DecodeTpsDecay
         # Generated from scripts/flare_alerts.py tps_alert_expr(); the watchdog uses the
-        # same floor, acceptance filter and token minimum (tests check both agree).
+        # same floor, acceptance filter and token minimum (tests check both agree on the
+        # same counters). Timing differs by design: the watchdog judges each window of at
+        # least 100 batch-1 tokens between 30 s ticks and alerts at once; this rule
+        # smooths over 5 m and must hold for 5 m.
         expr: |
           (
             sum(rate(flare_speculative_emitted_tokens_total{batch="1"}[5m]))
