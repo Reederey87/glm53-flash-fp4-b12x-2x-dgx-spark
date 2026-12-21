@@ -200,6 +200,33 @@ class Stack075Tests(unittest.TestCase):
             verify_native_arm(dict(self.vision, native_arm=old), [old_bin])
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm="upstream"), ["flare"])
+
+        # Council D2: a stock v0.7.8 binary may serve the v0.7.5 export; an unreviewed or a patched one may not.
+        def stock(revision, **extra):
+            binary = b"stock-" + revision.encode()
+            manifest = json.dumps({
+                "schema": 1, "kind": "upstream-binary-refresh", "flare_binary_revision": revision,
+                "binary_sha256": hashlib.sha256(binary).hexdigest(),
+                "lock_sha256": {"helios/Cargo.lock": "a" * 64, "flare-cli/Cargo.lock": "b" * 64}, **extra}).encode()
+            name = hashlib.sha256(manifest).hexdigest()
+            (arm_dir / name).mkdir()
+            (arm_dir / name / "manifest.json").write_bytes(manifest)
+            (arm_dir / name / "flare").write_bytes(binary)
+            return name, str(arm_dir / name / "flare")
+
+        v078 = "4c89a8c92da7b4f54bf927141b76bcf8487c9c3d"
+        paired, paired_bin = stock(v078)
+        verify_native_arm(dict(self.vision, native_arm=paired), [paired_bin])
+        unreviewed, unreviewed_bin = stock("305cd673" + "0" * 32)
+        with self.assertRaisesRegex(ValueError, "exporter revision"):
+            verify_native_arm(dict(self.vision, native_arm=unreviewed), [unreviewed_bin])
+        patched, patched_bin = stock(v078, patch_path=CAP_075, patch_sha256=digest(ROOT / CAP_075),
+                                     supports_mixed_prefill_cap=True)
+        with self.assertRaisesRegex(ValueError, "exporter revision"):
+            verify_native_arm(dict(self.vision, native_arm=patched), [patched_bin])
+        # The stock pairing has no cap: a capped recipe is refused.
+        with self.assertRaisesRegex(ValueError, "mixed prefill cap"):
+            verify_native_arm(dict(self.vision, native_arm=paired, scheduler_mixed_prefill_max_tokens=512), [paired_bin])
         # A v0.7.5 cap entry must name its binary revision explicitly.
         manifest = self.root / "patches/MANIFEST.json"
         catalog = json.loads(manifest.read_bytes())

@@ -13,6 +13,7 @@ import sys
 TRACKED_RUNTIME_FILES = (
     "recipes/flare-glm53.json",
     "scripts/flare_alerts.py",
+    "scripts/flare_arrival_bench.py",
     "scripts/flare_candidate.py",
     "scripts/flare_config.py",
     "scripts/flare_production.py",
