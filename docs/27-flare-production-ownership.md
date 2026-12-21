@@ -66,11 +66,9 @@ TensorFold server or checkpoint persistence is introduced by these files.
 - `b12x-flare-tailscale.service` exposes the existing external8000 port through
   the existing TCP proxy to native8001. Stop/disable the B12X proxy before enabling
   it; rollback restores the original proxy and startup ownership.
-- `b12x-flare-production-rollback.service` is paired with the deadline-specific
-  persistent timer generated at adoption. It disables Flare startup/watchdog/
-  proxy, appends rollback selections on both nodes, and restores B12X through
-  its original unit. Keep the pending marker until independent image/API/smoke
-  verification. Never run both endpoint proxies or both GPU startup owners.
+- The adoption-time `b12x-flare-production-rollback.service` and its timers were
+  retired on 2026-12-21 (see the runbook's controlled rollback section). Never
+  run both endpoint proxies or both GPU startup owners.
 
 Twelve local tests exercise manual-stop behavior, healthy reset, persistent budgets,
 clock rollback, corrupt ledgers, pin drift and an unqualified decision. Shell

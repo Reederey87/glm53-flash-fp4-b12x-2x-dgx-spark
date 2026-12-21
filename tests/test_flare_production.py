@@ -8,7 +8,7 @@ import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from flare_watchdog import decision, WINDOW
-from flare_production import fingerprints, validate_pin, rollback_due, validate_capacity, capacity_floor, startup_progress, start_ranks
+from flare_production import fingerprints, validate_pin, validate_capacity, capacity_floor, startup_progress, start_ranks
 
 
 class ProductionSafetyTests(unittest.TestCase):
@@ -71,14 +71,34 @@ class ProductionSafetyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_capacity(bad)
 
-    def test_boot_recheck_does_not_roll_back_before_calendar_deadline(self):
-        pending = {'schema': 1, 'rollback_after': 1000}
-        self.assertFalse(rollback_due(pending, 999))
-        self.assertTrue(rollback_due(pending, 1000))
-        self.assertTrue(rollback_due(pending, 2000))
-        for bad in (True, '1000', float('inf'), -1):
+    def test_image_check_follows_the_decision_not_the_recipe(self):
+        from flare_production import release_serves_images
+        vision = {'vision': True, 'image_concurrency': 1}
+        self.assertFalse(release_serves_images({}, vision))
+        self.assertTrue(release_serves_images({'image_concurrency': 1}, vision))
+        for recipe in ({}, {'vision': False}, {'vision': True, 'image_concurrency': 2}):
             with self.assertRaises(ValueError):
-                rollback_due({'schema': 1, 'rollback_after': bad}, 2000)
+                release_serves_images({'image_concurrency': 1}, recipe)
+        with self.assertRaises(ValueError):
+            release_serves_images({'image_concurrency': True}, vision)
+
+    def test_run_main_keeps_the_status_main_returns(self):
+        import flare_production
+        for returned, expected in ((None, 0), (0, 0), (75, 75), (78, 78)):
+            with patch.object(flare_production, 'main', return_value=returned):
+                self.assertEqual(flare_production.run_main(), expected)
+
+    def test_retired_rollback_dispatcher_has_no_start_path(self):
+        repo = Path(__file__).resolve().parents[1]
+        self.assertFalse((repo / 'scripts/flare_production_rollback.sh').exists())
+        self.assertFalse((repo / 'systemd/b12x-flare-production-rollback.service').exists())
+        # The manual flare_restore.sh stays; nothing may call it or the old dispatcher.
+        callers = [path.name for root in (repo / 'scripts', repo / 'systemd')
+                   for path in root.rglob('*') if path.is_file()
+                   and path.name != 'flare_restore.sh'
+                   and any(word in path.read_text(errors='replace') for word in (
+                       'flare_restore.sh', 'flare_production_rollback', 'rollback-due'))]
+        self.assertEqual(callers, [])
 
     def test_manual_stop_disabled_maintenance_and_startup_do_not_restart(self):
         ledger = {'schema': 1, 'pending': 1, 'attempts': []}
