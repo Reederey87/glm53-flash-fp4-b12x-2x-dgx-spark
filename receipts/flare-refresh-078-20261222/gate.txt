@@ -1,5 +1,6 @@
 2026-12-21 P1-3: Flare binary refresh to v0.7.8 (stock 4c89a8c9, cap off) serving V's vision core. Pre-registration,
-written before any build or measurement of the treatment.
+written before any build or measurement of the treatment. Revised once after council round 1 (Codex pass 1, Gemini 4
+Neon round 1), still before any measurement.
 
 Owner direction 2026-12-21: "implement all items from the TODO ... stop current serving of the model, implement candidate
 as AB test, run smoke test" and "push on v0.7.8 or later". Council decision D2 (Codex and Gemini 4 Neon, 2026-12-21):
@@ -15,42 +16,63 @@ scheduler coefficient flags) and upstream has no decode-aware chunk bound. The m
 Frozen: vision core cdcf8001 (proxy ABI 15) and its recipe; checkpoint 76348ddb; TP2, context parallel, row-shard
 prefill and attention, 4 slots, MTP3 with adaptive verification off, chunk 4096, native dense activations, reserve
 4 GiB, balanced scheduling, prefix disk store 200G / 168h / CPU lossless KV, image_concurrency 1. No driver, kernel,
-watermark, clock or service-limit change. Same clients and digests as the V deploy (bench.sha256): flare_bench seed
-2026121302, 3 reps, c1/2/4/8, slot cap 4, prefill 8k-128k unique zero-hit with one output token, prose and code 200
-tokens, per-run MTP deltas; mixed bench balanced, run id vision074-20261214, 3 reps; plus the new #1112 arrival client
-(2 reps x 30 short chat arrivals during one long decode after a cold 31k prompt).
+watermark, clock or service-limit change. Same clients and digests as the V deploy (bench.sha256), served model
+nvidia/GLM-5.3-Flash-FP4-Local: flare_bench seed 2026121302, 3 reps, c1/2/4/8, slot cap 4, prefill 8k-128k unique
+zero-hit with one output token, prose and code 200 tokens, per-run MTP deltas; mixed bench balanced, run id
+vision074-20261214, 3 reps; the #1112 arrival client (2 reps x 30 short chat arrivals, ~1,480 words each, max_tokens 8,
+one at a time with 1 s gaps, during one 8,192-token ignore_eos decode, after a cold 31,384-token prompt).
+Store conditions are matched: each arm is measured on a fresh, empty prefix store (T on t1's, V on v1's throwaway
+store); V's original store is moved aside at t1 and restored only at the end (v3), so no benchmark record enters it.
 
 Kit prerequisites (shipped and deployed before the window): flare_run.REVIEWED_PAIRINGS {a0df39ba -> 4c89a8c9} for
-stock binaries only; flare_arm_evidence.WIRE_LAYOUTS[4c89a8c9] = 13; scripts/flare_arrival_bench.py.
+stock binaries only (no patch fields, no trace patch, no cap capability); flare_arm_evidence.WIRE_LAYOUTS[4c89a8c9] = 13;
+scripts/flare_arrival_bench.py.
 
-Procedure (one unit, head): while V serves, prefetch.sh caches the v0.7.8 crates (one moved git dependency) and records
-the live flag surface; preflight.sh on each rank backs up .env, decision and pin and records the store identity. Then
+Procedure (one unit, head): while V serves, prefetch.sh caches the v0.7.8 crates (one moved git dependency) under a
+1 GiB memory cap and only with >= 1.5 GiB available, and records V's live serve argv; preflight.sh on each rank backs
+up .env, decision and pin, checks the live store path and records the store identity. Then
 systemd-run --user --unit=refresh-078 -p TimeoutStopSec=21600 -p KillMode=mixed --working-directory=/home/nvidia/b12x-flare
 bash local/refresh-078-20261222/run.sh V_OWNER_INVOCATION:
- 0. stop V (marker refresh-078-build), build T offline (MemFree >= 90 GiB and MemAvailable >= 100 GiB on both hosts,
-    CPU tests and release build), publish to the worker by digest, then on both ranks: doctor, signed inspection of
-    V's core with T (proxy ABI 15), every live V flag present in `run --help`, no cap flag;
- 1. T start t1 with a fresh prefix store (V's store moved aside on each host, never copied), a decision that serves
-    images (startup smoke must pass 8/8 including the image known-answer check), identity on both ranks (argv,
-    executable, arm, revision, no cap flag); settle 120 s; speed matrix; mixed; arrival; image solo; COCO128;
-    restarts t2 and t3 (same store) for the pool;
- 2. V start v1 with its original store (decision and pin restored byte for byte), 7/7 smoke and identity; settle;
-    the same speed, mixed and arrival clients; restart v2 for the pool;
- 3. verdict.py. Production ends on V whatever the verdict.
-Guarded throughout: MemFree >= 1.5 GiB per host, owner identity, health, halt file.
+ 0. drain up to 10 min and stop V (marker refresh-078-build), build T offline under a 2 h limit (MemFree >= 90 GiB and
+    MemAvailable >= 100 GiB on both hosts, CPU tests and release build), publish to the worker by digest, then on both
+    ranks: doctor, signed inspection of V's core with T (proxy ABI 15), and a parse probe: V's whole live argv
+    (without the cap pair) is accepted by T's argument parser (v0.7.8 hides --rank, --rendezvous and
+    --no-mtp-adaptive-verification from --help), and the cap flag is rejected;
+ 1. T start t1 with a fresh store, a decision that serves images (startup smoke must pass 8/8 including the image
+    known-answer check), identity on both ranks (argv, executable, arm, revision, no cap flag, store path), served
+    model and modalities; settle 120 s; speed; mixed; arrival; image solo; COCO128; restarts t2 and t3 (same store);
+ 2. V start v1 with a fresh throwaway store (decision and pin restored byte for byte), 7/7 smoke and identity; settle;
+    the same speed, mixed and arrival clients; restart v2 (same store) for the pool;
+ 3. v3: V with its original store; verified (identity, original store inode, backed-up decision and pin bytes,
+    health, watchdog); then verdict.py. Production ends on V whatever the verdict.
+Guarded throughout: MemFree >= 1.5 GiB per host (clients and every 120 s settle), owner identity, health, halt file,
+wall-clock limits on the build and every client. The window acts only on owner invocations it found (V at the start)
+or started; any other invocation, or a foreign maintenance marker, stops automation at local/refresh-078-20261222/manual
+without touching production. A watchdog restart during the window is such an invocation: it halts the clients and
+leaves the healed owner serving for a person to check.
 
 Gate (T against same-day V):
 - Speed families (per-request prefill, aggregate prompt, aggregate decode, per-request decode at c<=4, acceptance
   length, draft accept rate) and c8 (aggregate decode and end-to-end request time, prose and code): PASS = median
-  >= -2% and no point below -4%; FAIL (robust regression) = median below -4%; otherwise INCONCLUSIVE (reported).
-- Mixed: T mixed-overlap delivery-gap p99 <= 616 ms (V reference, recorded beside it).
-- #1112 arrivals: T time-to-first-output p99 over 60 arrivals <= 2 s, every arrival during the long decode.
+  >= -2% and no point below -4%; FAIL (robust regression) = median below -4%; otherwise INCONCLUSIVE.
+- Mixed: T mixed-overlap delivery-gap p99 <= 616 ms (V's recorded beside it).
+- #1112 arrivals: T time-to-first-output p99 over the 60 arrivals <= 2 s; every arrival counts only if the long
+  decode delivered a token before it was sent and after its first output (judged from the decode's own delivery
+  times); both arms ran the identical arrival manifest. A client error on either arm aborts the window (returns to V)
+  and counts as REJECT.
 - Capacity: mean T pool over t1-t3 >= 98% of the mean V pool over v1-v2, and every T start >= 6,200,000 tokens.
-- Images: every T start 8/8 with the image check; solo and COCO128 pass. (The 4K interference gate stays with P1-2.)
-Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or images fail; ADOPT-READY otherwise.
-INCONCLUSIVE families are reported and do not by themselves reject. Any failed step, or stopping the unit, returns
-production to V; a failed switch fails back to V on its own; automation stops at local/refresh-078-20261222/manual.
+- Images: every T start 8/8 with the image check; solo and COCO128 pass. A missing or malformed image receipt fails.
+Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or images fail. ADOPT-READY only if every
+family and c8 PASS and everything else passes. REVIEW if nothing fails but some family or c8 is INCONCLUSIVE: the owner
+decides. Any failed step, or stopping the unit, returns production to V.
 
-Adopt (only on an owner go after ADOPT-READY): bash local/refresh-078-20261222/switch.sh adopt t fresh V_OWNER_INVOCATION
-OBSERVED_KV_TOKENS, with OBSERVED_KV_TOKENS = the mean T pool, which turns on the startup image check and the 95%
-release-pool warning (TODO P0-R). Rollback after an adopt: switch.sh revert v original T_OWNER_INVOCATION.
+Not covered by this window (stated so nobody reads it in): the TODO's P1-8 churn baseline and the NVMe read-lane claim
+(#1247); a warm restore of V's existing store records by T (an adopt starts T on a fresh store); effective prefill
+chunk sizes (both arms' /metrics before and after the clients are kept for later reading, not gated); the 4K image
+interference gate (P1-2); order effects (T first, V second, one order). Tailnet clients are not blocked; their
+requests, if any, show as extra requests in the saved /metrics.
+
+Adopt (only on an owner go after ADOPT-READY or REVIEW): bash local/refresh-078-20261222/switch.sh adopt t fresh
+V_OWNER_INVOCATION OBSERVED, where OBSERVED must equal verdict.json observed_kv_tokens (the mean T pool, rounded half up);
+switch.sh refuses any other number. That decision turns on the startup image check and the 95% release-pool warning
+(TODO P0-R). Rollback after an adopt: switch.sh revert v original T_OWNER_INVOCATION.

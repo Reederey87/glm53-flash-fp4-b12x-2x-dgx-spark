@@ -12,7 +12,7 @@ py scripts/flare_production.py verify --rank "$rank" | jq -e --arg a "$varm" '.n
 [[ $(jq -er .core_id local/accepted-core.json) == "$core" ]]
 # V's decision has every field the T decision is built from (arm.py).
 jq -e --arg a "$varm" --arg r "$vrev" '.schema==1 and .native_arm==$a and .flare_binary_revision==$r and .core_id=="'"$core"'"
- and has("checkpoint_revision") and .minimum_kv_tokens==2300000 and (.full_qualification_kv_target|type)=="number"
+ and has("checkpoint_revision") and (.core_primary_sha256|type)=="string" and .minimum_kv_tokens==2300000 and (.full_qualification_kv_target|type)=="number"
  and (.open_gates|type)=="array" and (.open_gates|length)>0 and (.rollback|type)=="string"
  and (has("image_concurrency")|not)' local/production-decision.json > /dev/null
 [[ -d prefix-cache && ! -L prefix-cache ]]

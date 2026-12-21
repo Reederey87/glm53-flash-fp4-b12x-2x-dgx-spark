@@ -104,7 +104,9 @@ def verify_native_arm(recipe, command):
     kind = data.get("kind")
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
-    patched = data.get("patch_path") is not None or data.get("patch_sha256") is not None
+    # Stock means no patch of any kind and no capability that only a patch provides.
+    patched = (any(data.get(k) is not None for k in ("patch_path", "patch_sha256", "trace_patch_sha256"))
+               or data.get("supports_mixed_prefill_cap") is not None)
     if refreshed and (kind != "upstream-binary-refresh"
                       or not serves_exporter(data.get("flare_binary_revision"), recipe["flare_revision"], patched)
                       or not reviewed_stack(recipe)):

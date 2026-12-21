@@ -16,12 +16,20 @@ from flare_bench import digest, prompt_ids, vocabulary
 from flare_mixed_bench import observe
 
 
-def words(tokenizer, ids):
-    doc = json.loads(Path(tokenizer).read_text())
-    vocab = doc["model"]["vocab"]
-    by_id = {i: token for token, i in vocab.items()} if isinstance(vocab, dict) else {
-        i: v[0] for i, v in enumerate(vocab)}
-    return " ".join(by_id[i][1:] for i in ids)
+def token_table(tokenizer):
+    """id -> token text, read once (the arrivals are timed)."""
+    vocab = json.loads(Path(tokenizer).read_text())["model"]["vocab"]
+    return {i: token for token, i in vocab.items()} if isinstance(vocab, dict) else {i: v[0] for i, v in enumerate(vocab)}
+
+
+def words(table, ids):
+    return " ".join(table[i][1:] for i in ids)
+
+
+def during(arrival, deliveries):
+    """The long decode was delivering when the arrival was sent and still after its first output."""
+    first = arrival["start_s"] + arrival["ttft_s"]
+    return any(t <= arrival["start_s"] for t in deliveries) and any(t > first for t in deliveries)
 
 
 def percentile(values, p):
@@ -49,7 +57,7 @@ def main():
     parser.add_argument("--base", required=True)
     parser.add_argument("--tokenizer", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--model", default="glm53")
+    parser.add_argument("--model", default="nvidia/GLM-5.3-Flash-FP4-Local")
     parser.add_argument("--seed", type=int, default=2026122201)
     parser.add_argument("--reps", type=int, default=2)
     parser.add_argument("--arrivals", type=int, default=30)
@@ -59,6 +67,7 @@ def main():
     parser.add_argument("--limit-s", type=float, default=2.0)
     args = parser.parse_args()
     vocab = vocabulary(args.tokenizer)
+    table = token_table(args.tokenizer)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     rows = []
     with args.out.open("x") as output:
@@ -66,7 +75,7 @@ def main():
             output.write(json.dumps(row) + "\n")
             output.flush()
 
-        emit({"manifest": {"schema": 1, "seed": args.seed, "reps": args.reps, "arrivals": args.arrivals,
+        emit({"manifest": {"schema": 1, "model": args.model, "seed": args.seed, "reps": args.reps, "arrivals": args.arrivals,
                            "cold_tokens": args.cold_tokens, "decode_tokens": args.decode_tokens,
                            "gap_s": args.gap_s, "limit_s": args.limit_s,
                            "arrival_shape": "chat: user ~700 words, assistant ~780 words, user ~4 words; max_tokens 8"}})
@@ -91,17 +100,19 @@ def main():
                 time.sleep(args.gap_s)
                 key = [args.seed, rep, "arrival", i]
                 messages = [
-                    {"role": "user", "content": words(args.tokenizer, prompt_ids(vocab, 700, key + ["u"]))},
-                    {"role": "assistant", "content": words(args.tokenizer, prompt_ids(vocab, 780, key + ["a"]))},
+                    {"role": "user", "content": words(table, prompt_ids(vocab, 700, key + ["u"]))},
+                    {"role": "assistant", "content": words(table, prompt_ids(vocab, 780, key + ["a"]))},
                     {"role": "user", "content": f"Summarize item {digest(key)[:12]}."}]
                 row = observe(args.base, "/v1/chat/completions", body(args.seed + 2, messages=messages, max_tokens=8), epoch)
-                row.update(kind="arrival", rep=rep, index=i, during_decode=thread.is_alive())
-                emit({k: v for k, v in row.items() if k != "delivery_times_s"})
+                row.update(kind="arrival", rep=rep, index=i)
                 arrivals.append(row)
             thread.join()
             if "error" in result:
                 raise RuntimeError(f"long decode failed: {result['error']}")
             decode_row = result["row"]
+            for row in arrivals:  # judged against the decode's own delivery times, not thread liveness
+                row["during_decode"] = during(row, decode_row["delivery_times_s"])
+                emit({k: v for k, v in row.items() if k != "delivery_times_s"})
             emit({"kind": "decode", "rep": rep, **{k: v for k, v in decode_row.items() if k != "delivery_times_s"}})
             rows += arrivals
             print(json.dumps({"rep": rep, **summarize(arrivals, args.limit_s)}), flush=True)

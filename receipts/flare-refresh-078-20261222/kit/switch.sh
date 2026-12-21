@@ -1,12 +1,23 @@
 # Usage: bash switch.sh LABEL t|v fresh|keep|original EXPECTED_OWNER|- [OBSERVED_KV_TOKENS]   (head)
-# One fenced production switch inside this window. It stops only an owner that is down, or active as this window's
-# T or V under the expected invocation (waiting up to 10 min for in-flight requests first). Any failure after the
-# stop fails back to V (original store) and starts it, with retries; automation then waits for manual recovery.
+# One fenced production switch. It stops only an owner that is down, or active as this window's T or V under the
+# expected invocation (inside run.sh: also one this window started); a planned switch of a healthy owner first waits
+# up to 10 min for in-flight requests. Any failure after the stop fails back to V (original store) and starts it,
+# with retries; an unverified result writes $e/manual and automation waits for a person.
+# Legal: t1 t fresh | t2 t keep | t3 t keep | v1 v fresh | v2 v keep | v3 v original | revert v original |
+#        adopt t fresh OBSERVED (OBSERVED = the verdict's observed_kv_tokens; adopt needs the owner's go).
 source "$(dirname "$0")/common.sh"
 name=$1 variant=$2 store=$3 expected_owner=$4 observed=${5:-}
-[[ $name =~ ^(t1|t2|t3|v1|v2|revert|adopt)$ && $variant =~ ^(t|v)$ && $store =~ ^(fresh|keep|original)$ ]]
+case "$name $variant $store" in
+ "t1 t fresh"|"t2 t keep"|"t3 t keep"|"v1 v fresh"|"v2 v keep"|"v3 v original"|"revert v original"|"adopt t fresh") ;;
+ *) echo "illegal switch: $name $variant $store"; exit 1;;
+esac
 [[ $expected_owner =~ ^[0-9a-f]{32}$ || $expected_owner == - ]]
-[[ $observed =~ ^([1-9][0-9]*)?$ ]]
+if [[ $name == adopt ]]; then
+ # The adopt baseline is the verdict's, never a free number.
+ jq -e --argjson o "${observed:-0}" '.observed_kv_tokens==$o and (.decision=="ADOPT-READY" or .decision=="REVIEW")' "$e/live/verdict.json" > /dev/null
+else
+ [[ -z $observed ]]
+fi
 label=refresh-078-$name
 exec 9>local/refresh-078.lock
 flock -n 9
@@ -46,7 +57,9 @@ authorized() {
    live=$(jq -er .native_arm local/production-decision.json) || return 1
    t=$(tarm 2>/dev/null) || t=none
    [[ ($live == "$varm" || $live == "$t") && $expected_owner != - ]] || return 1
-   [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$expected_owner" ]];;
+   [[ $(systemctl --user show "$owner" -p InvocationID --value) == "$expected_owner" ]] || return 1
+   # Inside the window run, only an invocation the window found or started.
+   [[ ${REFRESH_078_RUN:-} != 1 ]] || owned "$expected_owner";;
   *) return 1;;
  esac
 }
@@ -71,7 +84,9 @@ hard_stop() {
  fi
  masked=1
  systemctl --user stop "$watch.timer" "$watch.service" || true
- [[ $(systemctl --user show "$owner" -p ActiveState --value) != active ]] || wait_idle
+ # Drain only a planned switch of a healthy owner; recovery never waits.
+ if [[ $label != refresh-078-failback && $name != revert && $(systemctl --user show "$owner" -p ActiveState --value) == active ]] \
+    && curl -m 8 -fsS localhost:8001/health | jq -e '.status=="ok"' > /dev/null 2>&1; then wait_idle; fi
  stopped=1
  date -u +%FT%TZ > "$out/stop-time"
  systemctl --user stop "$owner" b12x-flare@0.service b12x-flare-prepare@0.service || true
@@ -88,7 +103,11 @@ dispatch_owner() {
  date -u +%FT%TZ > "$out/start-time"
  rm "$marker"
  systemctl --user reset-failed "$owner" 2>/dev/null || true
- systemctl --user start "$owner"
+ local rc=0
+ systemctl --user start "$owner" || rc=$?
+ # Recorded whether or not the start succeeded: recovery may act on this invocation, and on no unknown one.
+ systemctl --user show "$owner" -p InvocationID --value >> "$e/owned-ids"
+ return "$rc"
 }
 check_owner() { # VARIANT: evidence after a start; the owner is already started
  local id n
@@ -98,6 +117,7 @@ check_owner() { # VARIANT: evidence after a start; the owner is already started
  [[ $(systemctl --user show "$owner" -p ActiveState --value) == active && $(systemctl --user show "$owner" -p SubState --value) == exited ]]
  systemctl --user start "$watch.timer"
  curl -m 8 -fsS localhost:8001/health | jq -e '.status=="ok"' > /dev/null
+ curl -m 8 -fsS localhost:8001/v1/models | jq -e '.data[0].id=="nvidia/GLM-5.3-Flash-FP4-Local" and .data[0].flare.input_modalities==["text","image"]' > /dev/null
  curl -m 8 -fsS localhost:8001/metrics | grep -E '^flare_(total_kv_tokens|total_kv_pages|kv_page_tokens) ' > "$out/pool.txt"
  n=7; [[ $1 == v ]] || n=8   # T's decision serves images: the startup smoke adds the image check
  jq -e --argjson n "$n" 'length==$n and all(.[]; .passed==true)' "local/production-smoke-$id.json" > /dev/null
@@ -135,7 +155,7 @@ recover() {
   done
   if [[ $ok == 1 ]]; then
    out=$e/switch-failback-$(date -u +%s); mkdir -p "$out"
-   memory
+   memory || echo "failback memory wait incomplete; the owner waits for memory itself"
    f=1
    for i in 1 2; do
     [[ -e $marker ]] || echo "$label" > "$marker"
@@ -147,7 +167,7 @@ recover() {
    systemctl --user start "$watch.timer"
    if [[ $f == 0 ]]; then
     (set -e; check_owner v); cr=$?   # standalone: errexit stays on inside (recover runs under set +e)
-    [[ $cr == 0 ]] || echo "failback evidence incomplete (rc=$cr); the owner was started"
+    [[ $cr == 0 ]] || echo "FAILBACK EVIDENCE INCOMPLETE (rc=$cr): the owner was started but V is not verified; manual check required" | tee "$e/manual"
    else
     echo "FAILBACK START FAILED twice: owner $(systemctl --user show "$owner" -p ActiveState -p Result | tr '\n' ' '); manual recovery required" | tee "$e/manual"
    fi

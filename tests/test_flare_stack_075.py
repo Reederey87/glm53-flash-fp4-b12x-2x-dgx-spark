@@ -224,6 +224,10 @@ class Stack075Tests(unittest.TestCase):
                                      supports_mixed_prefill_cap=True)
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm=patched), [patched_bin])
+        # A manifest that only claims cap support is not stock either.
+        claims, claims_bin = stock(v078, supports_mixed_prefill_cap=True)
+        with self.assertRaisesRegex(ValueError, "exporter revision"):
+            verify_native_arm(dict(self.vision, native_arm=claims), [claims_bin])
         # The stock pairing has no cap: a capped recipe is refused.
         with self.assertRaisesRegex(ValueError, "mixed prefill cap"):
             verify_native_arm(dict(self.vision, native_arm=paired, scheduler_mixed_prefill_max_tokens=512), [paired_bin])

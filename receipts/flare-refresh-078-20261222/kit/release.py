@@ -18,7 +18,7 @@ def files():
     for p in snapshot.iterdir():
         if p.resolve().is_file():
             yield p.resolve()
-    for base in (root / "cores", root / "kernels", root / "staging", root / "local/refresh-078-20261222/prefetch",
+    for base in (root / "cores", root / "kernels", root / "staging", root / "local/refresh-078-20261222/prefetch", root / "local/refresh-078-20261222/stock",
                  root / "local/vision-075-20261217/capped", root / "local/vision-075-20261217/bundles",
                  root / "native", Path.home() / ".cargo/registry", Path.home() / ".cargo/git", Path.home() / ".cache/uv", root / "logs"):
         if base.is_dir():
@@ -30,7 +30,8 @@ def files():
 before = memfree()
 os.sync()
 count = 0
-for path in set(files()):
+bundle = root / "local/refresh-078-20261222/flare.bundle"
+for path in set(files()) | ({bundle} if bundle.is_file() else set()):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError:

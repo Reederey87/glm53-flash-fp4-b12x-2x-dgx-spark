@@ -44,5 +44,7 @@ if variant == "v":
 for flag, value in controls.items():
     assert argv[argv.index(flag) + 1] == value, flag
 assert "--no-mtp-adaptive-verification" in argv and "--verify-weights" in argv
+# The store the launcher uses is the directory rank.sh moves.
+assert argv[argv.index("--prefix-cache-disk") + 1] == str(root / "prefix-cache")
 print(json.dumps(dict(rank=int(rank), variant=variant, arm=arm, revision=manifest["flare_binary_revision"],
                       sha256=manifest["binary_sha256"], core=state["core_id"], controls=controls)))

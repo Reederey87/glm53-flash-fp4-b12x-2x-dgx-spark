@@ -1,6 +1,8 @@
 """Usage: verdict.py LIVE_DIR. T (stock v0.7.8, cap off) against same-day V, both measured in this window (gate.txt).
-Writes LIVE_DIR/verdict.json and exits 0 for ADOPT-READY, 3 for REJECT. INCONCLUSIVE speed families are reported
-for the owner and do not by themselves reject. Production stays V either way; adopting T is an owner decision."""
+Writes LIVE_DIR/verdict.json. ADOPT-READY (exit 0): every speed family and c8 PASS and every other gate passes.
+REVIEW (exit 0): no FAIL and every other gate passes, but some family is INCONCLUSIVE (a median between -4% and -2%
+or a point below -4%): reported for the owner. REJECT (exit 3) otherwise. Production stays V in every case;
+adopting T is an owner decision, with observed_kv_tokens = round(mean T pool) as its baseline."""
 import json
 import math
 import statistics as st
@@ -38,8 +40,9 @@ def arm(d):
         during += [(v - u) * 1000 for u, v in zip(t, t[1:]) if a <= u <= v <= b]
     arrival = [json.loads(x) for x in (d / "arrival.jsonl").read_text().splitlines()]
     summary = [x["summary"] for x in arrival if "summary" in x]
-    assert len(summary) == 1
-    return (m, rows), mix, p99(during), summary[0]
+    manifest = [x["manifest"] for x in arrival if "manifest" in x]
+    assert len(summary) == 1 and len(manifest) == 1
+    return (m, rows), mix, p99(during), (manifest[0], summary[0])
 
 
 def e2e_c8(rows):
@@ -65,9 +68,10 @@ def family(changes):
     return {"median_pct": round(med, 2), "points_below_-4": below4, "verdict": verdict}
 
 
-T, t_mix, t_p99, t_arrival = arm(live / "t")
-V, v_mix, v_p99, v_arrival = arm(live / "v")
+T, t_mix, t_p99, (t_arr_manifest, t_arrival) = arm(live / "t")
+V, v_mix, v_p99, (v_arr_manifest, v_arrival) = arm(live / "v")
 mixed.compare(v_mix, t_mix)  # same mixed workload: manifest, inputs and prompt counts
+assert t_arr_manifest == v_arr_manifest, "arrival clients differ between arms"
 points = bench.compare(V, T)
 speed = {}
 for metric in ("per_request_prefill_tok_s", "aggregate_prompt_tok_s", "aggregate_tok_s", "per_request_decode_tok_s",
@@ -90,12 +94,28 @@ arrival_ok = t_arrival["ttft_p99_s"] <= 2.0 and t_arrival["all_during_decode"] i
 smoke = {k: json.loads((live / f"{k}-smoke.json").read_text()) for k in ("t1", "t2", "t3")}
 startup_images = all(len(s) == 8 and all(c["passed"] is True for c in s)
                      and any(c["name"] == "image_known_answer" for c in s) for s in smoke.values())
-solo = live / "solo.json"
-coco = live / "coco/scores.json"
+def read(path, *keys):
+    """A missing, partial or malformed image receipt reads as a failure (REJECT), never a crash."""
+    try:
+        value = json.loads(path.read_text())
+        for k in keys:
+            value = value[k]
+        return value
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def rc(path):
+    try:
+        return int(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 images = {"startup_8_of_8_each_t_start": startup_images,
-          "solo_rc": int((live / "solo.rc").read_text()), "coco_rc": int((live / "coco.rc").read_text()),
-          "solo_passed": solo.is_file() and json.loads(solo.read_text()).get("passed") is True,
-          "coco_passed": coco.is_file() and json.loads(coco.read_text())["summary"].get("passed") is True}
+          "solo_rc": rc(live / "solo.rc"), "coco_rc": rc(live / "coco.rc"),
+          "solo_passed": read(live / "solo.json", "passed") is True,
+          "coco_passed": read(live / "coco/scores.json", "summary", "passed") is True}
 images_ok = (startup_images and images["solo_rc"] == 0 and images["coco_rc"] == 0
              and images["solo_passed"] and images["coco_passed"])
 fails = [k for k, x in speed.items() if x["verdict"] == "FAIL"] + (["c8"] if c8["verdict"] == "FAIL" else [])
@@ -103,12 +123,17 @@ fails += [] if mixed_ok else ["mixed_overlap_p99"]
 fails += [] if arrival_ok else ["arrival_ttft_p99"]
 fails += [] if capacity["pass"] else ["capacity"]
 fails += [] if images_ok else ["images"]
+inconclusive = [k for k, x in {**speed, "c8": c8}.items() if x["verdict"] == "INCONCLUSIVE"]
+decision = "REJECT" if fails else ("REVIEW" if inconclusive else "ADOPT-READY")
 out = {"speed": speed, "c8_aggregate_decode_and_e2e": c8,
        "mixed_overlap_p99_ms": {"t": round(t_p99, 2), "v": round(v_p99, 2)}, "mixed_pass": mixed_ok,
        "arrival": {"t": t_arrival, "v": v_arrival}, "arrival_pass": arrival_ok,
        "capacity": capacity, "images": images, "images_pass": images_ok,
-       "inconclusive": [k for k, x in {**speed, "c8": c8}.items() if x["verdict"] == "INCONCLUSIVE"],
-       "reject_reasons": fails, "decision": "REJECT" if fails else "ADOPT-READY"}
+       "inconclusive": inconclusive, "reject_reasons": fails, "decision": decision,
+       # The adopt baseline (gate.txt): the mean T pool rounded half up to a whole token count.
+       "observed_kv_tokens": int(t_mean + 0.5),
+       "conditions": "T measured first (t1 fresh store, after the build), V second (v1 fresh throwaway store); "
+                     "one order, no ABBA; tailnet clients were not blocked"}
 (live / "verdict.json").write_text(json.dumps(out, indent=2, default=str))
 print(json.dumps({"decision": out["decision"], "reject_reasons": fails, "inconclusive": out["inconclusive"]}))
 sys.exit(3 if fails else 0)
