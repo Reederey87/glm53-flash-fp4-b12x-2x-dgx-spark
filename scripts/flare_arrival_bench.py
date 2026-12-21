@@ -112,8 +112,9 @@ def main():
             decode_row = result["row"]
             for row in arrivals:  # judged against the decode's own delivery times, not thread liveness
                 row["during_decode"] = during(row, decode_row["delivery_times_s"])
-                emit({k: v for k, v in row.items() if k != "delivery_times_s"})
-            emit({"kind": "decode", "rep": rep, **{k: v for k, v in decode_row.items() if k != "delivery_times_s"}})
+                emit(row)
+            # The decode's delivery times stay in the receipt: the verdict recomputes every overlap from them.
+            emit({"kind": "decode", "rep": rep, **decode_row})
             rows += arrivals
             print(json.dumps({"rep": rep, **summarize(arrivals, args.limit_s)}), flush=True)
         summary = summarize(rows, args.limit_s)

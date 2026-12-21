@@ -1,6 +1,7 @@
 # Usage: bash rank.sh RANK LABEL t|v fresh|keep|original [OBSERVED_KV_TOKENS]   (on that rank's host; rank stopped)
 # Writes the arm's ledger block, decision and pin, and moves the prefix store. V's original store is moved aside once
 # (the first fresh) and put back only by original; T never runs on it; nothing is ever copied between ranks.
+# keep reuses only the store the same variant's last fresh made on this rank (recorded inode).
 source "$(dirname "$0")/common.sh"
 rank=$1 name=$2 variant=$3 store=$4 observed=${5:-}
 [[ $rank =~ ^[01]$ && $variant =~ ^(t|v)$ && $store =~ ^(fresh|keep|original)$ && $observed =~ ^([1-9][0-9]*)?$ ]]
@@ -37,9 +38,10 @@ case $store in
    [[ $(here) != "$orig" ]]
    mv -T prefix-cache "$dir/store"
   fi
-  mkdir prefix-cache;;
- keep)   # T never runs on V's original store
-  [[ $variant == v || ( -d $e/original-store && $(here) != "$orig" ) ]];;
+  mkdir prefix-cache
+  here > "$e/$variant-store-$rank";;
+ keep)   # never V's original store, and never a store the other variant (or nobody in this window) made
+  [[ -d $e/original-store && $(here) != "$orig" && -s $e/$variant-store-$rank && $(here) == "$(cat "$e/$variant-store-$rank")" ]];;
 esac
 [[ -d prefix-cache && ! -L prefix-cache ]]
 # A planned T start keeps 50 GiB beyond the launcher's 2x200G; a V restore never blocks on it (the launcher decides).

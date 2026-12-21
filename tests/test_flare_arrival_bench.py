@@ -33,6 +33,12 @@ class ArrivalBenchTests(unittest.TestCase):
         self.assertFalse(bench.during(arrival, [9.0, 10.4]))   # decode stopped before the first output
         self.assertFalse(bench.during(arrival, [10.2, 11.0]))  # decode had not started delivering
 
+    def test_receipt_keeps_the_decode_delivery_times(self):
+        # verdict.py recomputes every overlap from them: the emitted decode row must not drop them.
+        source = Path(bench.__file__).read_text()
+        self.assertIn('emit({"kind": "decode", "rep": rep, **decode_row})', source)
+        self.assertNotIn('!= "delivery_times_s"', source)
+
     def test_default_model_is_the_served_name(self):
         self.assertIn('default="nvidia/GLM-5.3-Flash-FP4-Local"', Path(bench.__file__).read_text())
 

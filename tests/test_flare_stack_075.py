@@ -228,6 +228,11 @@ class Stack075Tests(unittest.TestCase):
         claims, claims_bin = stock(v078, supports_mixed_prefill_cap=True)
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm=claims), [claims_bin])
+        # A patch or capability field set to null is still a patch field: presence decides, not the value.
+        for field in ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap"):
+            nulled, nulled_bin = stock(v078, **{field: None})
+            with self.assertRaisesRegex(ValueError, "exporter revision"):
+                verify_native_arm(dict(self.vision, native_arm=nulled), [nulled_bin])
         # The stock pairing has no cap: a capped recipe is refused.
         with self.assertRaisesRegex(ValueError, "mixed prefill cap"):
             verify_native_arm(dict(self.vision, native_arm=paired, scheduler_mixed_prefill_max_tokens=512), [paired_bin])
