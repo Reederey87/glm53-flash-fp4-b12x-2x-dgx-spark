@@ -297,11 +297,14 @@ def watch_conditions(*, owner, action, healthy, scrape, roce, tps_status, direct
         # RoCE faults come from the incremental log scan (events). The older sticky
         # sequence_exhausted flag can match an earlier run, so it is not a condition.
         found, happened = alerts.node_conditions(sample)
-        if sample.get('scan_error') and 'memory' not in sample:
-            # The probe itself failed: keep what was raised for this rank rather than
-            # reporting a recovery nobody observed.
-            suffix = f'_rank{sample.get("rank")}'
-            found.update({k: v for k, v in announced.items() if k.endswith(suffix)})
+        # A failed probe keeps what was raised from it, rather than reporting a recovery
+        # nobody observed: the whole rank, or just its store or rail part.
+        suffix = f'_rank{sample.get("rank")}'
+        held = (('',) if sample.get('scan_error') and 'memory' not in sample else ()) + \
+            (('prefix_store_',) if sample.get('store_error') else ()) + \
+            (('rail_',) if sample.get('rails_error') else ())
+        found.update({k: v for k, v in announced.items()
+                      if k.endswith(suffix) and k.startswith(held) and held})
         conditions.update(found)
         events.update(happened)
     counters_path = directory / 'counters.json'
@@ -318,8 +321,10 @@ def watch_conditions(*, owner, action, healthy, scrape, roce, tps_status, direct
             decision = json.loads((root / 'local/production-decision.json').read_text())
         except (OSError, ValueError):
             decision = {}
-        conditions.update(alerts.capacity_condition(current.get('flare_total_kv_tokens'),
-                                                    decision.get('observed_kv_tokens')))
+        tokens = current.get('flare_total_kv_tokens')
+        tokens = int(tokens) if isinstance(tokens, float) and math.isfinite(tokens) else None
+        baseline = decision.get('observed_kv_tokens') if isinstance(decision, dict) else None
+        conditions.update(alerts.capacity_condition(tokens, baseline))
         previous['values'] = current
     previous['held'] = {k: v for k, v in conditions.items() if k == 'decode_tps_degraded'}
     alerts.write_json(counters_path, previous)

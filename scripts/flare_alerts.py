@@ -115,7 +115,8 @@ def scan_log(path, offset):
     try:
         size = Path(path).stat().st_size
     except OSError:
-        return {}, None
+        # Keep the cursor: restarting at EOF after a transient failure would skip events.
+        return ({'log_unreadable': 1} if offset is not None else {}), offset
     if offset is None:
         return {}, size
     if size < offset:  # copytruncate rotation
@@ -189,19 +190,19 @@ def rails(known=(), prefixes=RAIL_PREFIXES, sysfs=Path('/sys/class/net')):
     """
     out = subprocess.run(['ip', '-o', '-4', 'addr', 'show'], capture_output=True, check=True,
                          text=True, timeout=5).stdout
-    names = set(known)
+    addressed = set()
     for line in out.splitlines():
         parts = line.split()
         if len(parts) > 3 and parts[2] == 'inet' and parts[3].startswith(prefixes):
-            names.add(parts[1])
+            addressed.add(parts[1])
     rows = {}
-    for name in sorted(names):
+    for name in sorted(addressed | set(known)):
         base = sysfs / name
         if not base.exists():
-            rows[name] = {'operstate': 'missing', 'mtu': None}
+            rows[name] = {'operstate': 'missing', 'mtu': None, 'has_address': False}
             continue
         row = {'operstate': (base / 'operstate').read_text().strip(),
-               'mtu': int((base / 'mtu').read_text())}
+               'mtu': int((base / 'mtu').read_text()), 'has_address': name in addressed}
         for counter in RAIL_ERROR_COUNTERS + ('rx_dropped', 'tx_dropped'):
             source = base / counter if counter == 'carrier_changes' else base / 'statistics' / counter
             row[counter] = int(source.read_text())
@@ -239,7 +240,7 @@ def node_sample(root, rank, recipe, state_dir, commit=True):
         for name, row in current.items():
             old = before.get(name, {})
             row['error_delta'] = sum(max(0, row[c] - old[c]) for c in RAIL_ERROR_COUNTERS
-                                     if isinstance(old.get(c), int))
+                                     if isinstance(row.get(c), int) and isinstance(old.get(c), int))
         sample['rails'] = current
     if commit:
         write_json(state_path, {'log_offset': offset,
@@ -265,8 +266,11 @@ def node_conditions(sample):
             conditions[f'prefix_store_{round(level * 100)}pct_rank{rank}'] = (
                 f'prefix store {store["bytes"] / 2**30:.1f} GiB = {used:.0%} of the limit')
     for name, row in (sample.get('rails') or {}).items():
-        if row.get('operstate') != 'up' or row.get('mtu') != RAIL_MTU:
-            conditions[f'rail_down_{name}_rank{rank}'] = f'{name} {row.get("operstate")} mtu {row.get("mtu")}'
+        if (row.get('operstate') != 'up' or row.get('mtu') != RAIL_MTU
+                or row.get('has_address') is False):
+            conditions[f'rail_down_{name}_rank{rank}'] = (
+                f'{name} {row.get("operstate")} mtu {row.get("mtu")}'
+                + ('' if row.get('has_address', True) else ' without its rail address'))
         if row.get('error_delta'):
             events[f'rail_errors_{name}_rank{rank}'] = f'{name} +{row["error_delta"]} errors/carrier changes'
     for name, count in (sample.get('log_events') or {}).items():
@@ -293,9 +297,10 @@ def capacity_condition(scrape_tokens, observed_tokens):
     Never raises: a legacy or malformed baseline only disables the warning.
     """
     if (type(observed_tokens) is not int or observed_tokens <= 0
-            or type(scrape_tokens) not in (int, float)):
+            or type(scrape_tokens) is not int or scrape_tokens < 0):
         return {}
-    if scrape_tokens < CAPACITY_WARN_FRACTION * observed_tokens:
+    # Integer arithmetic: no float overflow for any JSON integer.
+    if 100 * scrape_tokens < round(CAPACITY_WARN_FRACTION * 100) * observed_tokens:
         return {'kv_pool_below_release': (
             f'{int(scrape_tokens)} KV tokens < 95% of the release\'s {int(observed_tokens)}')}
     return {}
@@ -335,6 +340,8 @@ def notify(state_path, conditions, events, *, endpoint=None, host='spark-a183',
     lines = ([f'RAISED {k}: {v}' for k, v in sorted(raised.items())]
              + [f'CLEARED {k}' for k in cleared] + [f'EVENT {e}' for e in pending])
     message = {'alert': True, 'time': int(now), 'lines': lines}
+    # The journal line comes first, so a stalled push cannot lose the record.
+    print(json.dumps(message), flush=True)
     delivered = endpoint is None
     if endpoint is not None:
         try:
@@ -342,7 +349,7 @@ def notify(state_path, conditions, events, *, endpoint=None, host='spark-a183',
             delivered = True
         except (OSError, ValueError, http.client.HTTPException) as error:
             message['delivery_error'] = repr(error)
-    print(json.dumps(message), flush=True)
+            print(json.dumps({'alert_delivery_error': repr(error), 'time': int(now)}), flush=True)
     if delivered:
         state = {'announced': dict(conditions), 'pending_events': []}
     else:

@@ -113,6 +113,13 @@ class NotifierTests(unittest.TestCase):
         self.tick({})
         self.assertEqual(len(self.sent), 1)
 
+    def test_journal_line_is_written_before_the_push(self):
+        order = []
+        with patch("builtins.print", side_effect=lambda *a, **k: order.append("journal")):
+            alerts.notify(self.state, {"x": "y"}, {}, endpoint="https://x.invalid/t",
+                          sender=lambda *a: order.append("push"))
+        self.assertEqual(order, ["journal", "push"])
+
     def test_failed_delivery_is_retried_next_tick(self):
         def broken(*_):
             raise OSError("offline")
@@ -262,6 +269,53 @@ class CouncilRoundOneTests(unittest.TestCase):
         with patch.object(alerts.subprocess, "run", side_effect=failing), \
              self.assertRaises(alerts.subprocess.CalledProcessError):
             alerts.rails(sysfs=sysfs)
+
+    def test_vanished_device_and_lost_address_raise_rail_down(self):
+        sysfs = self.root / "net"
+        (sysfs / "rail0" / "statistics").mkdir(parents=True)
+        (sysfs / "rail0" / "operstate").write_text("up\n")
+        (sysfs / "rail0" / "mtu").write_text("9000\n")
+        (sysfs / "rail0" / "carrier_changes").write_text("1\n")
+        for c in ("rx_errors", "tx_errors", "rx_dropped", "tx_dropped"):
+            (sysfs / "rail0" / "statistics" / c).write_text("0\n")
+        none = alerts.subprocess.CompletedProcess([], 0, "", "")
+        with patch.object(alerts.subprocess, "run", return_value=none):
+            rows = alerts.rails(known={"rail0", "rail1"}, sysfs=sysfs)
+        self.assertFalse(rows["rail0"]["has_address"])
+        self.assertEqual(rows["rail1"]["operstate"], "missing")
+        found = alerts.node_conditions({"rank": 0, "rails": rows})[0]
+        self.assertIn("rail_down_rail0_rank0", found)
+        self.assertIn("rail_down_rail1_rank0", found)
+        state = self.root / "state"
+        state.mkdir()
+        alerts.write_json(state / "node-rank0.json", {"log_offset": None, "rails": {
+            "rail1": {"rx_errors": 0, "tx_errors": 0, "carrier_changes": 1}}})
+        (self.root / "logs").mkdir()
+        with patch.object(alerts, "rails", return_value=rows):
+            sample = alerts.node_sample(self.root, 0, {}, state)
+        self.assertEqual(sample["rails"]["rail1"]["error_delta"], 0)
+
+    def test_failed_subprobe_keeps_only_its_own_conditions(self):
+        alerts.write_json(self.root / "alerts.json", {"announced": {
+            "prefix_store_85pct_rank1": "x", "memavailable_low_rank1": "y"}})
+        found, _ = self.conditions(roce=[{"rank": 1, "store_error": True, "memory": {}}])
+        self.assertIn("prefix_store_85pct_rank1", found)
+        self.assertNotIn("memavailable_low_rank1", found)
+
+    def test_watchdog_reads_the_pool_against_the_decision(self):
+        (self.root / "local/production-decision.json").write_text('{"observed_kv_tokens": 6580000}')
+        found, _ = self.conditions(scrape="flare_total_kv_tokens 6000000\n")
+        self.assertIn("kv_pool_below_release", found)
+        self.assertNotIn("kv_pool_below_release",
+                         self.conditions(scrape="flare_total_kv_tokens 6500000\n")[0])
+
+    def test_huge_baseline_does_not_overflow(self):
+        self.assertIn("kv_pool_below_release", alerts.capacity_condition(6_000_000, 10**400))
+
+    def test_stat_failure_keeps_the_cursor(self):
+        missing = self.root / "gone.log"
+        self.assertEqual(alerts.scan_log(missing, 1234), ({"log_unreadable": 1}, 1234))
+        self.assertEqual(alerts.scan_log(missing, None), ({}, None))
 
     def test_manual_report_does_not_move_cursors(self):
         (self.root / "logs").mkdir()
