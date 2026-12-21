@@ -82,6 +82,12 @@ class ProductionSafetyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release_serves_images({'image_concurrency': True}, vision)
 
+    def test_runtime_config_image_check_matches_verify(self):
+        src = (Path(__file__).resolve().parents[1] / 'scripts/flare_production.py').read_text()
+        self.assertIn("decision.get('image_concurrency') is not None", src)
+        from flare_production import release_serves_images
+        self.assertFalse(release_serves_images({'image_concurrency': None}, {}))
+
     def test_run_main_keeps_the_status_main_returns(self):
         import flare_production
         for returned, expected in ((None, 0), (0, 0), (75, 75), (78, 78)):

@@ -15,16 +15,9 @@ so partial startup cannot leave a worker outside cleanup. The native rank units
 retain Restart=no; only the head owner coordinates restart. No WatchdogSec is
 configured because the native application does not provide sd_notify heartbeats.
 
-The official [timer contract](https://freedesktop.org/software/systemd/man/latest/systemd.timer.html)
-requires OnCalendar for persistent catch-up. The adoption window must install
-an absolute UTC deadline with Persistent=true and AccuracySec=1s, enable it on
-disk, verify the next trigger, and create production-pending.json before switching
-ownership. A transient timer is insufficient for the controlled reboot.
-Also include OnBootSec=2min: the pending marker records the same deadline as
-`rollback_after` (Unix seconds), and the helper skips an early boot check. This
-allows a later reboot to retry cleanup after a failed/previously-fired fallback.
-The rollback service retries failures with a three-start/hour systemd limit;
-an explicitly requested early restoration uses the helper's `--now` option.
+The adoption-time fallback (a deadline timer, `production-pending.json` and a
+rollback helper with a `--now` bypass) was retired on 2026-12-21. Production
+rollback is now a manual, fenced step; see the runbook.
 [User lingering](https://freedesktop.org/software/systemd/man/latest/loginctl.html)
 must be observed on both nodes before enabling startup; network ordering does
 not establish remote SSH readiness.

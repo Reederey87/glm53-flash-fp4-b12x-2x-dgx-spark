@@ -172,6 +172,141 @@ class WatchdogGatingTests(unittest.TestCase):
         self.assertIn("metrics_fetch_failed", calls[0][1])
 
 
+class CouncilRoundOneTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "local").mkdir()
+
+    def conditions(self, **kwargs):
+        args = dict(owner="active", action="healthy", healthy=True, scrape="", roce=[],
+                    tps_status=None, directory=self.root, root=self.root)
+        args.update(kwargs)
+        return watchdog.watch_conditions(**args)
+
+    def test_budget_dispatch_and_tps_hold(self):
+        found, events = self.conditions(action="budget_exhausted", dispatch="watchdog dispatched try-restart")
+        self.assertIn("restart_budget_exhausted", found)
+        self.assertIn("restart_dispatched", events)
+        degraded = {"degraded": True, "batch1_gpu_tok_s": 30.0, "threshold_tok_s": 32.0}
+        self.assertIn("decode_tps_degraded", self.conditions(tps_status=degraded)[0])
+        self.assertIn("decode_tps_degraded", self.conditions(tps_status=None)[0])  # idle tick holds
+        healthy = {"degraded": False, "batch1_gpu_tok_s": 39.0, "threshold_tok_s": 32.0}
+        self.assertNotIn("decode_tps_degraded", self.conditions(tps_status=healthy)[0])
+
+    def test_failed_probe_keeps_that_ranks_raised_conditions(self):
+        alerts.write_json(self.root / "alerts.json", {"announced": {
+            "memavailable_low_rank1": "x", "memavailable_low_rank0": "y"}})
+        found, _ = self.conditions(roce=[{"rank": 1, "scan_error": True}])
+        self.assertIn("memavailable_low_rank1", found)
+        self.assertNotIn("memavailable_low_rank0", found)
+
+    def test_sticky_sequence_flag_is_not_a_condition(self):
+        found, _ = self.conditions(roce=[{"rank": 0, "severity": "CRITICAL", "memory": {}}])
+        self.assertEqual(found, {})
+
+    def test_labelled_failure_counters_are_summed(self):
+        scrape = ('flare_kv_codec_failed_windows_total{placement="cpu"} 2\n'
+                  'flare_kv_codec_failed_windows_total{placement="gpu"} 1\n'
+                  'flare_host_cache_lookup_outcomes_total{reason="no match"} 5\n')
+        values = alerts.scrape_values(scrape, {"flare_kv_codec_failed_windows_total",
+                                               "flare_host_cache_lookup_outcomes_total"})
+        self.assertEqual(values["flare_kv_codec_failed_windows_total"], 3.0)
+        self.assertEqual(values["flare_host_cache_lookup_outcomes_total"], 5.0)
+
+    def test_malformed_capacity_baseline_never_raises(self):
+        for bad in ("6580000", 6.58e6, True, -1, None):
+            self.assertEqual(alerts.capacity_condition(6_000_000, bad), {})
+
+    def test_drain_lines_are_classified(self):
+        log = self.root / "serve-rank0.log"
+        log.write_text("x\n")
+        _, offset = alerts.scan_log(log, None)
+        with log.open("a") as handle:
+            handle.write("host prefix record service did not drain: prefix record connection closed\n"
+                         "native replay did not drain: boom\n"
+                         "partial line without newline: backlog is full")
+        counts, offset = alerts.scan_log(log, offset)
+        self.assertEqual(counts, {"prefix_store_backlog": 1, "drain_failure": 1})
+        with log.open("a") as handle:
+            handle.write("\n")
+        self.assertEqual(alerts.scan_log(log, offset)[0], {"prefix_store_backlog": 1})
+
+    def test_missing_rail_and_failed_ip_are_reported(self):
+        sysfs = self.root / "net"
+        for name in ("rail0", "rail1"):
+            (sysfs / name / "statistics").mkdir(parents=True)
+            (sysfs / name / "operstate").write_text("up\n")
+            (sysfs / name / "mtu").write_text("9000\n")
+            (sysfs / name / "carrier_changes").write_text("1\n")
+            for c in ("rx_errors", "tx_errors", "rx_dropped", "tx_dropped"):
+                (sysfs / name / "statistics" / c).write_text("0\n")
+        out = ("4: rail0    inet 192.168.177.10/24 brd x\n"
+               "6: rail1    inet 192.168.178.10/24 brd x\n")
+        done = alerts.subprocess.CompletedProcess([], 0, out, "")
+        with patch.object(alerts.subprocess, "run", return_value=done):
+            self.assertEqual(set(alerts.rails(sysfs=sysfs)), {"rail0", "rail1"})
+            only_one = alerts.subprocess.CompletedProcess([], 0, out.splitlines()[0], "")
+        with patch.object(alerts.subprocess, "run", return_value=only_one):
+            rows = alerts.rails(known={"rail0", "rail1"}, sysfs=sysfs)  # address gone, rail kept
+        self.assertEqual(set(rows), {"rail0", "rail1"})
+        (sysfs / "rail1" / "operstate").write_text("down\n")
+        with patch.object(alerts.subprocess, "run", return_value=only_one):
+            rows = alerts.rails(known={"rail0", "rail1"}, sysfs=sysfs)
+        self.assertIn("rail_down_rail1_rank0", alerts.node_conditions({"rank": 0, "rails": rows})[0])
+        with patch.object(alerts.subprocess, "run", return_value=only_one), \
+             self.assertRaises(ValueError):
+            alerts.rails(sysfs=sysfs)  # first sight of only one rail
+        failing = alerts.subprocess.CalledProcessError(1, ["ip"])
+        with patch.object(alerts.subprocess, "run", side_effect=failing), \
+             self.assertRaises(alerts.subprocess.CalledProcessError):
+            alerts.rails(sysfs=sysfs)
+
+    def test_manual_report_does_not_move_cursors(self):
+        (self.root / "logs").mkdir()
+        (self.root / "logs/serve-rank0.log").write_text("x\n")
+        with patch.object(alerts, "rails", return_value={}):
+            alerts.node_sample(self.root, 0, {}, self.root / "state", commit=False)
+            self.assertFalse((self.root / "state/node-rank0.json").exists())
+            alerts.node_sample(self.root, 0, {}, self.root / "state")
+            self.assertTrue((self.root / "state/node-rank0.json").exists())
+
+
+class RecoveryBeforeAlertsTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "local").mkdir()
+        (self.root / "logs").mkdir()
+
+    def test_try_restart_is_dispatched_even_when_alerts_raise(self):
+        import http.client
+        directory = self.root / "local/production-watchdog"
+        directory.mkdir()
+        (directory / "state.json").write_text(json.dumps({"schema": 1, "pending": 1, "attempts": []}))
+        order = []
+        with (
+            patch.object(watchdog, "_runtime_defaults",
+                         return_value=(self.root, "worker", 8001, ("head", "worker"))),
+            patch.object(watchdog.socket, "gethostname", return_value="head"),
+            patch.object(watchdog, "state", return_value="active"),
+            patch.object(watchdog.subprocess, "run",
+                         return_value=watchdog.subprocess.CompletedProcess([], 0)),
+            patch.object(watchdog.subprocess, "check_output", return_value="0"),
+            patch.object(watchdog, "roce_report", return_value=[]),
+            patch.object(watchdog, "ensure_proxy", return_value="active"),
+            patch.object(watchdog, "flare_healthy", return_value=False),
+            patch.object(watchdog, "command", side_effect=lambda argv: order.append(argv[2])),
+            patch.object(watchdog.alerts, "notify",
+                         side_effect=http.client.BadStatusLine("x")),
+            patch("builtins.print"),
+        ):
+            watchdog.main()
+        self.assertEqual(order, ["try-restart"])
+
+
 class SharedTpsDefinitionTests(unittest.TestCase):
     def test_alert_rule_is_generated_from_the_shared_definition(self):
         text = (REPO / "monitoring/flare-alerts.yml").read_text()

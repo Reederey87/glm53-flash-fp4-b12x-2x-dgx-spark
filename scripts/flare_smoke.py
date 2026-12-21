@@ -148,28 +148,32 @@ def solid_png(rgb, size=64):
 IMAGE_CHECKS = (("red", (220, 20, 20)), ("blue", (20, 40, 220)))
 
 
-def image_request(rgb, tag):
+def image_request(rgb, index):
+    # The tag is opaque so the prompt text never names a color.
     url = "data:image/png;base64," + base64.b64encode(solid_png(rgb)).decode()
-    return [{"role": "system", "content": "Startup image check " + tag},
+    return [{"role": "system", "content": f"Startup image check {index}"},
             {"role": "user", "content": [
                 {"type": "image_url", "image_url": {"url": url}},
                 {"type": "text", "text": "What single color fills this image? Answer with one word."}]}]
 
 
 def judge_color(text, expected):
-    words = set("".join(c if c.isalpha() else " " for c in text.lower()).split())
-    others = {name for name, _ in IMAGE_CHECKS if name != expected}
-    return expected in words and not (words & others)
+    """The reply, stripped of punctuation and case, must be exactly the color."""
+    words = "".join(c if c.isalpha() else " " for c in text.lower()).split()
+    return words == [expected]
 
 
 def image_known_answer(base, body):
     answers = {}
-    for name, rgb in IMAGE_CHECKS:
-        response = post(base, body(image_request(rgb, name), max_tokens=256,
+    for index, (name, rgb) in enumerate(IMAGE_CHECKS):
+        response = post(base, body(image_request(rgb, index), max_tokens=256,
                                    thinking_token_budget=64))
+        details = response["usage"].get("prompt_tokens_details") or {}
+        image_tokens = (details.get("multimodal_tokens") or {}).get("image", 0)
+        assert type(image_tokens) is int and image_tokens > 0, f"no image tokens counted: {details}"
         text = response["choices"][0]["message"].get("content") or ""
         assert judge_color(text, name), f"{name} image answered {text[:60]!r}"
-        answers[name] = text.strip()[:40]
+        answers[name] = {"answer": text.strip()[:40], "image_tokens": image_tokens}
     return answers
 
 
@@ -325,10 +329,11 @@ def main():
         assert following["usage"]["completion_tokens"] > 0
         return {**detail, "stream_closed": True, "subsequent_generation": "passed"}
 
-    check("cancel_and_recover", cancel)
-
     if args.image_check:
+        # Before cancellation: that check may wait up to --cancel-wait for an idle server.
         check("image_known_answer", lambda: image_known_answer(base, body))
+
+    check("cancel_and_recover", cancel)
     return int(any(not item["passed"] for item in results))
 
 

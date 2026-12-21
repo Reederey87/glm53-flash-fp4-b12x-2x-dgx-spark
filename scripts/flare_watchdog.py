@@ -246,54 +246,62 @@ def roce_sample(root, rank):
     return sample
 
 
-def node_report(root, rank):
+def node_report(root, rank, commit=True):
     """RoCE sample plus memory, prefix store, rails and new log events (P0-1, P0-2)."""
     sample = roce_sample(root, rank)
     try:
         recipe = serving_recipe(load_recipe(RECIPE))
         sample.update(alerts.node_sample(root, rank, recipe,
-                                         Path(root) / 'local/production-watchdog'))
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                                         Path(root) / 'local/production-watchdog', commit=commit))
+    except Exception:  # an observation must never fail the watchdog
         sample['scan_error'] = True
     return sample
 
 
-def roce_report(root, worker_address):
+def roce_report(root, worker_address, commit=True):
     """Passive evidence only. A bad probe must never count as failed health."""
     rows = []
     for rank in (0, 1):
         try:
             if rank == 0:
-                sample = node_report(root, rank)
+                sample = node_report(root, rank, commit)
             else:
                 sample = json.loads(command([
                     'ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
                     f'nvidia@{worker_address}', '/home/nvidia/.local/bin/uv', 'run',
                     '--offline', '--no-project', '--python', '/usr/bin/python3',
-                    str(Path(__file__).resolve()), '--roce-rank', '1']))
+                    str(Path(__file__).resolve()), '--roce-rank', '1',
+                    *([] if commit else ['--no-commit'])]))
                 if not isinstance(sample, dict) or sample.get('rank') != rank:
                     raise ValueError('invalid worker report')
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except Exception:  # an observation must never fail the watchdog
             sample = {'rank': rank, 'scan_error': True}
         rows.append(sample)
     return rows
 
 
-def watch_conditions(*, owner, action, healthy, scrape, roce, tps_status, directory, root):
+def watch_conditions(*, owner, action, healthy, scrape, roce, tps_status, directory, root,
+                     dispatch=None):
     """Collect alert conditions and one-shot events for the notifier."""
     conditions, events = {}, {}
     if owner in ('failed', 'inactive'):
         conditions['owner_not_active'] = f'production owner is {owner} without the maintenance marker'
     if action == 'budget_exhausted':
         conditions['restart_budget_exhausted'] = f'{MAX_HEALS} restarts used in {WINDOW // 3600} h'
-    if action == 'try_restart':
-        events['restart_dispatched'] = 'watchdog dispatched try-restart'
+    if dispatch is not None:
+        events['restart_dispatched'] = dispatch
     if healthy and scrape is None:
         conditions['metrics_fetch_failed'] = '/metrics did not answer'
+    announced = alerts.load_json(directory / 'alerts.json', {}).get('announced', {})
     for sample in roce:
-        if sample.get('severity') == 'CRITICAL':
-            conditions[f'roce_critical_rank{sample.get("rank")}'] = sample.get('recommendation', '')
+        # RoCE faults come from the incremental log scan (events). The older sticky
+        # sequence_exhausted flag can match an earlier run, so it is not a condition.
         found, happened = alerts.node_conditions(sample)
+        if sample.get('scan_error') and 'memory' not in sample:
+            # The probe itself failed: keep what was raised for this rank rather than
+            # reporting a recovery nobody observed.
+            suffix = f'_rank{sample.get("rank")}'
+            found.update({k: v for k, v in announced.items() if k.endswith(suffix)})
         conditions.update(found)
         events.update(happened)
     counters_path = directory / 'counters.json'
@@ -354,7 +362,8 @@ def main():
                     if curr is not None:
                         tps_status = evaluate_tps_degradation(prev, curr)
                         # Reset baseline if counters reset (service restarted) or window evaluated.
-                        if prev is None or curr['emitted'] < prev.get('emitted', 0) or tps_status is not None:
+                        reset = prev is None or any(curr[k] < prev.get(k, 0) for k in curr)
+                        if reset or tps_status is not None:
                             save(tps_path, curr)
                 except (OSError, ValueError, json.JSONDecodeError):
                     pass
@@ -399,28 +408,40 @@ def main():
         if tps_status is not None:
             report['decode_tps'] = tps_status
         print(json.dumps(report), flush=True)
+        # Recovery first: nothing passive may delay or suppress a consumed attempt.
+        dispatch = None
+        if action == 'try_restart':
+            # Unlike restart/start, try-restart will not resurrect an owner
+            # stopped by the operator between observation and dispatch.
+            try:
+                command(['systemctl', '--user', 'try-restart', '--no-block', OWNER])
+                dispatch = 'watchdog dispatched try-restart'
+            except (OSError, subprocess.SubprocessError) as error:
+                dispatch = f'try-restart dispatch failed: {error!r}'
+                failure = error
+            else:
+                failure = None
         if enabled and not maintenance:
             try:
                 conditions, events = watch_conditions(
                     owner=owner, action=action, healthy=healthy, scrape=scrape, roce=roce,
-                    tps_status=tps_status, directory=directory, root=root)
+                    tps_status=tps_status, directory=directory, root=root, dispatch=dispatch)
                 alerts.notify(directory / 'alerts.json', conditions, events,
                               endpoint=alerts.read_endpoint(root / 'local/alert-endpoint'),
                               host=hosts[0])
-            except (OSError, ValueError) as error:
+            except Exception as error:  # alerts observe; they never fail the watchdog
                 print(json.dumps({'alert_error': repr(error)}), flush=True)
-        if action == 'try_restart':
-            # Unlike restart/start, try-restart will not resurrect an owner
-            # stopped by the operator between observation and dispatch.
-            command(['systemctl', '--user', 'try-restart', '--no-block', OWNER])
+        if action == 'try_restart' and failure is not None:
+            raise failure
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] in (['--roce-rank', '0'], ['--roce-rank', '1']):
-        print(json.dumps(node_report(ROOT, int(sys.argv[2]))))
+    if sys.argv[1:3] in (['--roce-rank', '0'], ['--roce-rank', '1']) and sys.argv[3:] in ([], ['--no-commit']):
+        print(json.dumps(node_report(ROOT, int(sys.argv[2]), commit=sys.argv[3:] == [])))
     elif sys.argv[1:] == ['--roce-report']:
+        # Manual diagnostics read without moving the watchdog's cursors.
         root, worker, _, _ = _runtime_defaults()
-        print(json.dumps(roce_report(root, worker)))
+        print(json.dumps(roce_report(root, worker, commit=False)))
     elif sys.argv[1:]:
         raise SystemExit('unknown watchdog arguments')
     else:

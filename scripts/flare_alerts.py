@@ -3,6 +3,7 @@
 Everything here observes. Nothing restarts, stops or edits serving state. A
 failed probe becomes a reported observation, never a failed health check.
 """
+import http.client
 import json
 import os
 import re
@@ -31,7 +32,9 @@ LOG_EVENTS = {
         r'sequence space exhausted|transport is poisoned|kernel timed out'
         r'|pause_and_drain timed out|RDMA write to rank \d+ failed', re.IGNORECASE),
     'prefix_store_backlog': re.compile(
-        r'backlog is full|did not drain|HOST_CACHE_STORE_SUBMIT_ERROR'),
+        r'backlog is full|HOST_CACHE_STORE_SUBMIT_ERROR|prefix record (?:connection|service)'),
+    # Any other runtime drain failure (native replay, rank or coordinator shutdown).
+    'drain_failure': re.compile(r'(?<!prefix record service )did not drain'),
     'tool_call_abort': re.compile(r'GLM argument requires a value tag'),
 }
 FAILURE_COUNTERS = (
@@ -66,7 +69,8 @@ def tps_alert_expr():
 
 
 def parse_size_bytes(text):
-    match = re.fullmatch(r'([0-9]+(?:\.[0-9]+)?)([KMGT]?)', str(text).strip().upper())
+    """200G, 200GB and 200GiB all mean 200 GiB here, as close as a threshold needs."""
+    match = re.fullmatch(r'([0-9]+(?:\.[0-9]+)?)\s*([KMGT]?)(?:I?B)?', str(text).strip().upper())
     if not match:
         raise ValueError(f'invalid size: {text!r}')
     return int(float(match[1]) * 1024 ** ' KMGT'.index(match[2] or ' '))
@@ -76,7 +80,7 @@ def scrape_values(scrape, names):
     """Sum the samples of each named metric across its labels."""
     values = {}
     for line in scrape.splitlines():
-        parts = line.split()
+        parts = line.rsplit(None, 1)
         if len(parts) != 2 or line.startswith('#'):
             continue
         name = parts[0].split('{', 1)[0]
@@ -98,8 +102,11 @@ def load_json(path, default):
 
 def write_json(path, value):
     path = Path(path)
-    tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(value) + '\n')
+    tmp = path.with_name(f'.{path.name}.{os.getpid()}.tmp')
+    with tmp.open('w') as handle:
+        handle.write(json.dumps(value) + '\n')
+        handle.flush()
+        os.fsync(handle.fileno())
     tmp.replace(path)
 
 
@@ -114,14 +121,21 @@ def scan_log(path, offset):
     if size < offset:  # copytruncate rotation
         offset = 0
     counts = {}
-    with open(path, 'rb') as handle:
-        handle.seek(offset)
-        data = handle.read(LOG_SCAN_MAX_BYTES)
+    try:
+        with open(path, 'rb') as handle:
+            handle.seek(offset)
+            data = handle.read(LOG_SCAN_MAX_BYTES)
+    except OSError:
+        return {'log_unreadable': 1}, offset
     end = offset + len(data)
     if end < size:
         # Over the per-tick cap: skip ahead instead of falling behind forever.
         counts['log_scan_truncated'] = 1
         end = size
+    elif not data.endswith(b'\n'):
+        # Leave a line still being written for the next tick.
+        keep = data.rfind(b'\n') + 1
+        data, end = data[:keep], offset + keep
     for line in data.decode('utf-8', 'replace').splitlines():
         for name, pattern in LOG_EVENTS.items():
             if pattern.search(line):
@@ -145,6 +159,8 @@ def store_usage(directory, limit):
     """Apparent bytes of the prefix store, as `du -sb` reports them."""
     if not directory or directory == 'off':
         return None
+    if not os.path.isdir(directory):
+        raise OSError(f'prefix store {directory} is missing')
     total = 0
     for base, _, files in os.walk(directory):
         for name in files:
@@ -165,26 +181,42 @@ def store_usage(directory, limit):
     return usage
 
 
-def rails(prefixes=RAIL_PREFIXES, sysfs=Path('/sys/class/net')):
-    out = subprocess.run(['ip', '-o', '-4', 'addr', 'show'], capture_output=True, check=False,
+def rails(known=(), prefixes=RAIL_PREFIXES, sysfs=Path('/sys/class/net')):
+    """Rails found by their IPv4 address, plus every rail seen before.
+
+    A rail that lost its address or its device stays in the result as missing,
+    so its alert cannot clear just because it vanished.
+    """
+    out = subprocess.run(['ip', '-o', '-4', 'addr', 'show'], capture_output=True, check=True,
                          text=True, timeout=5).stdout
-    rows = {}
+    names = set(known)
     for line in out.splitlines():
         parts = line.split()
         if len(parts) > 3 and parts[2] == 'inet' and parts[3].startswith(prefixes):
-            name = parts[1]
-            base = sysfs / name
-            row = {'operstate': (base / 'operstate').read_text().strip(),
-                   'mtu': int((base / 'mtu').read_text())}
-            for counter in RAIL_ERROR_COUNTERS + ('rx_dropped', 'tx_dropped'):
-                source = base / counter if counter == 'carrier_changes' else base / 'statistics' / counter
-                row[counter] = int(source.read_text())
-            rows[name] = row
+            names.add(parts[1])
+    rows = {}
+    for name in sorted(names):
+        base = sysfs / name
+        if not base.exists():
+            rows[name] = {'operstate': 'missing', 'mtu': None}
+            continue
+        row = {'operstate': (base / 'operstate').read_text().strip(),
+               'mtu': int((base / 'mtu').read_text())}
+        for counter in RAIL_ERROR_COUNTERS + ('rx_dropped', 'tx_dropped'):
+            source = base / counter if counter == 'carrier_changes' else base / 'statistics' / counter
+            row[counter] = int(source.read_text())
+        rows[name] = row
+    if len(rows) < len(prefixes):
+        raise ValueError(f'expected {len(prefixes)} rails, found {sorted(rows)}')
     return rows
 
 
-def node_sample(root, rank, recipe, state_dir):
-    """Per-rank observations. Log offsets and rail counters persist between ticks."""
+def node_sample(root, rank, recipe, state_dir, commit=True):
+    """Per-rank observations. Log offsets and rail counters persist between ticks.
+
+    commit=False is for manual diagnostics: it reports without moving the cursors,
+    so it cannot swallow events the watchdog has not announced yet.
+    """
     state_dir = Path(state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
     state_path = state_dir / f'node-rank{rank}.json'
@@ -197,9 +229,9 @@ def node_sample(root, rank, recipe, state_dir):
         sample['store'] = store_usage(recipe.get('prefix_cache_disk'),
                                       recipe.get('prefix_cache_disk_limit'))
     except OSError:
-        sample['store'] = None
+        sample['store'], sample['store_error'] = None, True
     try:
-        current = rails()
+        current = rails(known=previous.get('rails', {}).keys())
     except (OSError, ValueError, subprocess.SubprocessError):
         current, sample['rails_error'] = None, True
     if current is not None:
@@ -209,8 +241,9 @@ def node_sample(root, rank, recipe, state_dir):
             row['error_delta'] = sum(max(0, row[c] - old[c]) for c in RAIL_ERROR_COUNTERS
                                      if isinstance(old.get(c), int))
         sample['rails'] = current
-    write_json(state_path, {'log_offset': offset,
-                            'rails': current if current is not None else previous.get('rails', {})})
+    if commit:
+        write_json(state_path, {'log_offset': offset,
+                                'rails': current if current is not None else previous.get('rails', {})})
     return sample
 
 
@@ -238,8 +271,9 @@ def node_conditions(sample):
             events[f'rail_errors_{name}_rank{rank}'] = f'{name} +{row["error_delta"]} errors/carrier changes'
     for name, count in (sample.get('log_events') or {}).items():
         events[f'{name}_rank{rank}'] = f'{count} new log line(s)'
-    if sample.get('scan_error') or sample.get('rails_error'):
-        conditions[f'probe_error_rank{rank}'] = 'node probe failed'
+    if sample.get('scan_error') or sample.get('rails_error') or sample.get('store_error'):
+        failed = [k for k in ('scan_error', 'rails_error', 'store_error') if sample.get(k)]
+        conditions[f'probe_error_rank{rank}'] = 'node probe failed: ' + ', '.join(failed)
     return conditions, events
 
 
@@ -254,8 +288,12 @@ def counter_events(previous, current):
 
 
 def capacity_condition(scrape_tokens, observed_tokens):
-    """Release-relative pool warning. The hard floors stay in flare_production."""
-    if not observed_tokens or scrape_tokens is None:
+    """Release-relative pool warning. The hard floors stay in flare_production.
+
+    Never raises: a legacy or malformed baseline only disables the warning.
+    """
+    if (type(observed_tokens) is not int or observed_tokens <= 0
+            or type(scrape_tokens) not in (int, float)):
         return {}
     if scrape_tokens < CAPACITY_WARN_FRACTION * observed_tokens:
         return {'kv_pool_below_release': (
@@ -297,14 +335,14 @@ def notify(state_path, conditions, events, *, endpoint=None, host='spark-a183',
     lines = ([f'RAISED {k}: {v}' for k, v in sorted(raised.items())]
              + [f'CLEARED {k}' for k in cleared] + [f'EVENT {e}' for e in pending])
     message = {'alert': True, 'time': int(now), 'lines': lines}
-    print(json.dumps(message), flush=True)
     delivered = endpoint is None
     if endpoint is not None:
         try:
             sender(endpoint, f'Flare GLM-5.3 on {host}', '\n'.join(lines))
             delivered = True
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, http.client.HTTPException) as error:
             message['delivery_error'] = repr(error)
+    print(json.dumps(message), flush=True)
     if delivered:
         state = {'announced': dict(conditions), 'pending_events': []}
     else:

@@ -378,7 +378,8 @@ def main():
         except (OSError, ValueError):
             decision = {}
         print(json.dumps({
-            'image_check': 'image_concurrency' in decision,
+            # Same rule as release_serves_images(), which `verify` enforces.
+            'image_check': isinstance(decision, dict) and decision.get('image_concurrency') is not None,
             'runtime_root': str(root),
             'worker_address': worker_address,
             'api_port': api_port,
