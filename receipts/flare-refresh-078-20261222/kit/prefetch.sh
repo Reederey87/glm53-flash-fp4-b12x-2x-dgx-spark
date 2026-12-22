@@ -27,6 +27,6 @@ tr '\0' '\n' < "/proc/$pid/cmdline" | tail -n +2 | awk '$0 == "--scheduler-mixed
 if grep -qxF -- --scheduler-mixed-prefill-max-tokens "$e/parse-argv.tmp"; then exit 1; fi
 mv "$e/parse-argv.tmp" "$e/parse-argv"
 peerq "test -d $e"
-timeout -k 5 60 scp -q "$e/parse-argv" nvidia@192.168.177.11:"$PWD/$e/parse-argv"
+pscp "$e/parse-argv" "$e/parse-argv"
 [[ $(peerq "sha256sum < $e/parse-argv") == "$(sha256sum < "$e/parse-argv")" ]]
 echo "crates for $trev cached offline; $(grep -c '^--' "$e/parse-argv") flags recorded for the parse probe"

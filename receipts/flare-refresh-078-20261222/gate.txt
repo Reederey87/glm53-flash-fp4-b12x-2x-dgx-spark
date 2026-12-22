@@ -1,6 +1,7 @@
 2026-12-21 P1-3: Flare binary refresh to v0.7.8 (stock 4c89a8c9, cap off) serving V's vision core. Pre-registration,
 written before any build or measurement of the treatment. Revised once after council round 1 (Codex pass 1, Gemini 4
-Neon round 1) and once after round 2 (Codex pass 2), still before any measurement.
+Neon round 1), after round 2 (Codex pass 2) and after round 3 (Codex pass 3, Neon round 3), still before any
+measurement.
 
 Owner direction 2026-12-21: "implement all items from the TODO ... stop current serving of the model, implement candidate
 as AB test, run smoke test" and "push on v0.7.8 or later". Council decision D2 (Codex and Gemini 4 Neon, 2026-12-21):
@@ -32,7 +33,7 @@ scripts/flare_arrival_bench.py.
 Procedure (one unit, head): while V serves, prefetch.sh clones the pinned bundle and caches the v0.7.8 crates (one moved
 git dependency), every step under one 1 GiB memory cap, and only with >= 1.5 GiB available, and records V's live serve argv; preflight.sh on each rank backs
 up .env, decision and pin, checks the live store path and records the store identity. Then
-systemd-run --user --unit=refresh-078 -p TimeoutStopSec=21600 -p KillMode=mixed --working-directory=/home/nvidia/b12x-flare
+systemd-run --user --unit=refresh-078 -p TimeoutStopSec=infinity -p KillMode=mixed --working-directory=/home/nvidia/b12x-flare
 bash local/refresh-078-20261222/run.sh V_OWNER_INVOCATION:
  0. drain up to 10 min and stop V (marker refresh-078-build), build T offline under a 2 h limit (MemFree >= 90 GiB and
     MemAvailable >= 100 GiB on both hosts, CPU tests and release build), publish to the worker by digest, then on both
@@ -51,7 +52,11 @@ wall-clock limits on the build and every client (TERM, then KILL), deadlines on 
 carry a remote deadline; a retry waits on the rank lock for a timed-out attempt and works from the state it left).
 Only the invocation a start itself created is recorded as the window's (a start that found the owner already started by
 someone else records nothing); the owner check is repeated immediately before every stop, failback included. A stop
-request during a switch is acted on when that switch ends. The window acts only on owner invocations it found (V at the start)
+request during a switch is acted on when that switch ends; the unit has no stop timeout, so recovery always runs to
+verified V or local/refresh-078-20261222/manual. Known residual (accepted, not fenced): a person starting the owner by
+hand in the sub-second between a switch's clock sample and its own start would be recorded as the window's; during a
+switch the watchdog is stopped and the maintenance marker is held until that moment, and any act on it still requires
+the live decision to be this window's T or V. The window acts only on owner invocations it found (V at the start)
 or started; any other invocation, or a foreign maintenance marker, stops automation at local/refresh-078-20261222/manual
 without touching production. A watchdog restart during the window is such an invocation: it halts the clients and
 leaves the healed owner serving for a person to check.
@@ -66,8 +71,10 @@ Gate (T against same-day V):
   times); both arms ran the identical arrival manifest and requests. verdict.py recomputes all of this from the raw rows
   (never the client's summary): every rep's cold prompt, full decode and each arrival index exactly once, matching
   request fingerprints between arms. A client error on either arm aborts the window (returns to V) and counts as
-  REJECT: finish writes live/verdict.json REJECT (a failed client, or any failure while T was measured, or a verdict
-  that could not be computed) or INCOMPLETE (a stop request, or a V-side failure without a failed client).
+  REJECT: finish writes live/verdict.json REJECT (a client that failed on its own on either arm; or, without a stop
+  request, a T switch or check failure, a guard stop on T for memory, owner restart or health, or a verdict that could
+  not be computed) or INCOMPLETE (a stop request, an operator halt, an unreachable worker, or any V-side stop without a
+  failed client).
 - Capacity: mean T pool over t1-t3 >= 98% of the mean V pool over v1-v2, and every T start >= 6,200,000 tokens.
 - Images: every T start 8/8 with the image check; solo and COCO128 pass. A missing or malformed image receipt fails.
 Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or images fail. ADOPT-READY only if every
@@ -81,7 +88,8 @@ interference gate (P1-2); order effects (T first, V second, one order). Tailnet 
 requests, if any, show as extra requests in the saved /metrics.
 
 Adopt (only on an owner go after ADOPT-READY or REVIEW): record the go in local/refresh-078-20261222/live/owner-go.json
-as {"date": "YYYY-MM-DD", "words": "<the owner's words>"}, then bash local/refresh-078-20261222/switch.sh adopt t fresh
+as {"date": "YYYY-MM-DD", "words": "<the owner's words>"} (checked, with the whole adoption record, before anything
+stops), then bash local/refresh-078-20261222/switch.sh adopt t fresh
 V_OWNER_INVOCATION OBSERVED, where OBSERVED must equal verdict.json observed_kv_tokens (the mean T pool, rounded half up);
 switch.sh refuses any other number. The adopted decision records the verdict (decision, digest, the owner's go), and
 after a REVIEW keeps each inconclusive family or c8 as an open gate beside the owner's words. That decision turns on the startup image check and the 95% release-pool warning

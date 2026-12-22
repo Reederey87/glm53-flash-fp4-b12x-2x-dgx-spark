@@ -17,7 +17,7 @@ esac
 if [[ $name == adopt ]]; then
  # The adopt baseline is the verdict's, never a free number; a REVIEW adopt carries its inconclusive gates.
  jq -e --argjson o "${observed:-0}" '.observed_kv_tokens==$o and (.decision=="ADOPT-READY" or (.decision=="REVIEW" and (.inconclusive|length)>0))' "$e/live/verdict.json" > /dev/null
- jq -e '(.date|test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and (.words|type=="string" and length>0)' "$e/live/owner-go.json" > /dev/null
+ jq -e '(.date|type=="string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and (.words|type=="string" and test("\\S"))' "$e/live/owner-go.json" > /dev/null
 else
  [[ -z $observed ]]
 fi
@@ -34,7 +34,10 @@ if [[ $name == adopt ]]; then
  # The same adopt record on both ranks: the verdict's decision and inconclusive gates, its digest and the owner's go.
  jq -n --slurpfile v "$e/live/verdict.json" --slurpfile g "$e/live/owner-go.json" --arg s "$(sha256sum < "$e/live/verdict.json" | cut -c1-64)" \
   '{decision: $v[0].decision, inconclusive: $v[0].inconclusive, observed_kv_tokens: $v[0].observed_kv_tokens, verdict_sha256: $s, owner_go: $g[0]}' > "$e/adopt.json"
- timeout -k 5 60 scp -q "$e/adopt.json" nvidia@192.168.177.11:"$PWD/$e/adopt.json"
+ # The record arm.py will assert after the stop is checked now, before anything stops.
+ jq -e --argjson o "$observed" '.observed_kv_tokens==$o and (.owner_go.words|test("\\S"))
+  and (.decision=="ADOPT-READY" or (.decision=="REVIEW" and (.inconclusive|length)>0))' "$e/adopt.json" > /dev/null
+ pscp "$e/adopt.json" "$e/adopt.json"
  [[ $(peerq "sha256sum < $e/adopt.json") == "$(sha256sum < "$e/adopt.json")" ]]
 fi
 both() { # LABEL VARIANT STORE [OBSERVED]: worker first, then head; both must agree on arm, core, recipe, decision, pin
@@ -109,8 +112,8 @@ hard_stop() {
  quiet
 }
 memory() {
- py "$e/release.py" > "$out/release0.json" || true
- peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" > "$out/release1.json" || true
+ timeout -k 10 300 "${uvp[@]}" "$e/release.py" > "$out/release0.json" || true
+ PEER_LIMIT=300 peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" > "$out/release1.json" || true
  py scripts/flare_production.py wait-memory --deadline 600
 }
 dispatch_owner() {

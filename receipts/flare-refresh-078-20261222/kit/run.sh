@@ -1,10 +1,11 @@
-# Usage: systemd-run --user --unit=refresh-078 -p TimeoutStopSec=21600 -p KillMode=mixed \
+# Usage: systemd-run --user --unit=refresh-078 -p TimeoutStopSec=infinity -p KillMode=mixed \
 #          --working-directory=/home/nvidia/b12x-flare bash local/refresh-078-20261222/run.sh V_OWNER_INVOCATION
 # The P1-3 window (gate.txt). Stops V, builds stock v0.7.8 (T) offline and checks it against V's core on both ranks,
 # measures T (fresh store; 3 starts) and V (fresh throwaway store; 2 starts) with the same clients, restores V with
 # its original store (v3), and writes the verdict. It always ends on V: adopting T is a separate owner decision.
 # Any failure, or stopping this unit, returns production to V; it acts only on owner invocations it found or started.
-# A stop request during a switch is acted on when that switch ends (every switch step has a deadline). A window that
+# A stop request during a switch is acted on when that switch ends (every switch step has a deadline; the unit has no
+# stop timeout, so systemd never kills recovery before it reaches verified V or $e/manual). A window that
 # ends before its verdict still writes live/verdict.json: REJECT (a client failed, or T failed) or INCOMPLETE.
 source "$(dirname "$0")/common.sh"
 export PYTHONPATH=$PWD/scripts REFRESH_078_RUN=1
@@ -48,12 +49,14 @@ guarded() { # NAME LIMIT_S DIR CMD...: CMD in DIR under guard.sh and a wall-cloc
  local job=$!
  child=$job
  bash "$e/guard.sh" "$job" "$id" "$out/$name-memory" &
- local guard=$! rc=0
+ local guard=$! rc=0 grc=0
  reap "$job" || rc=$?
- reap "$guard" || rc=1
+ reap "$guard" || grc=$?
  child=
- echo "$(date -u +%FT%TZ) $name rc=$rc"
- [[ $rc == 0 || $term != 0 ]] || echo "$name rc=$rc" >> "$out/failed"
+ echo "$(date -u +%FT%TZ) $name rc=$rc guard=$grc"
+ # A failed client is only one that failed on its own: not stopped by its guard, a halt or a stop request.
+ [[ $rc == 0 || $grc != 0 || $term != 0 || -e $e/halt ]] || echo "$name rc=$rc" >> "$out/failed"
+ [[ $grc == 0 ]] || rc=1
  stopping
  return "$rc"
 }
@@ -94,7 +97,6 @@ switch() { # LABEL VARIANT STORE: one fenced switch; follow the invocation that 
  idle
  stopping
 }
-uvp=(~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python)
 measure() { # DIR: the same text clients on whichever arm serves (pinned digests, seeds and served model)
  local v=$1 n
  n=$(basename "$v")
@@ -121,8 +123,14 @@ finish() {
  echo "$(date -u +%FT%TZ) run exit rc=$rc phase=$phase verdict=$decision"
  # The window ended before its verdict: say so in the verdict receipt (adopt accepts neither of these).
  if [[ $phase =~ ^(t|v|restore|verdict)$ && ! -s $out/verdict.json ]]; then
+  # REJECT: a client failed on its own (either arm), or T (or the verdict) failed without a stop request: a T switch
+  # or check failure, or a guard stop rule that names the serving arm (memory, owner restart, health). INCOMPLETE:
+  # a stop request, an operator halt, an unreachable worker, or any V-side stop without a failed client.
   why=INCOMPLETE
-  if [[ -s $out/failed || ( $rc != 143 && $phase =~ ^(t|verdict)$ ) ]]; then why=REJECT; fi
+  if [[ -s $out/failed ]]; then why=REJECT
+  elif [[ $term == 0 && $phase =~ ^(t|verdict)$ ]] \
+       && { [[ ! -e $e/halt ]] || grep -qE '^(MemFree stop rule|owner restarted|health failed)' "$e/halt"; }; then why=REJECT
+  fi
   jq -n --arg d "$why" --arg p "$phase" --argjson rc "$rc" --arg f "$(cat "$out/failed" 2>/dev/null)" \
    '{decision: $d, ended_early: true, phase: $p, rc: $rc, failed_steps: $f, observed_kv_tokens: null}' > "$out/verdict.json"
  fi
@@ -141,8 +149,8 @@ finish() {
     && both_ranks "test ! -e $e/original-store && test -z \"\$(ls -d $e/t1-* 2>/dev/null)\" && grep -E 'production-(decision|pin)|\\.env' $e/snapshot.sha256 | sha256sum --quiet -c" \
     && [[ $(systemctl --user show b12x-flare@0.service -p ActiveState --value) =~ ^(inactive|failed)$ ]] \
     && [[ $(peerq 'systemctl --user show b12x-flare@1.service -p ActiveState --value') =~ ^(inactive|failed)$ ]]; then
-  py "$e/release.py" || true
-  peerq "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" || true
+  timeout -k 10 300 "${uvp[@]}" "$e/release.py" || true
+  PEER_LIMIT=300 peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" || true
   [[ $(cat "$marker" 2>/dev/null) == refresh-078-build ]] && rm "$marker"
   systemctl --user reset-failed "$owner" 2>/dev/null
   start_owner "$e/owned-ids"

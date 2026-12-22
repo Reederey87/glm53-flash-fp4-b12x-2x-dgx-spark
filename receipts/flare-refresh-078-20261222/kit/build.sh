@@ -28,8 +28,8 @@ jq -e --arg r "$trev" --arg k "$kit" '.kind=="upstream-binary-refresh" and .flar
  and (has("patch_path")|not) and (has("patch_sha256")|not) and (has("supports_mixed_prefill_cap")|not)' "native/$arm/manifest.json" > /dev/null
 # The worker has no arm or artifact of its own yet; the published bytes are checked there before use.
 peer "test ! -e native/$arm && test ! -e $e/$arm && test ! -e $e/stock && test ! -e $e/artifact.json && test ! -e $e/stock.digest && mkdir $e/$arm"
-scp -q "native/$arm/manifest.json" "native/$arm/flare" nvidia@192.168.177.11:"$PWD/$e/$arm/"
-scp -q "$e/stock.digest" "$lab/artifact.json" nvidia@192.168.177.11:"$PWD/$e/"
+pscp "$e/$arm/" "native/$arm/manifest.json" "native/$arm/flare"
+pscp "$e/" "$e/stock.digest" "$lab/artifact.json"
 art=$(sha256sum < "$lab/artifact.json" | cut -c1-64)
 peer "cd $e && sha256sum --quiet -c stock.digest && test \"\$(sha256sum < artifact.json | cut -c1-64)\" = $art && mkdir stock && mv -n artifact.json stock/artifact.json && test ! -e artifact.json && mv -Tn $arm ../../native/$arm && test ! -e $arm && cd ../../native && sha256sum --quiet -c ../$e/stock.digest"
 [[ $(peer "jq -er .arm $e/stock/artifact.json") == "$arm" ]]
