@@ -1,0 +1,118 @@
+{
+  "speed": {
+    "per_request_prefill_tok_s": {
+      "median_pct": 0.56,
+      "points_below_-4": [
+        [
+          1,
+          32768
+        ]
+      ],
+      "verdict": "INCONCLUSIVE"
+    },
+    "aggregate_prompt_tok_s": {
+      "median_pct": 0.59,
+      "points_below_-4": [
+        [
+          1,
+          32768
+        ]
+      ],
+      "verdict": "INCONCLUSIVE"
+    },
+    "aggregate_tok_s": {
+      "median_pct": 3.04,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "per_request_decode_tok_s": {
+      "median_pct": -1.97,
+      "points_below_-4": [
+        [
+          2,
+          "code"
+        ],
+        [
+          4,
+          "code"
+        ],
+        [
+          4,
+          "prose"
+        ]
+      ],
+      "verdict": "INCONCLUSIVE"
+    },
+    "acceptance_length": {
+      "median_pct": 0.88,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "draft_accept_rate": {
+      "median_pct": 1.44,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    }
+  },
+  "c8_aggregate_decode_and_e2e": {
+    "median_pct": 4.04,
+    "points_below_-4": [],
+    "verdict": "PASS"
+  },
+  "mixed_overlap_p99_ms": {
+    "t": 482.12,
+    "v": 484.51
+  },
+  "mixed_pass": true,
+  "arrival": {
+    "t": {
+      "arrivals": 60,
+      "ttft_p50_s": 1.823437743994873,
+      "ttft_p99_s": 2.3288650600006804,
+      "ttft_max_s": 2.3288650600006804,
+      "over_limit": 2,
+      "limit_s": 2.0,
+      "all_during_decode": true
+    },
+    "v": {
+      "arrivals": 60,
+      "ttft_p50_s": 2.553493951985729,
+      "ttft_p99_s": 3.233235716004856,
+      "ttft_max_s": 3.233235716004856,
+      "over_limit": 60,
+      "limit_s": 2.0,
+      "all_during_decode": true
+    }
+  },
+  "arrival_pass": true,
+  "capacity": {
+    "pools": {
+      "t1": 6720000,
+      "t2": 6728192,
+      "t3": 6704128,
+      "v1": 6735872,
+      "v2": 6696448
+    },
+    "t_mean": 6717440,
+    "v_mean": 6716160,
+    "ratio": 1.0002,
+    "pass": true
+  },
+  "images": {
+    "startup_8_of_8_each_t_start": true,
+    "solo_rc": 0,
+    "coco_rc": 0,
+    "solo_passed": true,
+    "coco_passed": true
+  },
+  "images_pass": true,
+  "inconclusive": [
+    "per_request_prefill_tok_s",
+    "aggregate_prompt_tok_s",
+    "per_request_decode_tok_s"
+  ],
+  "reject_reasons": [],
+  "decision": "REVIEW",
+  "observed_kv_tokens": 6717440,
+  "conditions": "T measured first (t1 fresh store, after the build), V second (v1 fresh throwaway store); one order, no ABBA; tailnet clients were not blocked"
+}

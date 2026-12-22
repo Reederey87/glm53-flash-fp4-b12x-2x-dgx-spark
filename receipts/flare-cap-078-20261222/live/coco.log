@@ -1,0 +1,2 @@
+128 JPEGs, 126 labeled, 252 object questions
+{"captions": 128, "matched": 126, "positive_correct": 124, "negative_correct": 126, "invalid": 0, "accuracy": 0.9920634920634921, "passed": true}
