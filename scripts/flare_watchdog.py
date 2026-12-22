@@ -18,8 +18,10 @@ import sys
 import time
 import urllib.request
 
+import flare_alerts as alerts
+from flare_candidate import RECIPE, load_recipe
 from flare_production import _runtime_defaults
-from flare_run import flare_healthy
+from flare_run import flare_healthy, serving_recipe
 
 ROOT = Path('/home/nvidia/b12x-flare')
 OWNER = 'b12x-flare-production.service'
@@ -88,8 +90,10 @@ def parse_tps_counters(scrape):
     return {'emitted': emitted, 'gpu_ns': gpu_ns, 'accepted': accepted, 'drafts': drafts}
 
 
-def evaluate_tps_degradation(prev, curr, *, baseline_tps=40.0, drop_fraction=0.20,
-                             min_accept_len=2.2, min_tokens=100.0):
+def evaluate_tps_degradation(prev, curr, *, baseline_tps=alerts.TPS_BASELINE,
+                             drop_fraction=alerts.TPS_DROP_FRACTION,
+                             min_accept_len=alerts.TPS_MIN_ACCEPT_LENGTH,
+                             min_tokens=alerts.TPS_MIN_TOKENS):
     """Passive read-only detector for GB10 steady-TPS decay (docs/65) at healthy acceptance."""
     if not prev or not curr:
         return None
@@ -242,25 +246,89 @@ def roce_sample(root, rank):
     return sample
 
 
-def roce_report(root, worker_address):
+def node_report(root, rank, commit=True):
+    """RoCE sample plus memory, prefix store, rails and new log events (P0-1, P0-2)."""
+    sample = roce_sample(root, rank)
+    try:
+        recipe = serving_recipe(load_recipe(RECIPE))
+        sample.update(alerts.node_sample(root, rank, recipe,
+                                         Path(root) / 'local/production-watchdog', commit=commit))
+    except Exception:  # an observation must never fail the watchdog
+        sample['scan_error'] = True
+    return sample
+
+
+def roce_report(root, worker_address, commit=True):
     """Passive evidence only. A bad probe must never count as failed health."""
     rows = []
     for rank in (0, 1):
         try:
             if rank == 0:
-                sample = roce_sample(root, rank)
+                sample = node_report(root, rank, commit)
             else:
                 sample = json.loads(command([
                     'ssh', '-n', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5',
                     f'nvidia@{worker_address}', '/home/nvidia/.local/bin/uv', 'run',
                     '--offline', '--no-project', '--python', '/usr/bin/python3',
-                    str(Path(__file__).resolve()), '--roce-rank', '1']))
+                    str(Path(__file__).resolve()), '--roce-rank', '1',
+                    *([] if commit else ['--no-commit'])]))
                 if not isinstance(sample, dict) or sample.get('rank') != rank:
                     raise ValueError('invalid worker report')
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except Exception:  # an observation must never fail the watchdog
             sample = {'rank': rank, 'scan_error': True}
         rows.append(sample)
     return rows
+
+
+def watch_conditions(*, owner, action, healthy, scrape, roce, tps_status, directory, root,
+                     dispatch=None):
+    """Collect alert conditions and one-shot events for the notifier."""
+    conditions, events = {}, {}
+    if owner in ('failed', 'inactive'):
+        conditions['owner_not_active'] = f'production owner is {owner} without the maintenance marker'
+    if action == 'budget_exhausted':
+        conditions['restart_budget_exhausted'] = f'{MAX_HEALS} restarts used in {WINDOW // 3600} h'
+    if dispatch is not None:
+        events['restart_dispatched'] = dispatch
+    if healthy and scrape is None:
+        conditions['metrics_fetch_failed'] = '/metrics did not answer'
+    announced = alerts.load_json(directory / 'alerts.json', {}).get('announced', {})
+    for sample in roce:
+        # RoCE faults come from the incremental log scan (events). The older sticky
+        # sequence_exhausted flag can match an earlier run, so it is not a condition.
+        found, happened = alerts.node_conditions(sample)
+        # A failed probe keeps what was raised from it, rather than reporting a recovery
+        # nobody observed: the whole rank, or just its store or rail part.
+        suffix = f'_rank{sample.get("rank")}'
+        held = (('',) if sample.get('scan_error') and 'memory' not in sample else ()) + \
+            (('prefix_store_',) if sample.get('store_error') else ()) + \
+            (('rail_',) if sample.get('rails_error') else ())
+        found.update({k: v for k, v in announced.items()
+                      if k.endswith(suffix) and k.startswith(held) and held})
+        conditions.update(found)
+        events.update(happened)
+    counters_path = directory / 'counters.json'
+    previous = alerts.load_json(counters_path, {})
+    if tps_status is not None and tps_status.get('degraded'):
+        conditions['decode_tps_degraded'] = (
+            f"batch-1 {tps_status['batch1_gpu_tok_s']} tok/s < {tps_status['threshold_tok_s']}")
+    elif tps_status is None and 'decode_tps_degraded' in previous.get('held', {}):
+        conditions['decode_tps_degraded'] = previous['held']['decode_tps_degraded']
+    if scrape is not None:
+        current = alerts.scrape_values(scrape, set(alerts.FAILURE_COUNTERS) | {'flare_total_kv_tokens'})
+        events.update(alerts.counter_events(previous.get('values', {}), current))
+        try:
+            decision = json.loads((root / 'local/production-decision.json').read_text())
+        except (OSError, ValueError):
+            decision = {}
+        tokens = current.get('flare_total_kv_tokens')
+        tokens = int(tokens) if isinstance(tokens, float) and math.isfinite(tokens) else None
+        baseline = decision.get('observed_kv_tokens') if isinstance(decision, dict) else None
+        conditions.update(alerts.capacity_condition(tokens, baseline))
+        previous['values'] = current
+    previous['held'] = {k: v for k, v in conditions.items() if k == 'decode_tps_degraded'}
+    alerts.write_json(counters_path, previous)
+    return conditions, events
 
 
 def main():
@@ -280,6 +348,7 @@ def main():
         maintenance = (root / 'local/production-maintenance').exists()
         healthy = False
         tps_status = None
+        scrape = None
         if enabled and owner == 'active' and not maintenance:
             try:
                 ranks = [state('b12x-flare@0.service'),
@@ -291,13 +360,15 @@ def main():
                 # Passive read-only decode-TPS degradation check (docs/65).
                 try:
                     with urllib.request.urlopen(f'http://127.0.0.1:{api_port}/metrics', timeout=5) as m_resp:
-                        curr = parse_tps_counters(m_resp.read().decode())
+                        scrape = m_resp.read().decode()
+                    curr = parse_tps_counters(scrape)
                     tps_path = directory / 'tps_sample.json'
                     prev = json.loads(tps_path.read_text()) if tps_path.exists() else None
                     if curr is not None:
                         tps_status = evaluate_tps_degradation(prev, curr)
                         # Reset baseline if counters reset (service restarted) or window evaluated.
-                        if prev is None or curr['emitted'] < prev.get('emitted', 0) or tps_status is not None:
+                        reset = prev is None or any(curr[k] < prev.get(k, 0) for k in curr)
+                        if reset or tps_status is not None:
                             save(tps_path, curr)
                 except (OSError, ValueError, json.JSONDecodeError):
                     pass
@@ -342,18 +413,40 @@ def main():
         if tps_status is not None:
             report['decode_tps'] = tps_status
         print(json.dumps(report), flush=True)
+        # Recovery first: nothing passive may delay or suppress a consumed attempt.
+        dispatch = None
         if action == 'try_restart':
             # Unlike restart/start, try-restart will not resurrect an owner
             # stopped by the operator between observation and dispatch.
-            command(['systemctl', '--user', 'try-restart', '--no-block', OWNER])
+            try:
+                command(['systemctl', '--user', 'try-restart', '--no-block', OWNER])
+                dispatch = 'watchdog dispatched try-restart'
+            except (OSError, subprocess.SubprocessError) as error:
+                dispatch = f'try-restart dispatch failed: {error!r}'
+                failure = error
+            else:
+                failure = None
+        if enabled and not maintenance:
+            try:
+                conditions, events = watch_conditions(
+                    owner=owner, action=action, healthy=healthy, scrape=scrape, roce=roce,
+                    tps_status=tps_status, directory=directory, root=root, dispatch=dispatch)
+                alerts.notify(directory / 'alerts.json', conditions, events,
+                              endpoint=alerts.read_endpoint(root / 'local/alert-endpoint'),
+                              host=hosts[0])
+            except Exception as error:  # alerts observe; they never fail the watchdog
+                print(json.dumps({'alert_error': repr(error)}), flush=True)
+        if action == 'try_restart' and failure is not None:
+            raise failure
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] in (['--roce-rank', '0'], ['--roce-rank', '1']):
-        print(json.dumps(roce_sample(ROOT, int(sys.argv[2]))))
+    if sys.argv[1:3] in (['--roce-rank', '0'], ['--roce-rank', '1']) and sys.argv[3:] in ([], ['--no-commit']):
+        print(json.dumps(node_report(ROOT, int(sys.argv[2]), commit=sys.argv[3:] == [])))
     elif sys.argv[1:] == ['--roce-report']:
+        # Manual diagnostics read without moving the watchdog's cursors.
         root, worker, _, _ = _runtime_defaults()
-        print(json.dumps(roce_report(root, worker)))
+        print(json.dumps(roce_report(root, worker, commit=False)))
     elif sys.argv[1:]:
         raise SystemExit('unknown watchdog arguments')
     else:

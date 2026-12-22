@@ -1,11 +1,13 @@
 """Native Flare API qualification; run in the pinned preparation uv environment."""
 import argparse
+import base64
 import json
 import math
 from pathlib import Path
 import time
 import urllib.error
 import urllib.request
+import zlib
 
 from spec_metrics import SAMPLE
 
@@ -130,6 +132,51 @@ def post(base, body, timeout=300):
         return json.load(response)
 
 
+def solid_png(rgb, size=64):
+    """A solid-color RGB PNG from the standard library (no Pillow in this venv)."""
+    def chunk(kind, data):
+        return (len(data).to_bytes(4, "big") + kind + data
+                + zlib.crc32(kind + data).to_bytes(4, "big"))
+    row = b"\x00" + bytes(rgb) * size
+    header = size.to_bytes(4, "big") * 2 + bytes([8, 2, 0, 0, 0])
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(row * size)) + chunk(b"IEND", b""))
+
+
+# Known visual answers. Each image must be named and the other color must not be,
+# so a server that ignores the image cannot pass both (TODO P0-4).
+IMAGE_CHECKS = (("red", (220, 20, 20)), ("blue", (20, 40, 220)))
+
+
+def image_request(rgb, index):
+    # The tag is opaque so the prompt text never names a color.
+    url = "data:image/png;base64," + base64.b64encode(solid_png(rgb)).decode()
+    return [{"role": "system", "content": f"Startup image check {index}"},
+            {"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": url}},
+                {"type": "text", "text": "What single color fills this image? Answer with one word."}]}]
+
+
+def judge_color(text, expected):
+    """The reply, stripped of punctuation and case, must be exactly the color."""
+    words = "".join(c if c.isalpha() else " " for c in text.lower()).split()
+    return words == [expected]
+
+
+def image_known_answer(base, body):
+    answers = {}
+    for index, (name, rgb) in enumerate(IMAGE_CHECKS):
+        response = post(base, body(image_request(rgb, index), max_tokens=256,
+                                   thinking_token_budget=64))
+        details = response["usage"].get("prompt_tokens_details") or {}
+        image_tokens = (details.get("multimodal_tokens") or {}).get("image", 0)
+        assert type(image_tokens) is int and image_tokens > 0, f"no image tokens counted: {details}"
+        text = response["choices"][0]["message"].get("content") or ""
+        assert judge_color(text, name), f"{name} image answered {text[:60]!r}"
+        answers[name] = {"answer": text.strip()[:40], "image_tokens": image_tokens}
+    return answers
+
+
 def idle_seconds(value):
     seconds = float(value)
     if not math.isfinite(seconds) or seconds < 0:
@@ -146,6 +193,8 @@ def main():
                         help="total wall-clock budget for all checks")
     parser.add_argument("--cancel-wait", type=idle_seconds, default=DEFAULT_IDLE_WAIT,
                         help="seconds to wait for an idle server before the cancellation check")
+    parser.add_argument("--image-check", action="store_true",
+                        help="the approved release serves images: add the known-answer image check")
     args = parser.parse_args()
     global _DEADLINE
     base = args.base.rstrip("/")
@@ -279,6 +328,10 @@ def main():
                          timeout=min(300.0, left))
         assert following["usage"]["completion_tokens"] > 0
         return {**detail, "stream_closed": True, "subsequent_generation": "passed"}
+
+    if args.image_check:
+        # Before cancellation: that check may wait up to --cancel-wait for an idle server.
+        check("image_known_answer", lambda: image_known_answer(base, body))
 
     check("cancel_and_recover", cancel)
     return int(any(not item["passed"] for item in results))

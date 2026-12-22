@@ -13,8 +13,9 @@ for key, var in (
     ('head_host', 'HEAD_HOST'),
     ('snapshot', 'SNAPSHOT'),
     ('flare_binary', 'FLARE_BIN'),
+    ('image_check', 'IMAGE_CHECK'),
 ):
-    print(f'{var}={shlex.quote(str(cfg[key]))}')
+    print(f'{var}={shlex.quote(str(cfg.get(key, False) if key == "image_check" else cfg[key]))}')
 PY
 )"
 [[ $(hostname) == "$HEAD_HOST" ]] || { echo '[b12x] wrong host for the owner' >&2; exit 78; }
@@ -87,9 +88,13 @@ case "${1:-}" in
     # Budget: 180 s idle wait + 120 s stream timeout + the remaining checks must
     # fit inside this wrapper, and every startup phase must fit TimeoutStartSec.
     smoke_rc=0
+    # The approved decision names image_concurrency when the release serves images
+    # (validated against the recipe by `verify` above); then the smoke checks images.
+    image_flag=()
+    if [[ $IMAGE_CHECK == True ]]; then image_flag=(--image-check); fi
     timeout --signal=TERM --kill-after=15s 480 "$uv" run --offline --no-project --python "$ROOT/upstream/flare/.venv/bin/python" \
         "$ROOT/scripts/flare_smoke.py" --base "http://127.0.0.1:${API_PORT}" --snapshot "$SNAPSHOT" \
-        --cancel-wait 180 \
+        --cancel-wait 180 ${image_flag[@]+"${image_flag[@]}"} \
         --out "$ROOT/local/production-smoke-${INVOCATION_ID:?}.json" || smoke_rc=$?
     if [[ $smoke_rc -ne 0 ]]; then
         # Only a budgeted capacity shortfall may be retried (exit 75). A failed or

@@ -121,5 +121,64 @@ class IdleWaitTests(unittest.TestCase):
             flare_smoke._DEADLINE = orig_deadline
 
 
+class ImageKnownAnswerTests(unittest.TestCase):
+    def body(self, messages, **options):
+        return {'messages': messages, **options}
+
+    def color_of(self, request):
+        import base64
+        from io import BytesIO
+        from PIL import Image
+        url = request['messages'][1]['content'][0]['image_url']['url']
+        image = Image.open(BytesIO(base64.b64decode(url.split(',', 1)[1])))
+        return image.convert('RGB').getpixel((10, 10))
+
+    def reply(self, text, image_tokens=64):
+        return {'choices': [{'message': {'content': text}}],
+                'usage': {'prompt_tokens_details': {'multimodal_tokens': {'image': image_tokens}}}}
+
+    def test_png_is_valid_and_solid(self):
+        from flare_smoke import IMAGE_CHECKS, image_request
+        for _, rgb in IMAGE_CHECKS:
+            self.assertEqual(self.color_of({'messages': image_request(rgb, 't')}), rgb)
+
+    def test_a_seeing_server_passes(self):
+        import flare_smoke
+        names = {rgb: name for name, rgb in flare_smoke.IMAGE_CHECKS}
+        def server(base, request):
+            return self.reply(f'{names[self.color_of(request)].capitalize()}.')
+        with patch('flare_smoke.post', side_effect=server):
+            self.assertEqual(set(flare_smoke.image_known_answer('b', self.body)), {'red', 'blue'})
+
+    def test_prompt_text_never_names_a_color(self):
+        import flare_smoke
+        for index, (name, rgb) in enumerate(flare_smoke.IMAGE_CHECKS):
+            text = json.dumps([m for m in flare_smoke.image_request(rgb, index)])
+            text = text.split('base64,')[0] + text.split('"}}', 1)[1]
+            for color, _ in flare_smoke.IMAGE_CHECKS:
+                self.assertNotIn(color, text.lower())
+
+    def test_a_server_without_image_tokens_fails(self):
+        import flare_smoke
+        with patch('flare_smoke.post', return_value=self.reply('Red', image_tokens=0)), \
+             self.assertRaises(AssertionError):
+            flare_smoke.image_known_answer('b', self.body)
+
+    def test_swapped_or_blind_answers_fail(self):
+        import flare_smoke
+        for answers in (['blue', 'red'], ['red', 'red'], ['red or blue', 'blue'], ['not red', 'blue']):
+            with patch('flare_smoke.post', side_effect=[self.reply(a) for a in answers]), \
+                 self.assertRaises(AssertionError):
+                flare_smoke.image_known_answer('b', self.body)
+
+    def test_a_text_only_release_fails(self):
+        import urllib.error
+        import flare_smoke
+        refused = urllib.error.HTTPError('u', 400, 'image input unsupported', {}, None)
+        with patch('flare_smoke.post', side_effect=refused), \
+             self.assertRaises(urllib.error.HTTPError):
+            flare_smoke.image_known_answer('b', self.body)
+
+
 if __name__ == '__main__':
     unittest.main()

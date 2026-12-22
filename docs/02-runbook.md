@@ -208,9 +208,55 @@ start fails only because the observed cache pool is below the approved gate,
 retries after 60 seconds. Two retries per six hours are persisted in
 `local/production-startup-retry/state.json`; the next failure exits 78, which
 `RestartPreventExitStatus=78` makes terminal, so the owner stays failed for
-operator diagnosis or the pre-armed rollback. Every other startup failure also
+operator diagnosis. Every other startup failure also
 exits 78 and is never retried: a restart may only ever be authorised by the
 persisted retry budget. Do not clear either budget to loop.
+
+### Alerts
+
+Each tick also collects alert conditions and sends one de-duplicated message per
+change: a condition is announced when it is raised and when it clears, and an
+event (a new log line, a counter that grew, a dispatched restart) once. The rules
+live in `scripts/flare_alerts.py`:
+
+- the owner failed or inactive without the maintenance marker; the restart budget
+  exhausted; `/metrics` not answering while healthy;
+- MemFree under 1.5 GiB (the window stop floor) or MemAvailable at or under
+  2 GiB on either rank;
+- the prefix store at 70% or 85% of its limit on either rank (upstream
+  NVIDIA/hyperflare-inference#1232 can stop the server at the limit);
+- new rank-log lines for RoCE faults (sequence exhaustion, the GB10 transport
+  timeout, failed RDMA writes), prefix-store backlog or drain errors, and the
+  GLM tool-call abort (#1131);
+- a rail down or off MTU 9000, or new rail errors or carrier changes;
+- growth of the KV codec or host-cache store/fetch failure counters;
+- batch-1 decode under 32 tok/s at healthy acceptance, the same rule as
+  `monitoring/flare-alerts.yml`;
+- a pool under 95% of the decision's `observed_kv_tokens`, when the decision
+  records it. The hard start floors are unchanged.
+
+Every message is a journal line starting `{"alert": true`. To also push it, put
+one `https://` URL in `local/alert-endpoint` (mode 600). The message is POSTed as
+plain text with a `Title` header, which ntfy accepts as is. A failed delivery is
+retried on the next tick. Maintenance and a disabled owner send nothing.
+
+### Emergency: prefix store at its limit (owner go required)
+
+Use this only after a `prefix_store_85pct` alert or a backlog/drain event, and only
+with the owner's go. It costs a cold prefix cache; the moved store is kept.
+
+```bash
+cd /home/nvidia/b12x-flare && touch local/production-maintenance
+systemctl --user stop b12x-flare-production-watchdog.timer b12x-flare-production.service
+# both ranks, each in its own runtime tree; same timestamp on both
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+mv -T prefix-cache "local/prefix-cache-aside-$ts" && mkdir prefix-cache
+ssh nvidia@192.168.177.11 "cd /home/nvidia/b12x-flare && mv -T prefix-cache local/prefix-cache-aside-$ts && mkdir prefix-cache"
+rm local/production-maintenance
+systemctl --user start b12x-flare-production.service b12x-flare-production-watchdog.timer
+```
+
+Do not copy a store from one rank to the other: each holds rank-specific records.
 
 For planned work, create `local/production-maintenance`, stop the watchdog timer,
 and stop the owner. Remove that marker before an intentional owner start and
@@ -253,10 +299,11 @@ systemctl --user start vllm-b12x-watchdog.timer vllm-b12x-tailscale.service
 ```
 
 Verify original image IDs on both nodes and fresh 5/5 before declaring rollback
-complete. The disk-persistent adoption fallback uses a pending marker and UTC
-deadline; it is disarmed after successful operational verification. Its helper
-is intentionally a no-op without that marker. Do not assume an old experiment's
-transient restore timer changes production ownership correctly.
+complete. This rollback is manual only. The automatic adoption fallback
+(`flare_production_rollback.sh`, its service, deadline timer and immediate
+restore unit) was retired on 2026-12-21. A bug made it read "not due yet" as
+"due", and it would have handed production back to B12X. The production rollback
+from V is the fenced `switch.sh revert` in the vision deploy kit.
 The [historical B12X runbook](64-b12x-rollback-runbook.md) describes that engine.
 
 ## Resume research
@@ -302,7 +349,8 @@ source or a path to the pinned clean sibling. Keep the resulting uv.lock and
 
 ### RoCE warning on the ABI-14 release
 
-The watchdog's `roce` array records native process uptime per rank. Above seven
+The watchdog's `roce` array records native process uptime per rank, plus each
+rank's memory, prefix-store size, rail counters and new log events. Above seven
 days, plan a maintenance restart. A `CRITICAL` observation means the current boot
 journal or an active rank log contains a sequence exhaustion error. Check timestamps
 and both ranks before intervening, since append-only logs can retain an earlier

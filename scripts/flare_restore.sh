@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Head-only restoration; also suitable for a pre-armed systemd rollback timer.
+# Head-only manual restoration of B12X (docs/02-runbook.md). Nothing calls it automatically.
 set -euo pipefail
 ROOT=/home/nvidia/b12x-flare
 [[ "$(hostname)" == spark-a183 ]]

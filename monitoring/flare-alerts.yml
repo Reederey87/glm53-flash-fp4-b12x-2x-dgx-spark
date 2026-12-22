@@ -35,17 +35,24 @@ groups:
           summary: "Multi-host NVMe prefix cache store or fetch failure detected"
 
       - alert: FlareBatch1DecodeTpsDecay
+        # Generated from scripts/flare_alerts.py tps_alert_expr(); the watchdog uses the
+        # same floor, acceptance filter and token minimum (tests check both agree on the
+        # same counters). Timing differs by design: the watchdog judges each window of at
+        # least 100 batch-1 tokens between 30 s ticks and alerts at once; this rule
+        # smooths over 5 m and must hold for 5 m.
         expr: |
           (
-            rate(flare_speculative_emitted_tokens_total{batch="1",width="4"}[5m])
-            / clamp_min(rate(flare_speculative_gpu_nanoseconds_total{batch="1",width="4"}[5m]) / 1e9, 0.001)
-          ) < 34
-          and rate(flare_speculative_rounds_total{batch="1",width="4"}[5m]) > 0.2
+            sum(rate(flare_speculative_emitted_tokens_total{batch="1"}[5m]))
+            / clamp_min(sum(rate(flare_speculative_gpu_nanoseconds_total{batch="1"}[5m])) / 1e9, 0.001)
+          ) < 32
+          and (1 + sum(rate(flare_accepted_draft_tokens_total[5m]))
+            / clamp_min(sum(rate(flare_draft_request_rounds_total[5m])), 1e-9)) >= 2.2
+          and sum(rate(flare_speculative_emitted_tokens_total{batch="1"}[5m])) >= 0.333
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Batch-1 decode GPU TPS fell below 34 tok/s (check docs/65 AC-cycle decay)"
+          summary: "Batch-1 decode GPU TPS fell below 32 tok/s at healthy acceptance (check docs/65 AC-cycle decay)"
 
       - alert: FlareSpeculativeAcceptanceDrop
         expr: |

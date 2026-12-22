@@ -12,6 +12,7 @@ import time
 import traceback
 import urllib.request
 
+from flare_alerts import capacity_condition
 from flare_candidate import RECIPE, load_recipe
 from flare_run import flare_healthy, serving_command, serving_recipe
 
@@ -58,6 +59,21 @@ def validate_pin(pin, decision_bytes, actual, rank, *, root=ROOT):
     return decision
 
 
+def release_serves_images(decision, recipe):
+    """The approved decision, not the installed recipe, says whether images are served.
+
+    A text recipe installed by mistake must not switch the image check off, so a
+    decision that names image_concurrency requires a matching vision recipe.
+    """
+    slots = decision.get('image_concurrency')
+    if slots is None:
+        return False
+    if (type(slots) is not int or recipe.get('vision') is not True
+            or recipe.get('image_concurrency') != slots):
+        raise ValueError('approved release serves images but the recipe does not match')
+    return True
+
+
 def capacity_floor(decision):
     """Keep full qualification distinct from an explicitly approved release."""
     if decision.get('status') == 'qualified':
@@ -70,14 +86,6 @@ def capacity_floor(decision):
             and all(isinstance(g, str) and g.strip() for g in decision['open_gates'])):
         return 2300000
     raise ValueError('production requires qualification or explicit provisional approval with open gates')
-
-
-def rollback_due(pending, now):
-    deadline = pending.get('rollback_after')
-    if (pending.get('schema') != 1 or type(deadline) not in (int, float) or
-            not math.isfinite(deadline) or deadline <= 0):
-        raise ValueError('invalid production rollback deadline')
-    return now >= deadline
 
 
 def validate_capacity(scrape, minimum_tokens=2350210):
@@ -350,7 +358,7 @@ def start_ranks(worker_address=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=(
-        'fingerprints', 'verify', 'ready', 'rollback-due', 'start-ranks',
+        'fingerprints', 'verify', 'ready', 'start-ranks',
         'wait-memory', 'runtime-config'))
     parser.add_argument('--rank', type=int, choices=(0, 1), default=0)
     parser.add_argument('--deadline', type=int, default=600)
@@ -365,7 +373,13 @@ def main():
         snapshot = (Path(base_recipe['hub_cache'])
                     / f"models--{base_recipe['model'].replace('/', '--')}"
                     / 'snapshots' / base_recipe['checkpoint_revision'])
+        try:
+            decision = json.loads((root / 'local/production-decision.json').read_text())
+        except (OSError, ValueError):
+            decision = {}
         print(json.dumps({
+            # Same rule as release_serves_images(), which `verify` enforces.
+            'image_check': isinstance(decision, dict) and decision.get('image_concurrency') is not None,
             'runtime_root': str(root),
             'worker_address': worker_address,
             'api_port': api_port,
@@ -377,9 +391,6 @@ def main():
         return
     if socket.gethostname() != hosts[args.rank]:
         raise RuntimeError('unexpected production rank host')
-    if args.action == 'rollback-due':
-        pending = json.loads((root / 'local/production-pending.json').read_text())
-        return 0 if rollback_due(pending, time.time()) else 75
     if args.action == 'wait-memory':
         wait_memory(base_recipe, deadline_s=args.deadline)
         return
@@ -391,6 +402,7 @@ def main():
         return
     decision = validate_pin(json.loads((root / 'local/production-pin.json').read_text()),
                  (root / 'local/production-decision.json').read_bytes(), actual, args.rank, root=root)
+    release_serves_images(decision, recipe)
     if recipe.get('scheduler_trace', 'off') != 'off':
         raise ValueError('production tracing must be off')
     # Checks the selected native executable, patch, locks, publisher and core.
@@ -414,11 +426,15 @@ def main():
                     scrape = metrics.read().decode()
                     capacity = validate_capacity(scrape, capacity_floor(decision))
                     host_cache = parse_host_cache_metrics(scrape)
+                # Warn only: the hard floors above still decide the start (P0-5).
+                release_capacity = capacity_condition(capacity['flare_total_kv_tokens'],
+                                                      decision.get('observed_kv_tokens'))
                 print(json.dumps({'ranks': states, 'health': 200, 'capacity': capacity,
                                   'memory': memory_state(),
                                   'memory_pre_sizing': presizing_memory(),
                                   'serve_log': collect_serve_logs(base_recipe),
                                   'host_cache': host_cache,
+                                  'release_capacity_warning': release_capacity or None,
                                   'release_status': decision['status']}), flush=True)
                 return
         except OSError:
@@ -440,8 +456,10 @@ def run_main():
     by record_failure and a real fault is never masked by a restart.
     """
     try:
-        main()
-        return 0
+        # Keep main()'s own status. Returning 0 unconditionally once turned a
+        # "not due" 75 into "due" for the retired rollback dispatcher.
+        status = main()
+        return status if type(status) is int else 0
     except CapacityShortfall as error:
         from flare_startup_retry import record_failure
         try:
