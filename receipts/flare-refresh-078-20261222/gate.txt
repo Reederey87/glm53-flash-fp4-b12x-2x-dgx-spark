@@ -98,3 +98,11 @@ V_OWNER_INVOCATION OBSERVED, where OBSERVED must equal verdict.json observed_kv_
 switch.sh refuses any other number. The adopted decision records the verdict (decision, digest, the owner's go), and
 after a REVIEW keeps each inconclusive family or c8 as an open gate beside the owner's words. That decision turns on the startup image check and the 95% release-pool warning
 (TODO P0-R). Rollback after an adopt: switch.sh revert v original T_OWNER_INVOCATION.
+
+Attempt 1 (2026-12-21 20:15-20:30 EST, kit a84ccea): T built (arm f08fe900, all CPU tests passed) and rank 0 passed
+doctor, signed inspection and the parse probe; rank 1 inspection failed because the kit passed the head's core path
+(accepted-core.json) on the worker, whose copy of the same core sits in its own export folder. The build-phase recovery
+restarted V unchanged and verified it (about 15 minutes offline). No measurement was taken; the gate above is unchanged.
+Fix for attempt 2: inspect.sh checks this rank's own copy (the one cached file whose bytes equal the accepted primary)
+and its core_id and signatures; preflight.sh resolves that copy while V serves. Attempt 1's receipts are archived in
+local/refresh-078-20261222/attempt1 on each rank.

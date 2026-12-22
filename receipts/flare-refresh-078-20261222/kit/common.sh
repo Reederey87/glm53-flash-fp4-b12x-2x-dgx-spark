@@ -59,3 +59,15 @@ start_owner() { # LEDGER...
  fi
  for f; do echo "$id" >> "$f"; done
 }
+# This rank's own copy of the accepted core: the one file in the core cache whose bytes are the accepted primary.
+# accepted-core.json names the head's path; the worker's copy sits in its own export folder (rank 1 serves by model name).
+core_file() {
+ local want f h n=0 hit=
+ want=$(jq -er .core_primary_sha256 local/accepted-core.json) || return 1
+ for f in cores/models/*/*/model.safetensors; do
+  h=$(sha256sum < "$f" | cut -c1-64)
+  if [[ $h == "$want" ]]; then n=$((n + 1)); hit=$PWD/$f; fi
+ done
+ [[ $n == 1 ]] || { echo "expected one core file with the accepted primary bytes, found $n" >&2; return 1; }
+ echo "$hit"
+}
