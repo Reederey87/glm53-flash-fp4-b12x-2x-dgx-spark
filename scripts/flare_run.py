@@ -68,6 +68,22 @@ def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):
             )
 
 
+# Reviewed serving binaries for an exporter revision (TODO P1-3, council D2, 2026-12-21). A refreshed export normally
+# runs only on a binary of its exporter revision; each extra pairing below was checked to keep the payload format (2),
+# the contract versions (1-3), core ABI 6 and RoCE proxy ABI 15 of that exporter. Stock binaries only: no cap patch.
+REVIEWED_PAIRINGS = {
+    # stack-075 exporter (v0.7.5+1) -> Flare v0.7.8, wire layout 13.
+    "a0df39ba0943e6fa75072600f3da433b0c1167f5": frozenset({"4c89a8c92da7b4f54bf927141b76bcf8487c9c3d"}),
+}
+
+
+def serves_exporter(binary_revision, exporter_revision, patched):
+    """The binary may serve a refreshed export of exporter_revision."""
+    if binary_revision == exporter_revision:
+        return True
+    return not patched and binary_revision in REVIEWED_PAIRINGS.get(exporter_revision, frozenset())
+
+
 def verify_native_arm(recipe, command):
     """Verify an immutable host-policy or upstream-refreshed binary without replacing the pinned exporter."""
     arm = recipe.get("native_arm", "upstream")
@@ -88,8 +104,10 @@ def verify_native_arm(recipe, command):
     kind = data.get("kind")
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
+    # Stock means no patch field of any kind and no capability field that only a patch provides (present, even null).
+    patched = any(k in data for k in ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap"))
     if refreshed and (kind != "upstream-binary-refresh"
-                      or data.get("flare_binary_revision") != recipe["flare_revision"]
+                      or not serves_exporter(data.get("flare_binary_revision"), recipe["flare_revision"], patched)
                       or not reviewed_stack(recipe)):
         raise ValueError("refreshed export requires a verified native arm of the exporter revision")
     if kind == "prefill-latency":

@@ -158,6 +158,16 @@ class ImageKnownAnswerTests(unittest.TestCase):
             for color, _ in flare_smoke.IMAGE_CHECKS:
                 self.assertNotIn(color, text.lower())
 
+    def test_color_families_and_shades(self):
+        from flare_smoke import judge_color
+        for text in ('Navy', 'navy.', 'Deep blue', 'royal blue', 'Cobalt', 'BLUE!'):
+            self.assertTrue(judge_color(text, 'blue'), text)
+        for text in ('Crimson', 'bright red', 'Red.'):
+            self.assertTrue(judge_color(text, 'red'), text)
+        for text in ('red', 'navy red', 'blue or red', 'not blue', 'blueish', 'teal', 'it is blue', ''):
+            self.assertFalse(judge_color(text, 'blue'), text)
+        self.assertFalse(judge_color('navy', 'red'))
+
     def test_a_server_without_image_tokens_fails(self):
         import flare_smoke
         with patch('flare_smoke.post', return_value=self.reply('Red', image_tokens=0)), \
