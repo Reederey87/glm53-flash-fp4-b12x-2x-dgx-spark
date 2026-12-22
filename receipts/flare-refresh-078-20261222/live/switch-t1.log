@@ -1,0 +1,4 @@
+{"label":"t1","variant":"t","arm":"ee5548c5d483dae6e533a479f3765d0e723fa95f509a76c4ada9ec3e6b51de99","decision":"4b21ce4cf7de4006c5ba8b91af82e9ccca5a999c85d295340997743f06d9dbf2","pin":"bd849899b51f5ad7307abd38ad73a1dc246fd73d90daa06f296fbb45f01137bb","recipe":"0fb37ebcfd8b2e6c50eb52cefba8142ad15d56618f133b51701aa9a6e287edf8","core":"cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547"}
+{"label":"t1","variant":"t","arm":"ee5548c5d483dae6e533a479f3765d0e723fa95f509a76c4ada9ec3e6b51de99","decision":"4b21ce4cf7de4006c5ba8b91af82e9ccca5a999c85d295340997743f06d9dbf2","pin":"bd849899b51f5ad7307abd38ad73a1dc246fd73d90daa06f296fbb45f01137bb","recipe":"0fb37ebcfd8b2e6c50eb52cefba8142ad15d56618f133b51701aa9a6e287edf8","core":"cdcf80016270037c562cb6536db4c45f72633f5c66b38c6b1d581e3b6626c547"}
+[b12x] memory gate: head 114 GiB free / 114 GiB avail, worker 114 GiB free / 113 GiB avail
+switch t1 t complete: owner ee7583cd45d24674989981e458a298c9
