@@ -233,7 +233,8 @@ class Stack075Tests(unittest.TestCase):
         for extra in (dict(flare_binary_revision="305cd673" + "0" * 32),
                       dict(patch_sha256="0" * 64),
                       dict(supports_mixed_prefill_cap=None),
-                      dict(trace_patch_sha256="0" * 64)):
+                      dict(trace_patch_sha256="0" * 64),
+                      dict(trace_schema=1)):
             fields = dict(flare_binary_revision=v078, patch_path=CAP_078, patch_sha256=digest(ROOT / CAP_078),
                           supports_mixed_prefill_cap=True)
             fields.update(extra)
@@ -246,7 +247,7 @@ class Stack075Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm=claims), [claims_bin])
         # A patch or capability field set to null is still a patch field: presence decides, not the value.
-        for field in ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap"):
+        for field in ("patch_path", "patch_sha256", "trace_patch_sha256", "trace_schema", "supports_mixed_prefill_cap"):
             nulled, nulled_bin = stock(v078, **{field: None})
             with self.assertRaisesRegex(ValueError, "exporter revision"):
                 verify_native_arm(dict(self.vision, native_arm=nulled), [nulled_bin])
