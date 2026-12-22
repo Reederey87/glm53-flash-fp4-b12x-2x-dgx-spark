@@ -1,0 +1,5476 @@
+{
+  "created": 1797939554,
+  "temperature": 0.95,
+  "limits": {
+    "max_images_per_prompt": 1048576,
+    "max_image_tokens_per_image": 8192,
+    "max_image_tokens_per_prompt": 1048576,
+    "image_feature_window_tokens": 8192,
+    "max_image_pixels": 67108864,
+    "max_image_bytes": 33554432
+  },
+  "modalities": [
+    "text",
+    "image"
+  ],
+  "archive_sha256": "61e5e3028863d8ffc3b81d6a514603954889f0edd5e4b44c4ce60b2da99aeb8e",
+  "rows": {
+    "9": {
+      "caption": {
+        "input_sha256": "01c6445b16b99517ebe5f43e4b9b02d99e88e154dd7fba8f246d7be1d3255257",
+        "output_sha256": "a36b6ebafdb8de1a4ba9d8d0796523c77f5eded0df87308a2bb88c76e49d3c8d",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 136,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "2": {
+          "input_sha256": "59718870a7872b81f34964f16ba4fee8835a5afa246e56f2050e5a14c30f6f27",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "45": {
+          "input_sha256": "505aae23bbdd49395e1d71e58563c5a577c6aa8723cf1bfab72f791a0ed109ee",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        45,
+        2
+      ]
+    },
+    "25": {
+      "caption": {
+        "input_sha256": "f145ec4057b94bc20ced4e3f8310fdca51b4aed50e0c72c988adb3f3f6935488",
+        "output_sha256": "e87cf554c57062aa8466f87c8348cb8978e5b9bb1efb661dfc311ab3cec86cc0",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 124,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "23": {
+          "input_sha256": "f52d1f693380e3907a80096b1e6f2e8e2796dd814fbd68ebf7fbd956395c06fb",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "62": {
+          "input_sha256": "d93960ff93b6899cd03a3a89b1008682b4859a90542b4d7244ea090c00ab3a20",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        23,
+        62
+      ]
+    },
+    "30": {
+      "caption": {
+        "input_sha256": "d9bf1bc4f94c603c905d8711ac1ee1ded594467c43711772c0f20cd03b6e8537",
+        "output_sha256": "c44e12b6bea2ad045c8a730132fe557880c2b4a9809eb8e9db1ffa73027deef4",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 84,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 56,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "5": {
+          "input_sha256": "6e2e1ccac898e3ba48a8376d1d135926ab3137a009918007662fe89190d8f689",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "58": {
+          "input_sha256": "495c99f26291b5ef7cf89d0ec79d90013e732a67a0d5ea153f90c379d4049dee",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 400,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        58,
+        5
+      ]
+    },
+    "34": {
+      "caption": {
+        "input_sha256": "89cd2496b6f900f438699c27c7a44d02f355c8f7e2f4aade1fe963129cfd28ea",
+        "output_sha256": "82714f0f17ac4ee9ea1e8a7c4d66ab2b9b279b99c79659b444e63c36485865b5",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 74,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 50,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "22": {
+          "input_sha256": "15d50ce751336373a7a4696cd67b0f549cc6de571d90772b1ce434af8d43f10d",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "61": {
+          "input_sha256": "10b2b9af487522a9afbcb4da6c2e8701b40a1433774ba15fb3333cbec59c4044",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        22,
+        61
+      ]
+    },
+    "36": {
+      "caption": {
+        "input_sha256": "81f9649a5cc8ec0b4ae7b172a9b1e20fce0da04ccdd6020680d3c1ddeb588dd0",
+        "output_sha256": "3e2107c059545c31e285c60a609abe3b9bbcb3bb252fbe6d4a46dfaa298d6d59",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 121,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "25": {
+          "input_sha256": "aaf7fda1e97ea0cb130af7b42a0c541e34f63b83edb4dd9c9c400b13473ab479",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "74": {
+          "input_sha256": "636feac369997ef7b145286bd6c83668b63a380388caea14a6273c20cc258679",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        25,
+        74
+      ]
+    },
+    "42": {
+      "caption": {
+        "input_sha256": "fae3d7662931b8091b3a7bcc99db5a10d14b68bfd9548d9761278e4c9893399c",
+        "output_sha256": "76448eba237b46831550218037c6ff9338e8e67a65ec81322e630e1d1207c8c1",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 137,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "c4fce64704b7c58b702182bed8f4c8b83caba8fa9994ad45ef5275c181c2a95c",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "16": {
+          "input_sha256": "c1e20ef7b2a10e3c7ebec03aa73cb8501f3063e81bb2aebde2f53472317262c9",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        16,
+        0
+      ]
+    },
+    "49": {
+      "caption": {
+        "input_sha256": "9f1a5ea4ba3e59dfcf209f17feb0eb26084b31b9808832f4c426a4a0bdb2b149",
+        "output_sha256": "4ed3635cb7ba6933099a2c0e66ccd09bf2e960d62f5c8e7b3a94afdac1cce60f",
+        "image_tokens": 252,
+        "cached_tokens": 0,
+        "prompt_tokens": 280,
+        "completion_tokens": 109,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 83,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "3": {
+          "input_sha256": "3cd9323b7e474f77c32019e08fe99e67e89bebfbb70107931d2874b66a5a2c76",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "17": {
+          "input_sha256": "a07b1ad2b246c76427fb68a07574c238acfe6d68087f2f444cc5e2e56434173a",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        17,
+        3
+      ]
+    },
+    "61": {
+      "caption": {
+        "input_sha256": "0c37a536d6eae787244f2c6d5273e2202d42b4176fed2299a2963faf1c052e67",
+        "output_sha256": "1ebc9883efd2d108c57c53b3107cdf06f092eeb277a9dbabc673ed8c71156474",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 105,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 88,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "20": {
+          "input_sha256": "34ce142f9a5b801ceae0b1a2a69e6b457b4c9f383cab3184c17cc488cd3b6a06",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "72": {
+          "input_sha256": "032b8988beed8ddd98f7528fdcaa9fd388e169401e0796c2f4cdefb45b9c76f2",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        20,
+        72
+      ]
+    },
+    "64": {
+      "caption": {
+        "input_sha256": "d532174b009c5b8da0a702cfb67827636b5be3ba44ba9f191226b98cfddb4a5a",
+        "output_sha256": "4a22b24e5ca3c5985332a00cbd68229b18a26941dc32d41a973eb922d6bc718a",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 85,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "2": {
+          "input_sha256": "6eb9b1f1e51eed16855faaed61fb517080fc9fe791809f3b451ca618df60c7e1",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "90cb1c52f1358a0f31ecd1a911595bcfa1f9fc62b62a4e6f0b21c3c6e5556a58",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        2,
+        60
+      ]
+    },
+    "71": {
+      "caption": {
+        "input_sha256": "7155579ab494c774a595b4cd0829433039338d21deb8b712e5d315bc4e8dc89d",
+        "output_sha256": "93a3b0389bb20bd8472b43c2e00b8ed60068c8b35882188e2781da869ed4285d",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 117,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 77,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "d15d1cb87ae48b0abc55be145dbc964ad4f91dfbac5facbdce9f0b2b50e169af",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "77": {
+          "input_sha256": "58f4d9cdebcb46a6e14538092333c6ec1b1a92144deeff117858210f0b1a7c93",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 400,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        6,
+        77
+      ]
+    },
+    "72": {
+      "caption": {
+        "input_sha256": "c59991264bc70f8255eeabc00909adc836d570a2534a029192cd0592d0f8c6ed",
+        "output_sha256": "458377711a335b54817d5d0dae89cd78ea8d2173203d45f8390ac37a4dd916db",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 95,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 66,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "d5c0a5ba45cf27c7d554549dc0750b338e6890c985c0b5f17706218d04814662",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "23": {
+          "input_sha256": "b0a0b9c306e76072b72a0483cfcead4e1e7eac5dd3d6931dd49ba1c146464042",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        23,
+        0
+      ]
+    },
+    "73": {
+      "caption": {
+        "input_sha256": "b6bfcefa80acd7a8e12167d5eb2e6b3a718468916eaa4d165a95edc67d5b770b",
+        "output_sha256": "fff8f804849f032d95e2672829db82ac7ae34a91f36b45c588b614979b673669",
+        "image_tokens": 483,
+        "cached_tokens": 0,
+        "prompt_tokens": 511,
+        "completion_tokens": 87,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 57,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "3": {
+          "input_sha256": "b5996b0811a77d195c1a26325edddf5d4ba5f293e026687155dafb1181d99cea",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 483,
+          "cached_tokens": 0,
+          "prompt_tokens": 513,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "59": {
+          "input_sha256": "c767b3e7e68487f79c702ec87ac69e3d1ce4cf184e65ab1d77dec9e3a1b28067",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 483,
+          "cached_tokens": 0,
+          "prompt_tokens": 513,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        3,
+        59
+      ]
+    },
+    "74": {
+      "caption": {
+        "input_sha256": "2171178d15e8724b0c21fb6290cf7de80d3a5162728d32ea1da87a2e3ddfaa73",
+        "output_sha256": "22038d85572fef0f87d38efc35e906c7c32744dbcd6059b39ae6c81f250894b9",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 96,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 66,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "1": {
+          "input_sha256": "422d91e9be8df38b14927e1b8ccc484938975c90379db756c87d0c88275ac6b0",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "57": {
+          "input_sha256": "60b9b99c296ef742f135a0c4ecf205bf83cc637acd8a99db2aac2df0e173146d",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        1,
+        57
+      ]
+    },
+    "77": {
+      "caption": {
+        "input_sha256": "99456fd4a50ff597d057d8ffd7a04ae29b9965fa7a0b8d9692a6ded03f2c78db",
+        "output_sha256": "6ed88329073401d760461ce736c8767546b67d254fe2a8e686dcef8c1834dc76",
+        "image_tokens": 252,
+        "cached_tokens": 0,
+        "prompt_tokens": 280,
+        "completion_tokens": 153,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "94514fecbed11d32a169b733e80a3b5ecc6288e42d96d411596188cd2ada411b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "15": {
+          "input_sha256": "6a6201b35c4539b806cb7da9254517686b011e61ddd43cf84dfe30e1a3e269ba",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        15
+      ]
+    },
+    "78": {
+      "caption": {
+        "input_sha256": "f7352aa4baa78e440b3688feb0f267f6b0407d7b594cea565d6ca1c0c8c64462",
+        "output_sha256": "945290f49cea17801607c796a359480e7f125739fbb02b94589624d8cc198c3a",
+        "image_tokens": 484,
+        "cached_tokens": 0,
+        "prompt_tokens": 512,
+        "completion_tokens": 76,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 50,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "20": {
+          "input_sha256": "caf573b46f721a5c11db70f08c5bf4aeaf02cd1a55ce0dd2356e87c2b3453648",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 484,
+          "cached_tokens": 0,
+          "prompt_tokens": 514,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "74": {
+          "input_sha256": "31b0821baf8425ecad37e13a203e242400edc12116f783b8da9dff424f4af431",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 484,
+          "cached_tokens": 0,
+          "prompt_tokens": 514,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        74,
+        20
+      ]
+    },
+    "81": {
+      "caption": {
+        "input_sha256": "d394e86d773b317e50753a9cda42e7cfbab87b90e6bed3d50786f61a8f8c5a83",
+        "output_sha256": "906959bb1170d62f613795db3af6d825b991a326827e681183d871c8a85ab448",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 73,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 45,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "4a0027a725be56d799d7b7738108ac10d1e40be2ad536f6f666f22a8df39eb7a",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "62": {
+          "input_sha256": "9f805f92a014e7b6a4434fce0efd6beec36eea0836c4c9263936e07cb4c426d4",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        4,
+        62
+      ]
+    },
+    "86": {
+      "caption": {
+        "input_sha256": "02e96a16de1b16fc97e5a228e5d8e564356ee8222c4cd1fbd07935ec9b641e02",
+        "output_sha256": "f32a1394b1aa9ce5125a7f8160edefdf982cb862bed40c195e94a110f31a579d",
+        "image_tokens": 437,
+        "cached_tokens": 0,
+        "prompt_tokens": 465,
+        "completion_tokens": 140,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "3": {
+          "input_sha256": "f97a503fea30393e8fa929782b789dae939f12a4fec467e39c7dc4d5e4084f82",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 437,
+          "cached_tokens": 0,
+          "prompt_tokens": 467,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "45": {
+          "input_sha256": "d4abe9166e876a5c4c12d03b0ae40f706307728b78686936098db916f55fe3b4",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 437,
+          "cached_tokens": 0,
+          "prompt_tokens": 467,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        3,
+        45
+      ]
+    },
+    "89": {
+      "caption": {
+        "input_sha256": "c05a0efe87dbfb56768d9193eca5478a833669e871de5f00fc372260516d97de",
+        "output_sha256": "a26021fecf7352efe0f72b7dae506606e16e23a292ac8d6abeb82e8bebaeba76",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 132,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "41": {
+          "input_sha256": "0d3562df92e247e9b2bd20b1c6026f462d61f81648b5aa499e916686ce3ae9de",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "69": {
+          "input_sha256": "6eb0106005a16ccf840c2519f36da479b29acc67c9f113b9a3af3afd5f710c8c",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        69,
+        41
+      ]
+    },
+    "92": {
+      "caption": {
+        "input_sha256": "998a2f5c58ce1009f5b42c7e7f3079d3af5aaa6e74bbc0807ddd3f449e25effb",
+        "output_sha256": "ba024c98c8785aef2b1b10c828fdd9c947d35218525c8143f1db0d9cb2ad99dd",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 96,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 69,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "13": {
+          "input_sha256": "6a48c0a6999d174b9be85c75fd0871d41a5551a33b48af07b3a29625f757820a",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "55": {
+          "input_sha256": "e3cda60298b152060b6c4f9e7ad5dc6bd217a1bac9702cbc7001080c98b96148",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        55,
+        13
+      ]
+    },
+    "94": {
+      "caption": {
+        "input_sha256": "7af524bd6e016b37e332b62bc84927d6b41ecda359cdc8a87cce073c56ad8554",
+        "output_sha256": "c44089bda8727b2c0deeaa21f5a5e0368ced465671f708b24eb386904e2a2ebc",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 103,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 74,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "dc7b0f30968eb24eabc085cd29cfff6a68ddff153dcd2557b98c534e61ad966a",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "7": {
+          "input_sha256": "6aa4b14d7bdd2e300b7d338b388eb925b4186c823df73dcffeaebb78e6447ba1",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        7,
+        4
+      ]
+    },
+    "109": {
+      "caption": {
+        "input_sha256": "194a57f84d909080d301d682689b7023ad344a1fa1a6b1ed39c272cf623a5d1c",
+        "output_sha256": "f6bceb1eff9be53ef4b4f96cc26b1fde11300a6577391c568ce1f42908570b11",
+        "image_tokens": 345,
+        "cached_tokens": 0,
+        "prompt_tokens": 373,
+        "completion_tokens": 102,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 62,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "13": {
+          "input_sha256": "6edf47bfc14bddeec64b8768a90361d41001e53a2869290de39ca4fb5f7329e6",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "prompt_tokens": 375,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "45": {
+          "input_sha256": "c4062025eafcf5febf578dfedf0b38e4ca1bd4758edec5a5faf8e79a589a60da",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "prompt_tokens": 375,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        13,
+        45
+      ]
+    },
+    "110": {
+      "caption": {
+        "input_sha256": "3a0c082f8c0a77062eac38daac8efe106a5303c3f909e87dfe99932ecd6cd23f",
+        "output_sha256": "e18762aa8537037142424f56c50e5b5a13faf46101e9f7c1eeecbb0b760d1a04",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 100,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 63,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "51bec7e03dbe8cadde660030ed4dfa1f889b50be7ab71042aa8485ee046d4022",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "5": {
+          "input_sha256": "ccdaf6008621c6695b5ea524ec10eef2c08f3012c949edbd752cec2673935590",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        5
+      ]
+    },
+    "113": {
+      "caption": {
+        "input_sha256": "e1e6c450dc7e1ebd196444c6d6e66ebe8a281d45257eb305402675e80c726885",
+        "output_sha256": "54b4503d7b567f5bb063b4b2638b06a16b06f84030eb03744a1a457f8f55c3d2",
+        "image_tokens": 345,
+        "cached_tokens": 0,
+        "prompt_tokens": 373,
+        "completion_tokens": 109,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 71,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "16": {
+          "input_sha256": "936f3a517363b3d7652ca1cd4c9de446ee93f7321092def395e0e8241c66c2ab",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "prompt_tokens": 375,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "8a6c8cef55053b271c37424970f907947dcc9038a4c83ffc75af0450a536c0d4",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "prompt_tokens": 376,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        16
+      ]
+    },
+    "127": {
+      "caption": {
+        "input_sha256": "ec6e89a5d46d54e1d6950a914899188b19ce0d5abdf8106666fe0b4ead3cea6f",
+        "output_sha256": "257604910b20df2293452d6d628f06193feebbe9165c601cb5e2df9d3ee65b17",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 117,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 66,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "3": {
+          "input_sha256": "2b2b31f51e75396b03df4a13dc53fcf1038b175d0451b2f0d0e5f5d59fc14cd4",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "eda45f6c6c9c268406cca9ccee1090a20ec4edc614a4d13a57e08cc6a6098891",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        3
+      ]
+    },
+    "133": {
+      "caption": {
+        "input_sha256": "242bf976b5ce7e5eb62fc0e74851ff53dd19d9c6ac2c20b12f3322bd4725a001",
+        "output_sha256": "2ccf672090c0d4210c9c6af935080ca00f0ee36a96abbf60ac4a09959995d3db",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 106,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 73,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "59": {
+          "input_sha256": "94dc1ef159cd7bd20ae935bd21a1b5639c05ee37c8c0daefa0cbb9fe207f328c",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "71": {
+          "input_sha256": "67f54e070f27bbf98fa4dd341f0ffc887421539ed7de2d6d317d8680e1f3768e",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        59,
+        71
+      ]
+    },
+    "136": {
+      "caption": {
+        "input_sha256": "15820ba8692e07ef3747718216b9b81a33cf7810d5148aa11e6d26b7f9ef1277",
+        "output_sha256": "65bd1fa619e68ee7e66f5296e1339eaec516651a13a91f44d55e65d046da5865",
+        "image_tokens": 252,
+        "cached_tokens": 0,
+        "prompt_tokens": 280,
+        "completion_tokens": 132,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "e7cd5ccb7b7a92cf2996ba3003186781262615e71545ae7e5a8cf60412b0ef18",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "23": {
+          "input_sha256": "a50fc447bb1c1de1a5d1bfaba39491af1ce21064b2734883c342fbbad1299e84",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 0,
+          "prompt_tokens": 283,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        23,
+        4
+      ]
+    },
+    "138": {
+      "caption": {
+        "input_sha256": "49d18dbd0afeb272b1cf92f6eb12d50c3a98184f5d91d64f4d83ba74aa20ecb3",
+        "output_sha256": "46b86543d2fcbce2f9e243a35a2eecb807b05164f51dd27da62fe85e26e5320f",
+        "image_tokens": 483,
+        "cached_tokens": 0,
+        "prompt_tokens": 511,
+        "completion_tokens": 159,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "5": {
+          "input_sha256": "b3c5a78814fa4aee2c611358d4d50403234398765dcb14a607bae8ab9851895a",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 483,
+          "cached_tokens": 0,
+          "prompt_tokens": 513,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "69": {
+          "input_sha256": "b48dcbfa5cfc00faf204a5e730da961bd9af1ac4d1d51f398eb1415adabc0ca1",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 483,
+          "cached_tokens": 0,
+          "prompt_tokens": 513,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        69,
+        5
+      ]
+    },
+    "142": {
+      "caption": {
+        "input_sha256": "457ba422b8f4d7d674a948113bd74b679b599c62675561565e4b566ed01b458f",
+        "output_sha256": "cf69799ba21fd8dd188d967ec1a3dbfe4277721037edd25c93d8fad8cccf24c8",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 84,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 48,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "14": {
+          "input_sha256": "a03cba9205c876ee8cb34bc7d86abf2376ad2c3de9507a7c1e35ee21ca9ff167",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "482f231ba8bdfc83d93c97b6ab1013c00331a3bafe65d3b4272885891e75bd75",
+          "output_sha256": "cf87b23d0f70cff8f9ce62b411ad616fd9be0b93edeba67c70f647e5a4b848e1",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        14
+      ]
+    },
+    "143": {
+      "caption": {
+        "input_sha256": "0b8b57d2340676852c2034a7a58eaeb55cd9a9161dfefa0486f5984e3ae4ab1c",
+        "output_sha256": "e144f1b9d973b5ec45212950c9fd089982bb576f77197ead081ed43e698ee140",
+        "image_tokens": 396,
+        "cached_tokens": 0,
+        "prompt_tokens": 424,
+        "completion_tokens": 114,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 74,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "0f373c1c9eda651b940d14da8873b3142ddbb46869b9fb4be069c3b6bca0506b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 396,
+          "cached_tokens": 0,
+          "prompt_tokens": 426,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "14": {
+          "input_sha256": "6e0404621549a9120b731f2069fd7e6a283a0f6dea79aa22f00d00c3d2086b65",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 396,
+          "cached_tokens": 0,
+          "prompt_tokens": 426,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        14,
+        0
+      ]
+    },
+    "144": {
+      "caption": {
+        "input_sha256": "c6298774f8b3924783a17854e1af871d457b0e18e215ad9887a7499cff46bb0f",
+        "output_sha256": "85570125f8eaeeb23ba229c94cf2aa8b2825b36a518a80f515b3d4a3a4c6af66",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 89,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 59,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "23": {
+          "input_sha256": "37a197ba54143b353a73977f7865a8ae28954f5bf0877006ca59496e07b94dbe",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "36": {
+          "input_sha256": "dbf657ecdcfd2771602237fcba57b178f8605bdf87c9ac8eed20d8e80849d937",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        23,
+        36
+      ]
+    },
+    "149": {
+      "caption": {
+        "input_sha256": "1fae60a5335ebf58959b117e940f07d3b5a407b7f77ccfefc22f394260db77dc",
+        "output_sha256": "2a6a9a597ac941774ee69b07f1594d1c996f6332d4fad3ee192d92aec47b09ee",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 70,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 45,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "33": {
+          "input_sha256": "91334881f7204db0be3f613c692919f066548dde5e39aa71515c561efde5a026",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "59": {
+          "input_sha256": "0312f8fa33aa7fb17327167c3908c1e5cd670c130dba6cb4da110dffe8217838",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        33,
+        59
+      ]
+    },
+    "151": {
+      "caption": {
+        "input_sha256": "7d9ff1bde778cf10663bf56d01f3aafedbe2c1bb7f9c5bc6456e186dd061c7b9",
+        "output_sha256": "90f48c02cd2c49a6e2646c40a9acc0827f582f7ff5bfd10727b3f2f72d1e29ca",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 104,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 76,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "e130d40e4d5cce0532cbb370630116cd990d4e148babb781c2af4438ba757032",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "31": {
+          "input_sha256": "fb96fc23ca9ce4ed98f0680402d9a8a49ac4b62b36b54cf357e7f09fe9adb091",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        6,
+        31
+      ]
+    },
+    "154": {
+      "caption": {
+        "input_sha256": "92cc75c1da4f38209c05ef4595dd37b6957bea4fb13a2280eefab9029db15b81",
+        "output_sha256": "05cc79031ba9f104c238e566eea345aec26dd1db17a57189b8938fad5a416362",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 65,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 48,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "21": {
+          "input_sha256": "de2dfea44163733b10c48e71535804631c60f19ac806f7f8c684f2d0685e3ecf",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "22": {
+          "input_sha256": "6d0b73902787c9fc2e7ec08512271b3ec0ebd47486242e1053b51ee389f3bd2b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        22,
+        21
+      ]
+    },
+    "164": {
+      "caption": {
+        "input_sha256": "efeca8a218afb2701676102068fb22ccf2920f10b0f5d601543b17cdc6dd0cd3",
+        "output_sha256": "4a7f78efc972b467ef806b4b0c8caadacaf66906646565521e4cff63794a0991",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 133,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "85856f48cf1bda93c232a3ce7c5b01de48a7492a9f627ccc181b75c421000cd7",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "72": {
+          "input_sha256": "555d14aa6f6c2cecc93001fe4fcec639f4be8d6f78d50f0711b4a2470e3a8ea8",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        72,
+        0
+      ]
+    },
+    "165": {
+      "caption": {
+        "input_sha256": "27449d2b4249c81f8dd9899543314547196be164318013b3144f6611bf0bf1e5",
+        "output_sha256": "e6904a3271321d3a06b3d092d19a51f3b51fcb19c0576e3e8c86e7e6154cb369",
+        "image_tokens": 460,
+        "cached_tokens": 0,
+        "prompt_tokens": 488,
+        "completion_tokens": 99,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 63,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "b97b9d8c0e887c6bc88f3abe60fa809644a6e6673010899b4a1dd82f2d6b5ac4",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 460,
+          "cached_tokens": 0,
+          "prompt_tokens": 490,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "77": {
+          "input_sha256": "4757b0d8a3563e3e9d7207bb4e09a3f397028ae1e0da17b5f29693628719194e",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 460,
+          "cached_tokens": 0,
+          "prompt_tokens": 492,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        77
+      ]
+    },
+    "192": {
+      "caption": {
+        "input_sha256": "109000e1d54a91ef31ae1d673b213acd302cb7846678f1befa1585c552c065eb",
+        "output_sha256": "232bf3f8e05b63c2d0f723738f56d33be1831a3988c0a4931eb2777e488a1e91",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 123,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 79,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "fcf0f07be7de7d2fe8af24a2a56842f37030868db2cb01d90b3de100180fb731",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "57": {
+          "input_sha256": "e6f2babbfea47109de51e9b50c0b51839e9df0703eb7c39196486ff19acea487",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        57
+      ]
+    },
+    "194": {
+      "caption": {
+        "input_sha256": "a01695cde98b040b3fb16337fac21a6fc118defb2cfba50dcad90d607ab92c6f",
+        "output_sha256": "c118be0ab7ae4f0ea898c0f0800b60ce38a4382b0541615d8161f71dcb023a73",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 106,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 79,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "69971a1f193c36c5342b1a5449234bcfab13bde5c74442f044a8aa21ce4c1a4d",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "53": {
+          "input_sha256": "318e95547b63a949c11c66c8648fc248f352c35976a2e741933a8e125e280246",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        53,
+        0
+      ]
+    },
+    "196": {
+      "caption": {
+        "input_sha256": "da729527d0edb29c11a4d466a6c70bb28fb849a02e8cf6b20a0347ce1d77bd79",
+        "output_sha256": "ab84aae461b16a59ad517c4985313cbe90b6463398bbb2e468f3e8ac05a50aee",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 107,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 68,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "4e33440d09c394e6e2d11f6b89bc24e5006a12eb399ed219b64af1d9579f00d8",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "782c3044a98a25e8bd28e1badc169dafce8c6bd29c72929790b64a6b0c078f99",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        0
+      ]
+    },
+    "201": {
+      "caption": {
+        "input_sha256": "19ad6a914ed916543142755b20c7df8f740066204c8e6ee42efe4f6e9b89c878",
+        "output_sha256": "b0a44cfe0aa38d786a26676be8c86b6f534918261f7a9a64ebe157b6d9e185a4",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 121,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "31": {
+          "input_sha256": "f9402c39c597a3aee2eb07184349a6d28e7a9bc79fd7dc27519177c945e17bd4",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "69": {
+          "input_sha256": "6ab929f516e0876da1a56e24f61da859bec414d64041724a516e78631bbc78d0",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        31,
+        69
+      ]
+    },
+    "208": {
+      "caption": {
+        "input_sha256": "6c0b7816c3e76802f8c2fc54ea24c828aa24037eb9d000f90fadc0dafd04b89d",
+        "output_sha256": "5e98028aedf7492a1440ffe68a2de429e37cd0036b73c4e019a029ca6a638217",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 106,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 75,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "54": {
+          "input_sha256": "00fe3c19cdbc4c631810d3949eb0be53ba8b57da29907af2087583fc9e26961b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "71": {
+          "input_sha256": "e96e7aa980e7f8912457a705a68fdadf67ac708d70c043e84da6652a6cb03cca",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        71,
+        54
+      ]
+    },
+    "241": {
+      "caption": {
+        "input_sha256": "9f71382b374598e3943cf63f727d3b27cf50d8a6a810ce2f93a462086f8b1469",
+        "output_sha256": "e5fbc9558669e45ff7d4ae786c5aec6c032b10828a3ccb3d14e378f8865e70d9",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 120,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "d728eec231044559b91711329e0ef266d924a581bc41112fcb1bafcdccecff1e",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "63": {
+          "input_sha256": "48b7558e239f73b93b237f47cf0b2d1e1e570b47d39a72c09352b146213759ba",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        63
+      ]
+    },
+    "247": {
+      "caption": {
+        "input_sha256": "b600425a751e5686a433383d7f951526a6bbeaf1d91bee1d4db3f046e3a39638",
+        "output_sha256": "f446c6d3abb7a4d8f47c81fc38feff71984e0f8157350ea0b254808b915528eb",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 118,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 69,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "2e403bd6363ad098edd1b067489c6df2671c45a1e1887db8dc197fdf2ed901d9",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "45": {
+          "input_sha256": "66fb7eb1323a83b57069c0d235e47b7b1aaf630dbc560616da44e2c9cbb7f482",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        4,
+        45
+      ]
+    },
+    "250": {
+      "caption": {
+        "input_sha256": "4ad647193c314b3faab5c10abe0551449d4426e7fa2405e65f239a4889f0f907",
+        "output_sha256": "5537255acb14297fe27cf9e8d2e78a4150f19f0bef9b935640e49e7d8e8cc3a3",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 90,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 56,
+        "finish_reason": "stop"
+      },
+      "answers": {},
+      "positive_negative": []
+    },
+    "257": {
+      "caption": {
+        "input_sha256": "819177dbd14d4d7efad1e0dff3ab7ab1ed81327ef1fdb40a6e1db5c461967582",
+        "output_sha256": "1e51309fef3b7355b9b9ca20b5edc5f030122b9b6ad63ea60026e6cb3088d42e",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 103,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 80,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "7": {
+          "input_sha256": "86ad434ba5a57c3dcbdc9f7bac0624d89b39856804a358a667b8f1d9bbe02514",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "8": {
+          "input_sha256": "087ccfb0409d95be2b34cab044ad9f6b7faaab3910e430635ef3305c7139453d",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        7,
+        8
+      ]
+    },
+    "260": {
+      "caption": {
+        "input_sha256": "1d1e426e47c3309f2dc8acbfab7864ccac40c6f4a5cb34a025e1ba3179aafb6e",
+        "output_sha256": "d4447305102bc603e039d8b72a7e1c332105b31aa05747c22f190f9eba87b206",
+        "image_tokens": 216,
+        "cached_tokens": 0,
+        "prompt_tokens": 244,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 84,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "51ee68e7de4ac3c7bba0718f417313730bfeba5ca38d9e9e43714585b384cea7",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 216,
+          "cached_tokens": 0,
+          "prompt_tokens": 246,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "5": {
+          "input_sha256": "73f2993412b2c15fd79e7315713ed80bfa8ea546967dda23252da75abeef1e4c",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 216,
+          "cached_tokens": 0,
+          "prompt_tokens": 246,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        5,
+        4
+      ]
+    },
+    "263": {
+      "caption": {
+        "input_sha256": "ec6b8f47a9745c7b60ef11980c1ee36f0f2c6139e468caf65719cdc8535290bb",
+        "output_sha256": "66ac3aefe2349746fa5c2468b5a109eabaafe36065a70d7af851eaa8636299a6",
+        "image_tokens": 506,
+        "cached_tokens": 0,
+        "prompt_tokens": 534,
+        "completion_tokens": 106,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 79,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "b4eb008bef6054f5ff770073af606a7d74c7dd897aa80acf59c848b487f4cfd1",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 506,
+          "cached_tokens": 0,
+          "prompt_tokens": 536,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "20": {
+          "input_sha256": "82217d6680701ce09029fa512a33992054af92ea98287327d344f6ec2b9375bb",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 506,
+          "cached_tokens": 0,
+          "prompt_tokens": 536,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        20,
+        0
+      ]
+    },
+    "283": {
+      "caption": {
+        "input_sha256": "806f5172e02ace66cca9b0647c41b276e177bd398e4b1fee32e4a1aa044defca",
+        "output_sha256": "d4aeb24c090d50a5e41e28ec5e09c6d94efa1125c3f66ba750cd55c6ace5f29d",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 121,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "60": {
+          "input_sha256": "6832944ca39a5583d7868039cdc8f3728262c2a001e948bd074e8388a965cd02",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "72": {
+          "input_sha256": "bd8987990ab7b77eabb05f21a1a00dfff6c5888c42f9aba09d0a588f208093c7",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        60,
+        72
+      ]
+    },
+    "294": {
+      "caption": {
+        "input_sha256": "99040af823dc5fdf31ebd02d3e8d10dc836a7da4bac6badc0a7f9c8e17bce33e",
+        "output_sha256": "4d4436f35106730f23d65f91da17d4a1b74bddf235d7096266b21dff01825502",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 108,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 73,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "d59df8f2d7019523d6855a059e3882f9dc29435399d4e98555cd9f36eabde022",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "53": {
+          "input_sha256": "5509bb50fa63dd521ca56dfdf8a5dac347ac6a4800edc10c8f45fb16e45924c0",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        53
+      ]
+    },
+    "307": {
+      "caption": {
+        "input_sha256": "2d1b0359c39e61d1c0770555f95778e8f9a0dc54d8d0953c46c67b87f3964979",
+        "output_sha256": "f36fa97adde24d57e470fb28e3cc46c50c9cd63d194a1da00fe66d1e55e3aa06",
+        "image_tokens": 414,
+        "cached_tokens": 0,
+        "prompt_tokens": 442,
+        "completion_tokens": 102,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 68,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "16": {
+          "input_sha256": "06e7cc3080de1392dad2435b33c6ac8439aa9371fda2194854e673d05e65cb3b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "57": {
+          "input_sha256": "7749ba651c29012d8b7c684d780db0120a6cb17c23b4e3a9ab0cdb776db0082f",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 0,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        16,
+        57
+      ]
+    },
+    "308": {
+      "caption": {
+        "input_sha256": "545db4e420602f59dc53ee24b8c61860c99421ce3f68fb48109794c32412fb82",
+        "output_sha256": "3e92b9115da972a0fe70d52e1e9284de5cbb23688b6ebd4d5b51bc70fb4a4055",
+        "image_tokens": 368,
+        "cached_tokens": 0,
+        "prompt_tokens": 396,
+        "completion_tokens": 91,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 59,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "f275e949107389221aac5e97f426a76c7a8e0149a3ef63f11b5f25cc66657e61",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "5": {
+          "input_sha256": "2be2c6321d9ebe9cb3c6e5ac57dd27d5f00241649b569e6cbeba6f009f508364",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 0,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        5
+      ]
+    },
+    "309": {
+      "caption": {
+        "input_sha256": "d30fc9ef513e4d00fff9b3ad32a556b5d8c188b3d1bc8fc0125b4b9d9f82a664",
+        "output_sha256": "382a21f0c725d1787814646b1321414a1ece0525d83563ff84a860c8b8adf398",
+        "image_tokens": 484,
+        "cached_tokens": 0,
+        "prompt_tokens": 512,
+        "completion_tokens": 81,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 59,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "1c498d96c53ca2694489aedf6c323374a56571f65dc8200c2834031065d62f0b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 484,
+          "cached_tokens": 0,
+          "prompt_tokens": 514,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "77": {
+          "input_sha256": "52408e519356ae0c7f8cdaccf1f1bee255ad4e8bb4d5fecf7843deb884e81e93",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 484,
+          "cached_tokens": 0,
+          "prompt_tokens": 516,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        77,
+        0
+      ]
+    },
+    "312": {
+      "caption": {
+        "input_sha256": "1062b6df62d46bbf1983484a6f83de8e04502fa03451047f9710e0a408237766",
+        "output_sha256": "7fdb43676a40253a9566530c88ed184f5567f167bcd58a0d544d61b23623c935",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 61,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 35,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "16": {
+          "input_sha256": "5b4dd728074c9881b3523907295d02c59cc65f0ab359081c4f73c54467b2fa1a",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "20": {
+          "input_sha256": "34ffebb5d503652c34869a29dc0d951741ff9cbf042ce9970f885ecd3a33639f",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        20,
+        16
+      ]
+    },
+    "315": {
+      "caption": {
+        "input_sha256": "e2c9dddb492b588056e32c9b8533ecdd6c459b4cfeeee2c4e03121dcc62829c4",
+        "output_sha256": "eb3ac27dd11ca40f262b05a6159d8b55b1bd289fe5568d378d43e08f884c9a51",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 111,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 62,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "25": {
+          "input_sha256": "9ca4033b2ddc33fe87c45b74b3f83bc0e036529fa63fb8599c417ff91091c310",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "77": {
+          "input_sha256": "27434d58266e13773e8bf2ce15d826831648e0827033bb43b52bfc1178088917",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 400,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        25,
+        77
+      ]
+    },
+    "321": {
+      "caption": {
+        "input_sha256": "26618edcda0f1b34d4d16de037c0e7386412d296775de02a1851c6d31c0e103b",
+        "output_sha256": "956c24c76db418392496d862aec7a97b0e736df3ef9aa929b58c75ac032d80b8",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 108,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 74,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "009dc1fc3e132b0988372277781caefd5998491e61149d3f413aedd6d0654beb",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "48": {
+          "input_sha256": "b23b7b8b096e02d0fbabfc4371afb5dacd21dbdf5fa64ae57657c665100e7f7b",
+          "output_sha256": "cf87b23d0f70cff8f9ce62b411ad616fd9be0b93edeba67c70f647e5a4b848e1",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        48,
+        0
+      ]
+    },
+    "322": {
+      "caption": {
+        "input_sha256": "51abde223a9495ca9f5eba078b38d32da801d91f1420ebb1878e226d7d4deb1d",
+        "output_sha256": "7b6e429fe531f09f697a3db976e5048219360e918e93e4a218391337bccea87d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 86,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 55,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "ba0c6b402ad44ea673eb926913842774db5f775bee0df23bb4d07f8bca6800cd",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "8": {
+          "input_sha256": "c64e424ae10869707e149620dd87deea57cfd4918c1c9e73e486704fdd3d4344",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        8
+      ]
+    },
+    "326": {
+      "caption": {
+        "input_sha256": "70ac0dfdad80d2ee62051e260de80e99f525614646c53e9c6c7011be8ff6e557",
+        "output_sha256": "ba1a23470c9dc6102b7a79db2185dd2c6b811527a52a1eb527597a979121f9ee",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 93,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 64,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "c36f6010d57bde58243bb605dcaef62c5ab2d43f535f5cf6c567fce4ce7621e6",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "79c5c36be2256569e978621f55f491a26e2829255b2d6d46a053bc743b57594b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        60
+      ]
+    },
+    "328": {
+      "caption": {
+        "input_sha256": "7a88c41604377a8d9670e9ec6b7f8c4745b707b9ca8bcccbf5535b6d92d18269",
+        "output_sha256": "b9f02749efbad4da542d21c5ed9c150703a58fb3e3436d6a623e661dda9fd264",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 112,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 74,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "0ac59fa4b9239dfec78e636eff4c8abbf2dcf62a82d9d3803d7c00586ddcaf21",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "13": {
+          "input_sha256": "e237fb3793f1f45d67433980aa217d573d564eb40dc4239f44a5b51b09b30001",
+          "output_sha256": "cf87b23d0f70cff8f9ce62b411ad616fd9be0b93edeba67c70f647e5a4b848e1",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        13,
+        6
+      ]
+    },
+    "332": {
+      "caption": {
+        "input_sha256": "00c389c7e5d06a15fd80ebed1a6a9d49959e555d9d401446092ddad43ed74ba8",
+        "output_sha256": "9c6fc6d7a0c67c1daa24c6875ddbf7baa1a27f4598844a913a847d1271dfefda",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 134,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "cbcdddd2577e9df776b00c59396ad2ea70cad09096d84864a1daaef5b05e5fd7",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "45": {
+          "input_sha256": "30ac6e9b0e6cc80e5acca6d264331e8876016c8581c2e311fe2187d517654f39",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        45,
+        6
+      ]
+    },
+    "338": {
+      "caption": {
+        "input_sha256": "258a7cfd2d6096b1880c1ba76665bf612cf69ffe8e4499a8e4df04ab8e133c83",
+        "output_sha256": "27ec9c693eeb73f34c5a645d933dacc956da4cf9b8d16f69fd5fd9cb5ff825dc",
+        "image_tokens": 276,
+        "cached_tokens": 9,
+        "prompt_tokens": 304,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 72,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "20": {
+          "input_sha256": "74c32defd32bf91ef5f83403f48e0089df26a303d220d384b00f738c457f024a",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 276,
+          "cached_tokens": 9,
+          "prompt_tokens": 306,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "72": {
+          "input_sha256": "26aedcc155ed1b22f379c61e801f40d7f68676681132e9191c7000c39f6e22c1",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 276,
+          "cached_tokens": 9,
+          "prompt_tokens": 306,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        72,
+        20
+      ]
+    },
+    "349": {
+      "caption": {
+        "input_sha256": "4ae09bf0e703b1d24771a84fd38a6b991a1c8dfb0db9ee7e8bfa36321f5dc623",
+        "output_sha256": "4c038b755c3b0985d67242a850bbdc655928ab93400416a4ccd17587ec05a9af",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 117,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 83,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "95f1830dfde60510e920016fbd8e9db809e46e48cc16649e00182cec7ee125f3",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "48": {
+          "input_sha256": "c8a1af239f249f5a6fb963b29f2c85f52f30b46e556f3575c0047cfe1f4ff87c",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        6,
+        48
+      ]
+    },
+    "357": {
+      "caption": {
+        "input_sha256": "94e98afc0ac031090ee87dd9c6267188c7351aff21ea6b84e33ff613c01fdec0",
+        "output_sha256": "2890787639b8b34bfc1b05e058f9cc161fd4a19b2b57773f58544bae1f36ca28",
+        "image_tokens": 184,
+        "cached_tokens": 9,
+        "prompt_tokens": 212,
+        "completion_tokens": 127,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "3c84b869ced3547c4217b2b567c478c38267491031f3ad6167a5875f85d01e72",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 184,
+          "cached_tokens": 9,
+          "prompt_tokens": 214,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "30d9881363a2836b5438913b9a1d26efb5b3f3386ae1ef835287911b467ec473",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 184,
+          "cached_tokens": 9,
+          "prompt_tokens": 215,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        60
+      ]
+    },
+    "359": {
+      "caption": {
+        "input_sha256": "2ea0ee1a2406bb1385546deed38b2bde9a4fc6f010098517b635831c3c277f3e",
+        "output_sha256": "66f6e45a6b2666aba66439f8ea99d7c9e99a86efab7ccbf8c1cfdfff5ce08232",
+        "image_tokens": 216,
+        "cached_tokens": 9,
+        "prompt_tokens": 244,
+        "completion_tokens": 126,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 93,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "2": {
+          "input_sha256": "db9f1e95cf9083530630e4f3488ec80111f54aabc14b6f74108f501725af4aff",
+          "output_sha256": "cf87b23d0f70cff8f9ce62b411ad616fd9be0b93edeba67c70f647e5a4b848e1",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 246,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "7": {
+          "input_sha256": "a39eea94d22977de14cdd09964a945eb9a7da4f311b7476a8ab60e234aa595ad",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 246,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        2,
+        7
+      ]
+    },
+    "360": {
+      "caption": {
+        "input_sha256": "e6cea62fe2cb50f847b86cf14ba000e8ddfa97547bd7f3ae60f3865c7af085b0",
+        "output_sha256": "f3c22d5c9080e7aba7cf1a2a852fffebe1114951c5cb0b3bdd3b756b67de89ae",
+        "image_tokens": 252,
+        "cached_tokens": 9,
+        "prompt_tokens": 280,
+        "completion_tokens": 132,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "31": {
+          "input_sha256": "ef273024159b2935ed86b730f8a9bd2553af9b35b0c71c3456432386225ea1d2",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 283,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "d0d774bbaf90bbc736994f0d77fbec18d0d9bfa2987128090176688e5404219c",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 283,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        31,
+        60
+      ]
+    },
+    "368": {
+      "caption": {
+        "input_sha256": "0d08ae0e9a69d228ca8b2b8be3dd23c0c01883ecd4215ab7bc468e3e419a1869",
+        "output_sha256": "03ada2ac66bffcc461929cecafc0fc441f4a30e8a0f8fec116d19b16bed22403",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 91,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 57,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "f37710a5d4bb70d8cf425ff03f8dbce1c494b53fa101c924121b31cb19ce0f7b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "7": {
+          "input_sha256": "863f552400be1f39ab67c67fca32a674124c62677a2a5901d40ecdbce56c7fc7",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        7
+      ]
+    },
+    "370": {
+      "caption": {
+        "input_sha256": "13fe02c2020267c420a2eceef054640545ffcf065dc9bb8081dd42d50896e7f5",
+        "output_sha256": "2663ec7915d4bd7a4f3aac93e5d7c86313f0dd909a6e1f9b2c8bf175e4f6b9ad",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 73,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 52,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "9612d4c7051168d101c31afdfc5f528b72679246af2c800327694af48be908df",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "20": {
+          "input_sha256": "a1a5c2998d1cfd5bc4936619889ffd595199a911aed86144dead4c165f8029bf",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        20
+      ]
+    },
+    "382": {
+      "caption": {
+        "input_sha256": "d834010c84cf7e11cd506d5ffb55224ceac8bde8d120ad7c53bf891cf725c420",
+        "output_sha256": "b1b8034938cdd29b55b43bba0d3734bb2bffae8c65e9bd8459ec5e969c7a5a75",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 101,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 68,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "63287819ea43102ca4fcbded4e0b32ae10d632afa363e68b5236de68586aa4f7",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "72": {
+          "input_sha256": "3d1e0aef081bb5a7d487f38196917df72dcb40d2ec5258113ddee3dd0670a214",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        72
+      ]
+    },
+    "384": {
+      "caption": {
+        "input_sha256": "4e337350ad7ab2946d4e2d1f767f5c3ffbdb9e6a85d504e3eb22b64e71aca72c",
+        "output_sha256": "ecf5abd4e849963ad00a47fcb69475dd0dcb4b4da9bec240662eff7a1fb267d9",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 135,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "13": {
+          "input_sha256": "bea4f045976e9c94c49bd6d2f78126961f20b7745d248a402ca74664a2522526",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "57": {
+          "input_sha256": "50ce486e2496555623e29255e02d76c804669cc80ab30272ce0cd873f79ad153",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        57,
+        13
+      ]
+    },
+    "387": {
+      "caption": {
+        "input_sha256": "a208db9028538f2c7161574f4e3283df5337b82cfa1d00cf3510ca77d47e9abc",
+        "output_sha256": "c5b93d744b22f2da535ebc1afa8bf8447ec2ef63173332bc2208847571370ab2",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 126,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "23": {
+          "input_sha256": "2779b8067a532a46b198a84e4d036caca990156eae2fc2737820ecc1fbd83417",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "63": {
+          "input_sha256": "0958b8afee7c7920d5c7287aa3dbbab87a0727bd2b2149d7d257fa9a86e710db",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        63,
+        23
+      ]
+    },
+    "389": {
+      "caption": {
+        "input_sha256": "1e6df12e1c63fa843dbd26fca3749d6abfe4ae02942fa7a2031b8bf00c89ef54",
+        "output_sha256": "a4026ddc6c371db0e88877c953895397ed760ce940d735089bfc0a067ce7c907",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 90,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 52,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "6216b3ac9c51c8ca4b04252449b357980891567ac325849cc4cb7c85fd6cb38e",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "4": {
+          "input_sha256": "a30d6d695d4798ae935ebbf84aba001ac184b0b909fc9121759f33a2312e0d4f",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        4
+      ]
+    },
+    "394": {
+      "caption": {
+        "input_sha256": "f78492083f45e8f4a3ca1a34be2e444a3aecce154e7fcbbfc81b9b7139abf02c",
+        "output_sha256": "29f3d812dd2dc06c83f9981a847b813c6dd553ccb15f5fe980c240f3f9375de3",
+        "image_tokens": 506,
+        "cached_tokens": 9,
+        "prompt_tokens": 534,
+        "completion_tokens": 77,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 53,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "13": {
+          "input_sha256": "41be24bf7948970eda05c6b126a01fc926c69dce8218746cf0d9acd4459a80a4",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 506,
+          "cached_tokens": 9,
+          "prompt_tokens": 536,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "16": {
+          "input_sha256": "606b3da450355de368e186e5b6d05f943edac3ab385eba1ad9e119fe75d3747c",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 506,
+          "cached_tokens": 9,
+          "prompt_tokens": 536,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        16,
+        13
+      ]
+    },
+    "395": {
+      "caption": {
+        "input_sha256": "fa6da860498c32c5da8d68f4081f394180aeee634f3f4d98a64cce1b8f4706a5",
+        "output_sha256": "fb505c33b0129200f7fd0ce5d128f116469d0c7e18231a28987aafb7014fde62",
+        "image_tokens": 483,
+        "cached_tokens": 9,
+        "prompt_tokens": 511,
+        "completion_tokens": 98,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 65,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "5d3238ee45fe277f80a651f1c5855127e517c1e242c94195155fc824a389f2d2",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 483,
+          "cached_tokens": 9,
+          "prompt_tokens": 513,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "25": {
+          "input_sha256": "4c0d045197b759f751a3ed70987648beef87066485ab830aeddca60439fa99bb",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 483,
+          "cached_tokens": 9,
+          "prompt_tokens": 513,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        25
+      ]
+    },
+    "397": {
+      "caption": {
+        "input_sha256": "edb1f0b5e49b3bf444dd14802a8883fbf7f44a9e01138a788fa72d4413f29967",
+        "output_sha256": "9415cc12f08abc5c51480f8341979958642c9c975e8b1d2d054a6736f0b6f6ce",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 116,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "53": {
+          "input_sha256": "b1f4e6732f93da52b01dc7b741070833ce4a966d7a60514c74330e617f954572",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "69": {
+          "input_sha256": "78833cc24a45ede1b0c853888539f9dae3bf8a3402f387c15978e1ebcbe69ff2",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        53,
+        69
+      ]
+    },
+    "400": {
+      "caption": {
+        "input_sha256": "3aecde3e2ce3daa8fe356c8006f728dfe27978834caf88a27f5ec7f8f40aabf4",
+        "output_sha256": "d06198c37f4542c40d6901f4ac42c2c78d1ff888ecdeebede77efead5d5bc772",
+        "image_tokens": 529,
+        "cached_tokens": 9,
+        "prompt_tokens": 557,
+        "completion_tokens": 124,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "8": {
+          "input_sha256": "3989233b53f6001ad4ad52e8b96d5c32b75568c0b2c192cfe88659c9066a9e63",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 529,
+          "cached_tokens": 9,
+          "prompt_tokens": 559,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "22": {
+          "input_sha256": "33da49e13089e3a62e22ae391dbaa40ec948e7c39f5d658a095f9a5d4c02a6d0",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 529,
+          "cached_tokens": 9,
+          "prompt_tokens": 560,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        8,
+        22
+      ]
+    },
+    "404": {
+      "caption": {
+        "input_sha256": "3ddd1c220c54aba03bd34156808ff6d7fc76577bb2b951d59cce817b7dd75261",
+        "output_sha256": "8f5647c014243ed7e1fa9693383f486cabd35a541863932eda2e0ae4571d6054",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 95,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 66,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "eacfc3c4b1ac13e430551da8301c4ef7459f50b1adbf6358c1d44ad6bb5488ef",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "8": {
+          "input_sha256": "e605a52f3f36958d4cdd4aa3662f5628dfd074f86c4ef9beb012c2d97f59fb77",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        8,
+        0
+      ]
+    },
+    "415": {
+      "caption": {
+        "input_sha256": "4d3fd72ac4ba72e257dcc36117dfb55683feb710ff6334b2b0326eb23f742f0c",
+        "output_sha256": "5fb0ee740c048edb9990eb857950f970701f447f96a6c89359e91e6f08550b7b",
+        "image_tokens": 299,
+        "cached_tokens": 9,
+        "prompt_tokens": 327,
+        "completion_tokens": 143,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "5323d079dadeb43c8f94f799f69e46fc6f32967532defac63808fc7904b1f67f",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "3": {
+          "input_sha256": "965f749bdea41fd85b12ac02798fa2806397a244b4671915d1c296297f29a158",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        3
+      ]
+    },
+    "419": {
+      "caption": {
+        "input_sha256": "025718d7a7b362b67c5364dd393011dbfe6b8550726d31b161265e5342ee8c21",
+        "output_sha256": "50c25fdc58364e6a917f475881dcdfcfb0404877a22ad32e3663b462baf82cd9",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 124,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "c838c531ae733bab0c971319c45bc6f2ef5179a4c9e0ac0294a66d490dcc6ff3",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "14": {
+          "input_sha256": "c5718946d0257513c771740ddc21b50b73b77057cb2feec621f59203a97da62b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        14
+      ]
+    },
+    "428": {
+      "caption": {
+        "input_sha256": "7a92a14a223130416cffbc8d5c7843de92a30d78b3ea0d755fad6934b9e32b4a",
+        "output_sha256": "5e30c958323b31c15216fc1559e45006a91c3a9c72da0f7d76354e3f820d18d5",
+        "image_tokens": 299,
+        "cached_tokens": 9,
+        "prompt_tokens": 327,
+        "completion_tokens": 107,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 69,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "4f6719b8563b4d31406efd94edf4911dbf57f3e493fbcac75d937df7b353f486",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "74": {
+          "input_sha256": "e9fbbb19d725b7b659f067b22f1b3f17ef011ee02f3ae3f3a017cd350e0bf141",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        74
+      ]
+    },
+    "431": {
+      "caption": {
+        "input_sha256": "03431d683bbb8140fe6d50d154d3a4377ae17b2a1951f1bd1e6d3d6023e794c6",
+        "output_sha256": "255da6b40f7d2bd85d40b6ce3c26a8ccf19fc54c4f828b8f083b69ecaaafca28",
+        "image_tokens": 322,
+        "cached_tokens": 9,
+        "prompt_tokens": 350,
+        "completion_tokens": 68,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 43,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "2ceb16aa8ea6d67787df120e606cd49c2b8baa66fb28f2ad0230883d5439fbe1",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 322,
+          "cached_tokens": 9,
+          "prompt_tokens": 352,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "71": {
+          "input_sha256": "0e3d062bd0d8929a7bc42156097abb318538c0520e04b5b17efbfcbacb12cae1",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 322,
+          "cached_tokens": 9,
+          "prompt_tokens": 352,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        71
+      ]
+    },
+    "436": {
+      "caption": {
+        "input_sha256": "a144cddc17eca585a3af2ee4d02f363056c5ad4b8d8a048ed6f6697b7724b5d4",
+        "output_sha256": "8cf2749ee3c2d71c0d2c4dfc9c071184bfe8bf7d88297031be050a3c8683140e",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 121,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "739c2bc4098c37b83c09022ab0c13d0ee98044e5cff0f469258c5d329dbdbb64",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "59": {
+          "input_sha256": "d5412619f9c6d1ce88790dcf1aa32ca7d4c09af1f494e1d0cfbbff961e20e68e",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        59
+      ]
+    },
+    "438": {
+      "caption": {
+        "input_sha256": "1f16391943672fa7bc95ae0d630685a2f3fcc83b8b3f74386716039751c33849",
+        "output_sha256": "1d5bdf0e08fa2de23df4dea6a3ec161b09798fc381adb21034e2d2b80852c062",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 140,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "33": {
+          "input_sha256": "a567cc36f469d60fcae6382851b31b9fd70ef8721f7aba550d0d336b6353342b",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "54": {
+          "input_sha256": "f4940965978aec14ca0b0f8cf5301db4424ed397d8fb4df0f286e253f4c516d5",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        54,
+        33
+      ]
+    },
+    "443": {
+      "caption": {
+        "input_sha256": "f7aba844b778c90ecb0de13f25183c1a8b1d5df1ec12510e7f969579fc653242",
+        "output_sha256": "e5556ef8ddd8be4fa244018d23cdf4867f56c19c4f10a4ab56bdc2a5213373fa",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "22": {
+          "input_sha256": "f45c18add0d439d81dfe93c54e15a5c366af748e243e98be32ffda6b4dd1cde2",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "57": {
+          "input_sha256": "fce4eccefe738ddb8f0077ed5d935002e5e553fedb5bc412c44f7af0418291e5",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        57,
+        22
+      ]
+    },
+    "446": {
+      "caption": {
+        "input_sha256": "dcd995abd6b9b0669c453582007b593aef99893d86a58d807a42e510bef723e2",
+        "output_sha256": "0a912efddc9fcf565166ce79772d3853f70062e5b7154c7e47b2ea29f956360d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 144,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "a509ec381ffb7dba05278245d9f8ae420ec4cbc321bbe38bc747e77fdd8e61d3",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "53": {
+          "input_sha256": "bcd2e3589502d0c79772f2226918147301a2065ad5aa9a382915043eac5f6bc5",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        53
+      ]
+    },
+    "450": {
+      "caption": {
+        "input_sha256": "8ea794607cb88a43b8ca6241766b3bb0f6e43b4d05754692f157fdd304635d62",
+        "output_sha256": "ba2b510db613d6725c33db53665c5a5cf40fc0eab1497d03960c4eafe2afbc62",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 121,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 83,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "e51cc00dc393ce7ff70fbbd2e19298212221fc156d4351976748685cde95d78f",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "45b1f65646bb138ae4e65274642e0acb1e38181332c089cba847ef923b19068e",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        0
+      ]
+    },
+    "459": {
+      "caption": {
+        "input_sha256": "1bf04ba4c552a0149142a9f7a823cbca88be2383bec7fad8cc439dbb5ad799d7",
+        "output_sha256": "4bd5fead56faab3c6b2be1d34e7ea1d71c02e3b804e9f36163c62fd75154d9a1",
+        "image_tokens": 437,
+        "cached_tokens": 9,
+        "prompt_tokens": 465,
+        "completion_tokens": 124,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "580a0f1751c85ad33f1742cf28676cba6e4bc1255be03d49468e22671cd40494",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 467,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "23": {
+          "input_sha256": "3c244edf0e3fe02b703acb506f1ef4a08d5b2da3d68db7e6d4ad3374a32bc682",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 468,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        23
+      ]
+    },
+    "471": {
+      "caption": {
+        "input_sha256": "254f72a8c84c328aa4f0c546a9c9fc39744d46c54130c4b9d12b833703868a1b",
+        "output_sha256": "a2d34d08f15b191b69aaab0242f2b0d6f8d08468a09b90c61c3f672c6ba9b3ef",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 72,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 47,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "09493b61ce3b5d8045ffbf854d294fdb4ab598d38c3749527787400399b5f3f6",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "5": {
+          "input_sha256": "fea422e8b546317171acca5908d8c1f83d9acafc9830264ac0a600489af04304",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        5,
+        4
+      ]
+    },
+    "472": {
+      "caption": {
+        "input_sha256": "b4d8e713e749ffac57575c10987010705f2ee5d4f30e61d889ad633bede05541",
+        "output_sha256": "957735499bf73907646db8107948eef06f47575bd8e3216ad7a756d38fb62d1a",
+        "image_tokens": 207,
+        "cached_tokens": 9,
+        "prompt_tokens": 235,
+        "completion_tokens": 123,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "968ed5c8ea3ba584e7067dee0e88cc68aad303aa5a58521cad01a1a76e3b6db1",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 207,
+          "cached_tokens": 9,
+          "prompt_tokens": 237,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "4": {
+          "input_sha256": "8dc81c9b783aa35b122c78fc524199028b106306ac8b40af3abf636b36cef74b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 207,
+          "cached_tokens": 9,
+          "prompt_tokens": 237,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        4,
+        0
+      ]
+    },
+    "474": {
+      "caption": {
+        "input_sha256": "63f66513de75c90464c709554c8d8db7fd8d88b5e09658aa31d015cefa2eeb3c",
+        "output_sha256": "427e02b354c09668475f7e82f0d26550a15dc4a06268121cbcba32ff49e89dde",
+        "image_tokens": 216,
+        "cached_tokens": 9,
+        "prompt_tokens": 244,
+        "completion_tokens": 128,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "92e6b925096970dae4e8d3844a6e6857093d8d257b5e036c7e628b3d620eafff",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 246,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "e698445fa6eaa0aaca460c82488929f5062e825f8871f94bd220579b1d4aa212",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 247,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        60
+      ]
+    },
+    "486": {
+      "caption": {
+        "input_sha256": "5804e5fc9edb7e04bd7c7e6fd27e7c786d7c535e10f6d9d4db18359b81a19e1a",
+        "output_sha256": "1d892c2a0972b95cfe56c6433d8df2450133aca88a993f2bf3bed27b209f18d2",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 135,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "23": {
+          "input_sha256": "214a63de5d2f657f2a6085e09321c52d9cf14a63579de231dce541595c90c6fd",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 399,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "69": {
+          "input_sha256": "3985f75b9d6efb04e4af26a5d324c8a71e683928e9cc9b4271a875ea94dbda85",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        69,
+        23
+      ]
+    },
+    "488": {
+      "caption": {
+        "input_sha256": "28ce55c1443589315a0cbea67e32eabe9601062de1d0f5d728c0b4c6dabefb13",
+        "output_sha256": "2075890ab347f3825c40a4f0ed8dcb46e2b68e30b8163e58a63b76c7a122d5ef",
+        "image_tokens": 345,
+        "cached_tokens": 9,
+        "prompt_tokens": 373,
+        "completion_tokens": 132,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "8443681add45cde4952675134553982fb06f43189415bea8b801963d420a664e",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 345,
+          "cached_tokens": 9,
+          "prompt_tokens": 375,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "16": {
+          "input_sha256": "0c69c947c8dfa0d954eb7bcc89e03def59161e04f7feb7ea488d8424f30f3467",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 345,
+          "cached_tokens": 9,
+          "prompt_tokens": 375,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        16
+      ]
+    },
+    "490": {
+      "caption": {
+        "input_sha256": "a148f178853cb84c774390e045d880c54be091e5e1be2f100099fc0e71a735a2",
+        "output_sha256": "55161697a1514968ee40f9504825b82126a40be16c379b939a151fb28466f4af",
+        "image_tokens": 324,
+        "cached_tokens": 9,
+        "prompt_tokens": 352,
+        "completion_tokens": 130,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "2": {
+          "input_sha256": "7a33dc19e990f2ee0e4c0c8ea61c5b17d4c27fcfec99415abe22be1ca5a08e6c",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 324,
+          "cached_tokens": 9,
+          "prompt_tokens": 354,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "36": {
+          "input_sha256": "83c5f0302f0c1a57080de95c5b10f4ebcaddb8ec9ed8c7126dcaa77e17293189",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 324,
+          "cached_tokens": 9,
+          "prompt_tokens": 354,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        36,
+        2
+      ]
+    },
+    "491": {
+      "caption": {
+        "input_sha256": "47379e25811fa0c7112b9fe10d154a97ec2510e33771a7264b61b8e5b8777904",
+        "output_sha256": "438ad17baae06f4315076714cad82e8d3ca71cdd31ac15d45ae149446df3affc",
+        "image_tokens": 216,
+        "cached_tokens": 9,
+        "prompt_tokens": 244,
+        "completion_tokens": 118,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "87a3b65be337623daf4efb7cd13a72e9ffd480ae71349315e95c8e06d6b967b3",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 246,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "77": {
+          "input_sha256": "6197bcb7636d5053bc625dee4d824d9921766723b8a5ceb7bfb1715d7fbc9b08",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 216,
+          "cached_tokens": 9,
+          "prompt_tokens": 248,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        77,
+        0
+      ]
+    },
+    "502": {
+      "caption": {
+        "input_sha256": "78c99247e9ceec2957419c480796a86d2d070a569d22e73a7d334c714d597368",
+        "output_sha256": "dfe349223dbdf5513e4a5d530b69a9666d3aef9ea3a6fea31fe9bd145d240282",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 74,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 50,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "532b888d1b418968596fd64538c111e3964719e98c683e1c3c5197c293db4077",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "21": {
+          "input_sha256": "a3baabc7b67cc5c5a3092bd67f06c763254a45105b442aeabb4b7522577471fe",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        21,
+        0
+      ]
+    },
+    "508": {
+      "caption": {
+        "input_sha256": "668018ed3cb0f94e55ef4dae16b7bfd2a33f612b675a452513e6ccee7007e8ce",
+        "output_sha256": "383717f5222460caa65250b0d4a8d70a1a3e1ff374e75bcd17b69faae1d070a0",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 80,
+        "finish_reason": "stop"
+      },
+      "answers": {},
+      "positive_negative": []
+    },
+    "510": {
+      "caption": {
+        "input_sha256": "ce613be95abc89b99f727828932b1c36f2dc242d3850b5d1df684f84da23768f",
+        "output_sha256": "bac344c24a349bc3d085f23e54457d36be1f20d69dbf3af88b082f5845fd416d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 122,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "2": {
+          "input_sha256": "ced957e7de6c2898bd5488430168c147f295e3d3c420d82cf78415ec0c82933e",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "13": {
+          "input_sha256": "56e80cca08cd9b792d256bfb99341479087024b8a2af69ad44e68750726aaa34",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        13,
+        2
+      ]
+    },
+    "514": {
+      "caption": {
+        "input_sha256": "b6842114c1039115d08ecacce440486cbf135fce186774aee6fe942e24e36feb",
+        "output_sha256": "3009978be914e0557ea21bcc222756d14a7120a421fb8b5c80132f8029be0e8a",
+        "image_tokens": 299,
+        "cached_tokens": 9,
+        "prompt_tokens": 327,
+        "completion_tokens": 131,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "f4f14173708ed3c73bfce7a1319e8586c4d7a130b83d515c3d6ef24deb6a4e7d",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "59": {
+          "input_sha256": "2d2ffec83ec0d00a5319ae30e3829d95b67886af4c0bbf526c9f9852ccf02a31",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 299,
+          "cached_tokens": 9,
+          "prompt_tokens": 329,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        59,
+        0
+      ]
+    },
+    "520": {
+      "caption": {
+        "input_sha256": "17f16be40d395cfe54b5adc9b38c17544beeca41e7eb6f39fdc0b8a70f5e9a8e",
+        "output_sha256": "80b027c8533d9729d5b8594bddcaee34abfea193f0affb222c8ccd74a2e14cd9",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 113,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 78,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "14": {
+          "input_sha256": "321b93f03dc30a4a3fb910903a99471d4cba5f19869607b92f9a1127f6b945c4",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "31": {
+          "input_sha256": "e27f254b480a1a4f274aece4f1d02a6521bbce21d3652ddbbad4dd4ffc809908",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        14,
+        31
+      ]
+    },
+    "529": {
+      "caption": {
+        "input_sha256": "46b78a7d3b073982e810ea5becf75fa602c26718bc34c81bb6b1f2562b595cf9",
+        "output_sha256": "77f526f8465fec46e120a9bac4d8e1eea8152534bcb3b05c94f76590a59e0ca6",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 112,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 81,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "3": {
+          "input_sha256": "ec4c0a7475466309b8fe33fb5820aebd9529da533c4f0347c0667fe05f5ea0e6",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "16": {
+          "input_sha256": "b76d0769eaf3ac1ec4a4560778ccf4577baa15ee4663ac9d31f4b117325e0c22",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        3,
+        16
+      ]
+    },
+    "531": {
+      "caption": {
+        "input_sha256": "f269ea3b27a63b2073b8475d3bf3f1b1f6700e64d7d8f17de6c1aefbc3214721",
+        "output_sha256": "93b5c3def2435ad085a98354cef5eda34c81d92e431d7e059dfe3f77c91f80f1",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 118,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "073cbe8db85d7c80f52e609843a82ba23fb03b68344ee5546f1dcd1520391655",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "b89d8f5062248966975f2977651fd3eb8b1cbef2d588a27189f68444b1df6cbb",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        60
+      ]
+    },
+    "532": {
+      "caption": {
+        "input_sha256": "cd1b36aacf1a5e0090446630af729d12c15f25a9bb6f226300bfe0a180838403",
+        "output_sha256": "bdfb6ef61496d45a8a2a530a4b3618867a48977a373ddfb69e64cd5cff95e18f",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 110,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 67,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "1": {
+          "input_sha256": "9ddbe9d7078f2ebe34639b7a4d2bac826e3a67e039653a7bf6870e7183acd7c6",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "5": {
+          "input_sha256": "0058f3845a4e5810ae374df5f8dc46f78bddd682766307b0b0304519ec4e9da7",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        5,
+        1
+      ]
+    },
+    "536": {
+      "caption": {
+        "input_sha256": "6c5ee4c5e99c670be6d1dc9fe8843aba7f8bb381032f8feb673d0ecb39d93529",
+        "output_sha256": "9d0b7d43634ad839892f77017c67e78ccb2bd06de2069cfccd557218a401a550",
+        "image_tokens": 192,
+        "cached_tokens": 9,
+        "prompt_tokens": 220,
+        "completion_tokens": 126,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "f9bd5bbc09622cd3bc2c240e74106e9d50a80197e75f4d7b703a0af0410cbbac",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 192,
+          "cached_tokens": 9,
+          "prompt_tokens": 222,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "20": {
+          "input_sha256": "725b3c00127b2750f2d15d931aa031aac62663ca7de1c25f22261966dcef7d1d",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 192,
+          "cached_tokens": 9,
+          "prompt_tokens": 222,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        20
+      ]
+    },
+    "540": {
+      "caption": {
+        "input_sha256": "737d0f09f09d056b69c247dd21d29e714208f3c0035aa3a44670e9ad8c6e45c2",
+        "output_sha256": "f86bec854552cc8a94d41c3c014882a54c77fe6e1b314d8c8623462bfdcc3097",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 118,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 89,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "f6d5f7b5020546a717c1d21af169d7a760cb5f053ffab07905e9ad58f1d66e12",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "4": {
+          "input_sha256": "e9d144c44b30a44c7cdaa05b3dea2e14652fc924b1885747635404673294c62b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        4,
+        0
+      ]
+    },
+    "542": {
+      "caption": {
+        "input_sha256": "85c4e6cbeffc830ba4a26452b4f08b61bb11db1b5b3f69636ea296fca974996e",
+        "output_sha256": "0289460ef69f63569e7f4b1b3d9f72e7bcf697afe05fc6969c7b745318e9f94d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 127,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 88,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "4": {
+          "input_sha256": "c3a92fd9fffe3f36c786cac06a6eb0e71a3e174d21e0df2fa9ec7ebea9423919",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "69": {
+          "input_sha256": "13c691e1d12a78be2cbe28ed5089b93eb552a198d12c1994ceaa740717995324",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        4,
+        69
+      ]
+    },
+    "544": {
+      "caption": {
+        "input_sha256": "513296c9d4b3afb6916efe6b3fb1d0d4399da40e77b6ab3b0221b7f14c22dc59",
+        "output_sha256": "56511acbe1ba62ea229072edd8d9f23fb13363b077f724754345c859162dddb7",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 130,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "d15aadb70f8f7f6b22adc27e8060b450b3221dcec01753984937dbd2a3eacb35",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "23": {
+          "input_sha256": "57f88753daeef532b584806ec43386dc121b2dacbef8a233cd69a13e6682bfbc",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 399,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        23
+      ]
+    },
+    "560": {
+      "caption": {
+        "input_sha256": "8d77d9e31c60648efe9892c1db99c14ba2fb8d0012cedcaf843bd3ac01d860b8",
+        "output_sha256": "7793fb948da3344b93eb0f5526063722eb21dd8b44164c5614c11a379bd47cc7",
+        "image_tokens": 204,
+        "cached_tokens": 9,
+        "prompt_tokens": 232,
+        "completion_tokens": 133,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "d9ee137d7bbe7b396f5ae5e814d3ade99292740106b76cce20da931a1acac12f",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 204,
+          "cached_tokens": 9,
+          "prompt_tokens": 234,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "71": {
+          "input_sha256": "db51e7448471987414f606576a576377c6b2da6455429ff9af6c4fd2c031e8f8",
+          "output_sha256": "cf87b23d0f70cff8f9ce62b411ad616fd9be0b93edeba67c70f647e5a4b848e1",
+          "image_tokens": 204,
+          "cached_tokens": 9,
+          "prompt_tokens": 234,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        71,
+        0
+      ]
+    },
+    "562": {
+      "caption": {
+        "input_sha256": "863f921648035a1e3931c4239f2fbb442873d893802c4698652daa7d29aa2661",
+        "output_sha256": "bdbc0ae422ffb78df10a097159b3e7f018867d439494dae67252e4c3dfdeba92",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 104,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 84,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "33be108763669c5ea69bb518eed86a7ce807465ec833fe02098abfe3717cb14d",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "41": {
+          "input_sha256": "20ed70caebcc2257407c2aff5acfd4157327ee74545a5a51ba22a81cd701e6ee",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        41,
+        0
+      ]
+    },
+    "564": {
+      "caption": {
+        "input_sha256": "8b8412bc53500977c5be41cf6b642b056dd78feea25ae051740dfd9c53b77536",
+        "output_sha256": "6940bd379afae4badeda52b6af63a7c4188f131da24487909fe708fe44acc6f9",
+        "image_tokens": 437,
+        "cached_tokens": 9,
+        "prompt_tokens": 465,
+        "completion_tokens": 140,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "fcf57e6fd20a791b6d2ea6061ed6063c99c0c8d4e02f9b988fbb4dfdd0d98bdb",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 467,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "60": {
+          "input_sha256": "949a2264286b0a7a2c5d78983713c9e49a08097649118539378ac3fcdc4e3507",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 468,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        60
+      ]
+    },
+    "569": {
+      "caption": {
+        "input_sha256": "9302960386d754b8f5a3ace0fc81e252aec950cbe990fbed9944f1fbfda1d075",
+        "output_sha256": "8687dfff1e0c3ab1ae5420fa737064b91b1bbb94f2e8d665e3814cd906358788",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 88,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 63,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "2e19b03e278ed75d730b3b46f98b7a64f3ca3831800c69acd91aaf315fa4caaf",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "17": {
+          "input_sha256": "7d2c39a23e7d297371c2a53f08845bc2e9de1ed9914151cf62debb1d26421231",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        17
+      ]
+    },
+    "572": {
+      "caption": {
+        "input_sha256": "a4600c17592d408557195398d6dde5b843320696dbe9b586a1ef52da60793301",
+        "output_sha256": "c25336ce9c8aded39be0c015fd369b838f85051136993c1349be2cd980949b5e",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 119,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "58bf2c2f9a8b8d8e6ea447c6281505a11cdfad41e2c4347d27f92b7b946af431",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "55": {
+          "input_sha256": "48edc73ccac362c55e058c05f87dbdce85a13d692ce9df266c194e8db7cd2ee1",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        55
+      ]
+    },
+    "575": {
+      "caption": {
+        "input_sha256": "311213a3ed342a874667d941645281e1bbecdfda4188ba7e2d1a80a35b11ffbd",
+        "output_sha256": "c30de577a6e56cd5ffbf11a9f8b3ae5f75581ffa845db5d5d1897fbe5d662d3a",
+        "image_tokens": 437,
+        "cached_tokens": 9,
+        "prompt_tokens": 465,
+        "completion_tokens": 82,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 56,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "5527b5d29e1dda62a5d64a2ad1796db536eba11d73e13ad8faef121b4566e541",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 467,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "15": {
+          "input_sha256": "1a1ff3cf7f2184dea00d60126e59fe036e7f92f3f6eb43032bb2130fa94e1722",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 437,
+          "cached_tokens": 9,
+          "prompt_tokens": 467,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        15,
+        0
+      ]
+    },
+    "581": {
+      "caption": {
+        "input_sha256": "8b94e771bc3455bbf10a385dac5175afa6b7e97f67c476631e8a1cfafdb3bc59",
+        "output_sha256": "fb8a53f525b2ec1b36060993c383c5d34c28901460d5b334e794be9af262b356",
+        "image_tokens": 306,
+        "cached_tokens": 9,
+        "prompt_tokens": 334,
+        "completion_tokens": 123,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "e0d8f0d2032fb4edee6690818e4f4750761eb991eb07e45cc246e5362274a99f",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 306,
+          "cached_tokens": 9,
+          "prompt_tokens": 336,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "16": {
+          "input_sha256": "619464d3815abe1caa703fcaf26db35d5a2e26578caa85a01457f02403d87e67",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 306,
+          "cached_tokens": 9,
+          "prompt_tokens": 336,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        16,
+        0
+      ]
+    },
+    "584": {
+      "caption": {
+        "input_sha256": "cebdbde60cf6ef0059c0035607c38bd1d506854b0932679d7e86308d96bbcf27",
+        "output_sha256": "43bc165736d703a123aeb3eefd881906754d729a20518b591f7a215bdb899313",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 60,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 35,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "3de41535cdb61a86f9c0ffe724c1a1898d40dc3d63c5b8e3197a18baad4fbb00",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "45": {
+          "input_sha256": "4c5f6762b0d321fb6157dc9773ec2c5e8233f7afe905766e6e21794188373264",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        45,
+        0
+      ]
+    },
+    "589": {
+      "caption": {
+        "input_sha256": "06ecb9a7c6ec9994c6ac82a210370e54d93d324f620896af52487c8b470ea836",
+        "output_sha256": "ce47b9c6f670cfba23c6b91f905ffd8bc8a261fdc9d1eda2cccba9e204eb1ed8",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 126,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 84,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "73bf1dbb06fa0f00d044ce888f72774e8b0c623e67788d41094fdf617fe16e8b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "25": {
+          "input_sha256": "df980f7fc389ab692e1a41402745e727b8268d372bb6f642b81746f2951329e0",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        25
+      ]
+    },
+    "590": {
+      "caption": {
+        "input_sha256": "bf6824cde3700ec9d3c1e6987d2c2da6c1a17af29f201d69120ea6c53f9638fd",
+        "output_sha256": "8ddda343d11734a97b3d12e8def3fed14de8bab2e7917864fbae70901450947e",
+        "image_tokens": 270,
+        "cached_tokens": 9,
+        "prompt_tokens": 298,
+        "completion_tokens": 130,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "e3d5675db8f62b4bf580be24f0b5d99b4c44e43880a2392d219e88c6544a6a67",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 270,
+          "cached_tokens": 9,
+          "prompt_tokens": 300,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "45": {
+          "input_sha256": "90da8577ad1ef75545c5064a54f1b45e5ac47af1458afbc22a1047fd1a070a28",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 270,
+          "cached_tokens": 9,
+          "prompt_tokens": 300,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        45,
+        0
+      ]
+    },
+    "595": {
+      "caption": {
+        "input_sha256": "ce4a3ea83196f65445488a1e2f2445b9f358e34c605e0485ced645a30c19fd00",
+        "output_sha256": "e9ab91abdeb9c37b811ff8b3607ecbc4aee52bf89b39b19050373730d38a9fc9",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 76,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 51,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "8588ce53510824c35f868e70828eac31c75b657089f5dcd315381e9535321a25",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "62": {
+          "input_sha256": "15544d78b1de45315e5735325fc91b2bb7d2ae0ae0f3cb0571be351e934c8652",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        62,
+        0
+      ]
+    },
+    "597": {
+      "caption": {
+        "input_sha256": "78b232b273230978e9cb69d031f57ace33fa524a0a9af133526daaccf592555d",
+        "output_sha256": "21295df4b37f36f10377b139548cd7d688e033fe7744aea0aa14936357e2fb8c",
+        "image_tokens": 207,
+        "cached_tokens": 9,
+        "prompt_tokens": 235,
+        "completion_tokens": 84,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 49,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "31f54f51d72809fd480a7ae1a9fc6db13daaa071c4746172a1bc578c28930749",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 207,
+          "cached_tokens": 9,
+          "prompt_tokens": 237,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "20": {
+          "input_sha256": "4dc20b06c591e9777dc03ef469cfa60929e3e8689c21cb32e974d289c855a09d",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 207,
+          "cached_tokens": 9,
+          "prompt_tokens": 237,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        20,
+        0
+      ]
+    },
+    "599": {
+      "caption": {
+        "input_sha256": "5cc45666308f0c5421b964cfd6e60e46622d1f686b03d626fc7bc7708ecffcd5",
+        "output_sha256": "30ab0b3f5bdea11815db6b2bc69c886ac5b68c27fd7f2429693965021e115164",
+        "image_tokens": 345,
+        "cached_tokens": 9,
+        "prompt_tokens": 373,
+        "completion_tokens": 107,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 81,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "8a8d6630b48eeca58b697e684b213a0926018ce5b04847e94453d94e798feec1",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 345,
+          "cached_tokens": 9,
+          "prompt_tokens": 375,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "57": {
+          "input_sha256": "f37852b2557d413328d6ba6a4b7add5ff56622382b48a8cfdff483c36db13845",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 345,
+          "cached_tokens": 9,
+          "prompt_tokens": 375,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        57,
+        0
+      ]
+    },
+    "605": {
+      "caption": {
+        "input_sha256": "0a3e7268d280faf7495e2e5d9362b64b85d96044336aae9a2016d912cf546cd8",
+        "output_sha256": "61d31d7359e6bf58a5edcc3112efcc3395db5162e03c6f12198356d4dc5b8e40",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 134,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "4d6498e5f32983d5970ab7a56958afe2574bda1412080bf47096d2e4d4bf9848",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "60": {
+          "input_sha256": "c10b66589007506e6ab4e6a3f62db8362adb15eace0b7df63dcacccf5eea4067",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 445,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        60,
+        0
+      ]
+    },
+    "612": {
+      "caption": {
+        "input_sha256": "c72827d265c3e1ab2a7a9358cb95c5cf5343bd88b6f432fe7075c6cce1841d4b",
+        "output_sha256": "8668034944eaa51f1a32795c7ab07574b01f22cf88b1f414ac43a8d41bcac15c",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 116,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 78,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "5959b60d481b669a197c0bcc08b0b1d4a92d7f13e9c2c763283b29843975afeb",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "59": {
+          "input_sha256": "09552abb8a351844875d8e36746a40f99fd0db996197d99ae2d50cea1b7dcc64",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        59,
+        0
+      ]
+    },
+    "620": {
+      "caption": {
+        "input_sha256": "4784d977b3cdb2c5c3d41d378c45442aff22dedbff17e0a32f5f76c9914cd25b",
+        "output_sha256": "12bae8a38d0acc7e47d5cd6bf64efa20d13ea9c1f8a5da97f520a4cd16c4fc3d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 127,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "de4e1cab5246d4538b62a913145feed6cc41597eb98dc4f1612efe8116036eb1",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "72": {
+          "input_sha256": "36c957b3617dd13f30ec0677ce66a1490d71aa6a4e301b11b5390fc2040d074f",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        72,
+        0
+      ]
+    },
+    "623": {
+      "caption": {
+        "input_sha256": "04307c3181f056bcb8ed6a23ffcdb60c4f8c63c5942c1ad68d0b979b8069a8d2",
+        "output_sha256": "837b6882aa8caa11324596d36be24d03c124e71e8e70b4baafed178f7dee839e",
+        "image_tokens": 252,
+        "cached_tokens": 9,
+        "prompt_tokens": 280,
+        "completion_tokens": 55,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 34,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "6": {
+          "input_sha256": "307a1afb7b832d8ade5fa98f68339615c5f113c501a2e1e0f2ff6f1082abb15e",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "77": {
+          "input_sha256": "811d509538a3be10c334852268cb98fa8332765cea4cc41ed90db8345d13394b",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 284,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        77,
+        6
+      ]
+    },
+    "625": {
+      "caption": {
+        "input_sha256": "22e4795a746ba032532bb045099493aede3a86046839c6a0ee6496d039020c6d",
+        "output_sha256": "10a23438d07464b6000be16dea878ba238500248277c75e9152189792e104013",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 114,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 66,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "16a7039be129c8a507a153053b9cb4c50d7e5c5f51944db40cb7d8e76293acca",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "3": {
+          "input_sha256": "34eaefa74feb2297de9b5853e2482ebc0beec6d921e319fa1209afbf15093336",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        3
+      ]
+    },
+    "626": {
+      "caption": {
+        "input_sha256": "7b3bb272416215cd814902d642b95309deae7689b9ec36912f08ba68b60bce2b",
+        "output_sha256": "799f2247f569e0dfc208de67f19c8cefb8390d67a19a8fd0bda277795eb40d8d",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 117,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 80,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "45c90fdbf7972767ffde3b7566266d92fc0f8b542b8781af8e12ec430e75ef4d",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "74": {
+          "input_sha256": "9f7b853615790e9f60902f7d9c505db23728c46d3866bb5fcc529ef5cf112324",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        74,
+        0
+      ]
+    },
+    "629": {
+      "caption": {
+        "input_sha256": "53dc6524f3db3d26dab32d530626c6982073dbc81b98ac15b909a3ab74f5e388",
+        "output_sha256": "3836beba5d20af6a1b531e7c46afeea1028596f470050de851dc8375a6bd5fcb",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 89,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 60,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "c3a462cd90e1f3454c94fe5aa1aafd22a204f3370070bd444c8379532e7eead1",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "3": {
+          "input_sha256": "fa60873a85be314829308f151ff0f6866774eaf0c6c0238bbe07391e7f57c274",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        3,
+        0
+      ]
+    },
+    "634": {
+      "caption": {
+        "input_sha256": "ec8d46fbd69985c0c12ab6d5774e910241dec9a667649b5b210783f9f03c8da5",
+        "output_sha256": "689486d4412446fa9c96014803648788d9cec93d467facfd981d03383e9e2226",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 76,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 40,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "338e07843c79df691bb33ae388a524dd68c71c22ffc58a6f869fa5aeca016b68",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "58": {
+          "input_sha256": "7af4aca1d77543e55cb41ec9617fee044784a8e8da30901f3c37ef9f1e155eaa",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 400,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        0,
+        58
+      ]
+    },
+    "636": {
+      "caption": {
+        "input_sha256": "b9397a3ebc1c77bd5d6c6186c571440806a0a39151881a259c41a5d15bd99e91",
+        "output_sha256": "92d5399b7e01378b6e7a45c7c9758bbe6456d0a5a86cd1dc29df75f06087d018",
+        "image_tokens": 414,
+        "cached_tokens": 9,
+        "prompt_tokens": 442,
+        "completion_tokens": 128,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 90,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "76d5c8bd451aa96dc054656955d8ac637ca8fd3e749b80dd386ce5b231e6ca8f",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "61": {
+          "input_sha256": "2f774f74a5532e69c37e3f1a61d8a042ce6cc74edfed926d2eec4e0539396220",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 414,
+          "cached_tokens": 9,
+          "prompt_tokens": 444,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        61,
+        0
+      ]
+    },
+    "641": {
+      "caption": {
+        "input_sha256": "d87a329346081fa0fff264dbe6c78fd0fab1ff1ff02ff8cd5d09a9de58bb9134",
+        "output_sha256": "2135574df42fc93504ac6796e7df15102ffdbf4cd3a85d23aa4716bd9cb4d7c7",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 112,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 82,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "5": {
+          "input_sha256": "80de0c7355465f33e999af7718dba42b3fb22036bb35a5c23d33b8658926caec",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        },
+        "45": {
+          "input_sha256": "d0ba375796d2c9536ff49b8fa06a0abeb97dbbbd45d42fd28875c205a2c5a3b8",
+          "output_sha256": "b2cbc4e2e5545a6c43f6f8cc8f0e4766773fa6c83d238076313b6fa1e349caf6",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        }
+      },
+      "positive_negative": [
+        5,
+        45
+      ]
+    },
+    "643": {
+      "caption": {
+        "input_sha256": "39a9ab7dfa5e61f518a1390e92a9e7189fbede03e4035f28229d0c7843d8cae5",
+        "output_sha256": "074db1845a8fbd4721c21ebe7cb04638565c85b70d7e1c69acb971f60bccf349",
+        "image_tokens": 252,
+        "cached_tokens": 9,
+        "prompt_tokens": 280,
+        "completion_tokens": 134,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 96,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "68ab0980d9ca212a292f4365a0879adff5a0328afb07e6bbed296851b976fb30",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 282,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "62": {
+          "input_sha256": "a59507aaf9181f7071883b8c99a45dff95d373fef6f706fcd113c02a29604911",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 252,
+          "cached_tokens": 9,
+          "prompt_tokens": 282,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        62,
+        0
+      ]
+    },
+    "650": {
+      "caption": {
+        "input_sha256": "baae5721c0cecac582f20ba45b0caf4901f3fbe3873a72e88eaf81352cfd4d1a",
+        "output_sha256": "8cfcb9d1be1649c48041c1a3fbdb33cae11884ef42b806fc57afee002f79472e",
+        "image_tokens": 368,
+        "cached_tokens": 9,
+        "prompt_tokens": 396,
+        "completion_tokens": 74,
+        "thinking_token_budget": 96,
+        "reasoning_tokens": 41,
+        "finish_reason": "stop"
+      },
+      "answers": {
+        "0": {
+          "input_sha256": "780c5de6f6c3ce7e9ab2fbd6b73590402f428d1484c5331e12647198276663d5",
+          "output_sha256": "a06fcf42f6466d9178edfccb0cb3bc4bb0d40c78258d071f83567fb8f6952083",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 28,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "no"
+        },
+        "2": {
+          "input_sha256": "ecb0ac3b8caa2b083069918a23e77ee1c7bf7437ccb5b73da79a43ab063975fe",
+          "output_sha256": "184fda5c980b9d9cb375f42a528817c6235fbd4f79775a8018fae5afcbdf2a63",
+          "image_tokens": 368,
+          "cached_tokens": 9,
+          "prompt_tokens": 398,
+          "completion_tokens": 27,
+          "thinking_token_budget": 24,
+          "reasoning_tokens": 24,
+          "finish_reason": "stop",
+          "answer": "yes"
+        }
+      },
+      "positive_negative": [
+        2,
+        0
+      ]
+    }
+  },
+  "summary": {
+    "captions": 128,
+    "matched": 126,
+    "positive_correct": 124,
+    "negative_correct": 126,
+    "invalid": 0,
+    "accuracy": 0.9920634920634921,
+    "passed": true
+  }
+}

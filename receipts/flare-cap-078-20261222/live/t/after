@@ -1,0 +1,1098 @@
+# HELP flare_kv_codec_active Active lossless KV checkpoint codec placement.
+# TYPE flare_kv_codec_active gauge
+flare_kv_codec_active{placement="cpu"} 1
+# HELP flare_kv_codec_original_bytes_total Logical uncompressed KV checkpoint bytes processed by the codec.
+# TYPE flare_kv_codec_original_bytes_total counter
+flare_kv_codec_original_bytes_total{placement="cpu"} 81778294784
+# HELP flare_kv_codec_stored_bytes_total Compressed or literal stored KV checkpoint bytes processed by the codec.
+# TYPE flare_kv_codec_stored_bytes_total counter
+flare_kv_codec_stored_bytes_total{placement="cpu"} 58808932262
+# HELP flare_kv_codec_failed_windows_total KV checkpoint codec windows that failed encode or decode.
+# TYPE flare_kv_codec_failed_windows_total counter
+flare_kv_codec_failed_windows_total{placement="cpu"} 0
+# HELP flare_kv_codec_transform_nanoseconds_total Cumulative time spent in KV checkpoint codec transforms and coding.
+# TYPE flare_kv_codec_transform_nanoseconds_total counter
+flare_kv_codec_transform_nanoseconds_total{placement="cpu"} 22491880435
+# HELP flare_kv_codec_verification_failures_total CRC-32/IEEE verification failures during KV checkpoint decode.
+# TYPE flare_kv_codec_verification_failures_total counter
+flare_kv_codec_verification_failures_total{stage="stored"} 0
+flare_kv_codec_verification_failures_total{stage="original"} 0
+flare_host_cache_restores_total{tier="gpu"} 0
+flare_host_cache_restores_total{tier="dram"} 0
+flare_host_cache_restores_total{tier="nvme"} 0
+# HELP flare_host_cache_retirement_seconds Host prefix-store checkpoint retirement latency in seconds.
+# TYPE flare_host_cache_retirement_seconds histogram
+flare_host_cache_retirement_seconds_bucket{le="0.01"} 0
+flare_host_cache_retirement_seconds_bucket{le="0.05"} 0
+flare_host_cache_retirement_seconds_bucket{le="0.1"} 0
+flare_host_cache_retirement_seconds_bucket{le="0.5"} 0
+flare_host_cache_retirement_seconds_bucket{le="1"} 0
+flare_host_cache_retirement_seconds_bucket{le="5"} 0
+flare_host_cache_retirement_seconds_bucket{le="15"} 0
+flare_host_cache_retirement_seconds_bucket{le="30"} 0
+flare_host_cache_retirement_seconds_bucket{le="+Inf"} 0
+flare_host_cache_retirement_seconds_sum 0
+flare_host_cache_retirement_seconds_count 0
+flare_host_cache_retirement_pinned_bytes 0
+flare_host_cache_retirement_paths_total 0
+flare_host_cache_retirement_max_depth 0
+flare_host_cache_retirement_nanoseconds_total 0
+flare_host_cache_retirement_max_nanoseconds 0
+# HELP flare_host_cache_held_total Records held because the next tier could not accept them.
+# TYPE flare_host_cache_held_total counter
+# HELP flare_host_cache_dropped_total Host records dropped at the local end, through oversize or I/O errors, or by a refused pool put.
+# TYPE flare_host_cache_dropped_total counter
+# TYPE flare_host_cache_pool_refusal_drops_total counter
+flare_host_cache_pool_refusal_drops_total{reason="invalid"} 0
+flare_host_cache_pool_refusal_drops_total{reason="unlinked"} 0
+flare_host_cache_pool_refusal_drops_total{reason="oversize"} 0
+flare_host_cache_pool_refusal_drops_total{reason="budget"} 0
+flare_host_cache_pool_refusal_drops_total{reason="inflight"} 0
+# TYPE flare_host_cache_expired_total counter
+# HELP flare_host_cache_rows_thinned_total Rows eagerly dropped after a child commits.
+# TYPE flare_host_cache_rows_thinned_total counter
+# HELP flare_host_cache_packed_records_total Records stored with identical rank bytes packed once.
+# TYPE flare_host_cache_packed_records_total counter
+# HELP flare_host_cache_per_rank_records_total Records stored with separate rank bytes.
+# TYPE flare_host_cache_per_rank_records_total counter
+# HELP flare_host_cache_abandoned_stores_total Stores abandoned after later rank bytes differed.
+# TYPE flare_host_cache_abandoned_stores_total counter
+flare_host_cache_abandoned_stores_total 0
+# HELP flare_host_cache_root_records_total Records copied as roots.
+# TYPE flare_host_cache_root_records_total counter
+# HELP flare_host_cache_root_pages_total Pages copied in root records.
+# TYPE flare_host_cache_root_pages_total counter
+# HELP flare_host_cache_deeper_link_records_total Records linked under a later offered ancestor.
+# TYPE flare_host_cache_deeper_link_records_total counter
+# HELP flare_host_cache_deeper_link_pages_total Pages copied in records linked under a later offered ancestor.
+# TYPE flare_host_cache_deeper_link_pages_total counter
+flare_host_cache_deeper_link_records_total{tier="dram"} 0
+flare_host_cache_deeper_link_pages_total{tier="dram"} 0
+flare_host_cache_root_records_total{tier="dram",reason="first"} 0
+flare_host_cache_root_pages_total{tier="dram",reason="first"} 0
+flare_host_cache_root_records_total{tier="dram",reason="no_held_ancestor"} 0
+flare_host_cache_root_pages_total{tier="dram",reason="no_held_ancestor"} 0
+flare_host_cache_deeper_link_records_total{tier="pool"} 0
+flare_host_cache_deeper_link_pages_total{tier="pool"} 0
+flare_host_cache_root_records_total{tier="pool",reason="first"} 0
+flare_host_cache_root_pages_total{tier="pool",reason="first"} 0
+flare_host_cache_root_records_total{tier="pool",reason="no_held_ancestor"} 0
+flare_host_cache_root_pages_total{tier="pool",reason="no_held_ancestor"} 0
+flare_host_cache_packed_records_total{tier="dram"} 0
+flare_host_cache_per_rank_records_total{tier="dram"} 0
+flare_host_cache_rows_thinned_total{tier="dram"} 0
+flare_host_cache_expired_total{tier="dram"} 0
+flare_host_cache_held_total{tier="dram"} 0
+flare_host_cache_dropped_total{tier="dram",reason="end_of_chain"} 0
+flare_host_cache_dropped_total{tier="dram",reason="oversize"} 0
+flare_host_cache_dropped_total{tier="dram",reason="io_error"} 0
+flare_host_cache_dropped_total{tier="dram",reason="pool_refused"} 0
+flare_host_cache_packed_records_total{tier="nvme"} 0
+flare_host_cache_per_rank_records_total{tier="nvme"} 469
+flare_host_cache_rows_thinned_total{tier="nvme"} 0
+flare_host_cache_expired_total{tier="nvme"} 0
+flare_host_cache_held_total{tier="nvme"} 0
+flare_host_cache_dropped_total{tier="nvme",reason="end_of_chain"} 0
+flare_host_cache_dropped_total{tier="nvme",reason="oversize"} 0
+flare_host_cache_dropped_total{tier="nvme",reason="io_error"} 0
+flare_host_cache_dropped_total{tier="nvme",reason="pool_refused"} 0
+# HELP flare_host_cache_spill_skipped_unprofitable_total Spills skipped because standalone restore latency exceeds the profitability threshold.
+# TYPE flare_host_cache_spill_skipped_unprofitable_total counter
+# HELP flare_host_cache_spill_skipped_unprofitable_bytes_total Bytes of spills skipped because standalone restore latency exceeds the profitability threshold.
+# TYPE flare_host_cache_spill_skipped_unprofitable_bytes_total counter
+flare_host_cache_spill_skipped_unprofitable_total{tier="nvme"} 0
+flare_host_cache_spill_skipped_unprofitable_bytes_total{tier="nvme"} 0
+flare_host_cache_spill_skipped_unprofitable_total{tier="pool"} 0
+flare_host_cache_spill_skipped_unprofitable_bytes_total{tier="pool"} 0
+# TYPE flare_checkpoint_captures_total counter
+flare_checkpoint_captures_total{role="anchor"} 467
+flare_checkpoint_captures_total{role="message"} 0
+flare_checkpoint_captures_total{role="endpoint"} 170
+# TYPE flare_checkpoint_skips_total counter
+flare_checkpoint_skips_total{reason="unknown_cost"} 0
+flare_checkpoint_skips_total{reason="work_budget"} 288
+flare_checkpoint_skips_total{reason="storage"} 0
+# TYPE flare_checkpoint_extra_work_nanoseconds_total counter
+flare_checkpoint_extra_work_nanoseconds_total 147883952
+# TYPE flare_checkpoint_anchor_reservations gauge
+flare_checkpoint_anchor_reservations 0
+# TYPE flare_host_cache_copyout_headroom_deferrals_total counter
+flare_host_cache_copyout_headroom_deferrals_total 0
+# TYPE flare_host_cache_background_gate_wait_nanoseconds_total counter
+flare_host_cache_background_gate_wait_nanoseconds_total 0
+# TYPE flare_host_cache_background_gate_quanta_total counter
+flare_host_cache_background_gate_quanta_total 0
+# TYPE flare_host_cache_background_batch_bytes gauge
+flare_host_cache_background_batch_bytes 0
+# TYPE flare_host_cache_retry_abandoned_total counter
+flare_host_cache_retry_abandoned_total{reason="inflight"} 0
+flare_host_cache_retry_abandoned_total{reason="slabs"} 0
+flare_host_cache_retry_abandoned_total{reason="queue"} 0
+flare_host_cache_retry_abandoned_total{reason="budget"} 0
+flare_host_cache_retry_abandoned_total{reason="oversize"} 0
+flare_host_cache_retry_abandoned_total{reason="io_error"} 0
+# TYPE flare_host_cache_lookup_outcomes_total counter
+flare_host_cache_lookup_outcomes_total{reason="no_match"} 467
+flare_host_cache_lookup_outcomes_total{reason="cost_rejected"} 0
+flare_host_cache_lookup_outcomes_total{reason="capacity_rejected"} 0
+flare_host_cache_lookup_outcomes_total{reason="enqueue_rejected"} 0
+flare_host_cache_lookup_outcomes_total{reason="admitted"} 0
+# TYPE flare_host_cache_store_reasons_total counter
+flare_host_cache_store_reasons_total{reason="present"} 0
+flare_host_cache_store_reasons_total{reason="inflight"} 0
+flare_host_cache_store_reasons_total{reason="slabs"} 0
+flare_host_cache_store_reasons_total{reason="queue"} 0
+flare_host_cache_store_reasons_total{reason="budget"} 0
+flare_host_cache_store_reasons_total{reason="oversize"} 0
+flare_host_cache_store_reasons_total{reason="unprofitable"} 0
+# HELP flare_host_cache_missing_tokens Tokens each host prefix-store match evaluated at admission covers beyond the resident GPU checkpoint.
+# TYPE flare_host_cache_missing_tokens histogram
+flare_host_cache_missing_tokens_bucket{le="64"} 0
+flare_host_cache_missing_tokens_bucket{le="256"} 0
+flare_host_cache_missing_tokens_bucket{le="1024"} 0
+flare_host_cache_missing_tokens_bucket{le="4096"} 0
+flare_host_cache_missing_tokens_bucket{le="16384"} 0
+flare_host_cache_missing_tokens_bucket{le="65536"} 0
+flare_host_cache_missing_tokens_bucket{le="262144"} 0
+flare_host_cache_missing_tokens_bucket{le="+Inf"} 0
+flare_host_cache_missing_tokens_sum 0
+flare_host_cache_missing_tokens_count 0
+# HELP flare_host_cache_estimated_transfer_ns Estimated nanoseconds to restore each host prefix-store match evaluated at admission.
+# TYPE flare_host_cache_estimated_transfer_ns histogram
+flare_host_cache_estimated_transfer_ns_bucket{le="100000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="1000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="10000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="100000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="1000000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="10000000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="100000000000"} 0
+flare_host_cache_estimated_transfer_ns_bucket{le="+Inf"} 0
+flare_host_cache_estimated_transfer_ns_sum 0
+flare_host_cache_estimated_transfer_ns_count 0
+# HELP flare_host_cache_estimated_prefill_ns Estimated prefill nanoseconds for the tokens each host prefix-store match evaluated at admission covers beyond the resident GPU checkpoint.
+# TYPE flare_host_cache_estimated_prefill_ns histogram
+flare_host_cache_estimated_prefill_ns_bucket{le="100000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="1000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="10000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="100000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="1000000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="10000000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="100000000000"} 0
+flare_host_cache_estimated_prefill_ns_bucket{le="+Inf"} 0
+flare_host_cache_estimated_prefill_ns_sum 0
+flare_host_cache_estimated_prefill_ns_count 0
+# HELP flare_scheduler_execution_nanoseconds_total Raw execution time by scheduler selection reason, including readiness stalls and isolated host handoff.
+# TYPE flare_scheduler_execution_nanoseconds_total counter
+flare_scheduler_execution_nanoseconds_total{reason="ordinary"} 5746912219427
+flare_scheduler_execution_nanoseconds_total{reason="discovery"} 7336711009
+flare_scheduler_execution_nanoseconds_total{reason="timing_refresh"} 10724044856
+flare_scheduler_execution_nanoseconds_total{reason="acceptance_learning"} 0
+# HELP flare_scheduler_executions_total Completed physical executions by scheduler selection reason; each generation round counts once.
+# TYPE flare_scheduler_executions_total counter
+flare_scheduler_executions_total{reason="ordinary"} 12386
+flare_scheduler_executions_total{reason="discovery"} 45
+flare_scheduler_executions_total{reason="timing_refresh"} 30
+flare_scheduler_executions_total{reason="acceptance_learning"} 0
+# HELP flare_replay_gpu_nanoseconds_total Sum of maximum rank-local CUDA durations of completed graphs, including readiness waits.
+# TYPE flare_replay_gpu_nanoseconds_total counter
+flare_replay_gpu_nanoseconds_total 5762885961943
+# HELP flare_replay_readiness_wait_nanoseconds_total Exposed embedding readiness delay measured across ranks; includes RAM and disk delivery.
+# TYPE flare_replay_readiness_wait_nanoseconds_total counter
+flare_replay_readiness_wait_nanoseconds_total 0
+# HELP flare_grammar_readiness_wait_nanoseconds_total Exposed asynchronous grammar mask readiness delay measured on GPU before logit masking.
+# TYPE flare_grammar_readiness_wait_nanoseconds_total counter
+flare_grammar_readiness_wait_nanoseconds_total 0
+# HELP flare_replay_readiness_samples_total Completed graphs with prepared readiness timing outputs.
+# TYPE flare_replay_readiness_samples_total counter
+flare_replay_readiness_samples_total 0
+# HELP flare_http_requests_total HTTP generation or token-count requests by API, before request validation.
+# TYPE flare_http_requests_total counter
+flare_http_requests_total{api="chat"} 171
+flare_http_requests_total{api="completions"} 300
+flare_http_requests_total{api="messages"} 0
+flare_http_requests_total{api="responses"} 0
+flare_http_requests_total{api="count_tokens"} 0
+flare_http_requests_total{api="images_generations"} 0
+flare_http_requests_total{api="images_edits"} 0
+flare_http_requests_total{api="tokenize"} 0
+flare_http_requests_total{api="videos"} 0
+# HELP flare_sampling_parameter_clamped_total Requests whose explicit finite sampling value was clamped to the loaded core's declared bound, by parameter.
+# TYPE flare_sampling_parameter_clamped_total counter
+flare_sampling_parameter_clamped_total{parameter="temperature"} 1
+flare_sampling_parameter_clamped_total{parameter="top_p"} 0
+flare_sampling_parameter_clamped_total{parameter="top_k"} 0
+flare_sampling_parameter_clamped_total{parameter="min_p"} 0
+flare_sampling_parameter_clamped_total{parameter="repetition_penalty"} 0
+flare_sampling_parameter_clamped_total{parameter="presence_penalty"} 0
+flare_sampling_parameter_clamped_total{parameter="frequency_penalty"} 0
+# HELP flare_sampling_graph_launches_total Successful native submissions by captured sampler mode; includes consumption-only prefill.
+# TYPE flare_sampling_graph_launches_total counter
+flare_sampling_graph_launches_total{kind="prefill",mode="general"} 3539
+flare_sampling_graph_launches_total{kind="decode",mode="general"} 0
+flare_sampling_graph_launches_total{kind="resume",mode="general"} 3
+flare_sampling_graph_launches_total{kind="speculative",mode="general"} 7860
+flare_sampling_graph_launches_total{kind="mixed",mode="general"} 0
+# HELP flare_speculative_rounds_total Completed speculative generation programs, including terminal no-op rounds.
+# TYPE flare_speculative_rounds_total counter
+flare_speculative_rounds_total{batch="1",width="1"} 0
+flare_speculative_rounds_total{batch="1",width="2"} 0
+flare_speculative_rounds_total{batch="1",width="3"} 0
+flare_speculative_rounds_total{batch="1",width="4"} 5516
+flare_speculative_rounds_total{batch="2",width="1"} 0
+flare_speculative_rounds_total{batch="2",width="2"} 0
+flare_speculative_rounds_total{batch="2",width="3"} 0
+flare_speculative_rounds_total{batch="2",width="4"} 1084
+flare_speculative_rounds_total{batch="4",width="1"} 0
+flare_speculative_rounds_total{batch="4",width="2"} 0
+flare_speculative_rounds_total{batch="4",width="3"} 0
+flare_speculative_rounds_total{batch="4",width="4"} 1260
+# HELP flare_speculative_gpu_nanoseconds_total CUDA event duration of complete speculative generation programs, including proposal and verification work; excludes transport.
+# TYPE flare_speculative_gpu_nanoseconds_total counter
+flare_speculative_gpu_nanoseconds_total{batch="1",width="1"} 0
+flare_speculative_gpu_nanoseconds_total{batch="1",width="2"} 0
+flare_speculative_gpu_nanoseconds_total{batch="1",width="3"} 0
+flare_speculative_gpu_nanoseconds_total{batch="1",width="4"} 341098854910
+flare_speculative_gpu_nanoseconds_total{batch="2",width="1"} 0
+flare_speculative_gpu_nanoseconds_total{batch="2",width="2"} 0
+flare_speculative_gpu_nanoseconds_total{batch="2",width="3"} 0
+flare_speculative_gpu_nanoseconds_total{batch="2",width="4"} 103062609392
+flare_speculative_gpu_nanoseconds_total{batch="4",width="1"} 0
+flare_speculative_gpu_nanoseconds_total{batch="4",width="2"} 0
+flare_speculative_gpu_nanoseconds_total{batch="4",width="3"} 0
+flare_speculative_gpu_nanoseconds_total{batch="4",width="4"} 162795153864
+# HELP flare_speculative_emitted_tokens_total Raw emitted tokens in completed speculative records, including lanes cancelled after submission.
+# TYPE flare_speculative_emitted_tokens_total counter
+flare_speculative_emitted_tokens_total{batch="1",width="1"} 0
+flare_speculative_emitted_tokens_total{batch="1",width="2"} 0
+flare_speculative_emitted_tokens_total{batch="1",width="3"} 0
+flare_speculative_emitted_tokens_total{batch="1",width="4"} 17952
+flare_speculative_emitted_tokens_total{batch="2",width="1"} 0
+flare_speculative_emitted_tokens_total{batch="2",width="2"} 0
+flare_speculative_emitted_tokens_total{batch="2",width="3"} 0
+flare_speculative_emitted_tokens_total{batch="2",width="4"} 6215
+flare_speculative_emitted_tokens_total{batch="4",width="1"} 0
+flare_speculative_emitted_tokens_total{batch="4",width="2"} 0
+flare_speculative_emitted_tokens_total{batch="4",width="3"} 0
+flare_speculative_emitted_tokens_total{batch="4",width="4"} 13984
+# HELP flare_speculative_offered_drafts_total Drafts offered in completed speculative records.
+# TYPE flare_speculative_offered_drafts_total counter
+flare_speculative_offered_drafts_total{batch="1",width="1"} 0
+flare_speculative_offered_drafts_total{batch="1",width="2"} 0
+flare_speculative_offered_drafts_total{batch="1",width="3"} 0
+flare_speculative_offered_drafts_total{batch="1",width="4"} 16066
+flare_speculative_offered_drafts_total{batch="2",width="1"} 0
+flare_speculative_offered_drafts_total{batch="2",width="2"} 0
+flare_speculative_offered_drafts_total{batch="2",width="3"} 0
+flare_speculative_offered_drafts_total{batch="2",width="4"} 6370
+flare_speculative_offered_drafts_total{batch="4",width="1"} 0
+flare_speculative_offered_drafts_total{batch="4",width="2"} 0
+flare_speculative_offered_drafts_total{batch="4",width="3"} 0
+flare_speculative_offered_drafts_total{batch="4",width="4"} 14711
+# HELP flare_speculative_accepted_drafts_total Accepted draft tokens after EOS and output-budget clipping.
+# TYPE flare_speculative_accepted_drafts_total counter
+flare_speculative_accepted_drafts_total{batch="1",width="1"} 0
+flare_speculative_accepted_drafts_total{batch="1",width="2"} 0
+flare_speculative_accepted_drafts_total{batch="1",width="3"} 0
+flare_speculative_accepted_drafts_total{batch="1",width="4"} 12441
+flare_speculative_accepted_drafts_total{batch="2",width="1"} 0
+flare_speculative_accepted_drafts_total{batch="2",width="2"} 0
+flare_speculative_accepted_drafts_total{batch="2",width="3"} 0
+flare_speculative_accepted_drafts_total{batch="2",width="4"} 4049
+flare_speculative_accepted_drafts_total{batch="4",width="1"} 0
+flare_speculative_accepted_drafts_total{batch="4",width="2"} 0
+flare_speculative_accepted_drafts_total{batch="4",width="3"} 0
+flare_speculative_accepted_drafts_total{batch="4",width="4"} 9016
+# HELP flare_speculative_draft_tokens Maximum draft tokens per request in the selected speculative graphs, or zero when disabled.
+# TYPE flare_speculative_draft_tokens gauge
+flare_speculative_draft_tokens 3
+# HELP flare_speculative_drafts_total Draft outcomes by one-based depth and proposal source; accepted counts are clipped at EOS/output budget.
+# TYPE flare_speculative_drafts_total counter
+flare_speculative_drafts_total{depth="1",source="mtp",outcome="offered"} 12465
+flare_speculative_drafts_total{depth="1",source="mtp",outcome="accepted"} 10757
+flare_speculative_drafts_total{depth="2",source="mtp",outcome="offered"} 12402
+flare_speculative_drafts_total{depth="2",source="mtp",outcome="accepted"} 8485
+flare_speculative_drafts_total{depth="3",source="mtp",outcome="offered"} 12280
+flare_speculative_drafts_total{depth="3",source="mtp",outcome="accepted"} 6264
+# HELP flare_requests_finished_total Terminal text generations by finish reason.
+# TYPE flare_requests_finished_total counter
+flare_requests_finished_total{finish_reason="stop"} 4
+flare_requests_finished_total{finish_reason="length"} 464
+flare_requests_finished_total{finish_reason="stop_sequence"} 0
+flare_requests_finished_total{finish_reason="tool_calls"} 1
+flare_requests_finished_total{finish_reason="protocol_stop"} 0
+flare_requests_finished_total{finish_reason="abort"} 1
+flare_requests_finished_total{finish_reason="error"} 0
+# HELP flare_prefill_tokens_total Prompt tokens consumed by successful completed prefill work, excluding padding and prefix reuse.
+# TYPE flare_prefill_tokens_total counter
+flare_prefill_tokens_total 12670036
+# HELP flare_generated_tokens_total Committed generated tokens, including host-forced tokens, EOS and tokens subsequently withheld by text stops.
+# TYPE flare_generated_tokens_total counter
+flare_generated_tokens_total 38618
+# HELP flare_accepted_draft_tokens_total Accepted draft tokens from progressing live request rounds, excluding the bonus token.
+# TYPE flare_accepted_draft_tokens_total counter
+flare_accepted_draft_tokens_total 25505
+# HELP flare_draft_request_rounds_total Progressing live request rounds offering at least one draft; denominator for mean acceptance length.
+# TYPE flare_draft_request_rounds_total counter
+flare_draft_request_rounds_total 12463
+# HELP flare_verification_draft_tokens_total Draft positions allocated for progressing live request rounds, including rejected drafts and excluding padding.
+# TYPE flare_verification_draft_tokens_total counter
+flare_verification_draft_tokens_total 37141
+# HELP flare_verification_request_rounds_total Progressing live decode or verification request rounds, including zero-draft rounds; denominator for mean planned verification depth.
+# TYPE flare_verification_request_rounds_total counter
+flare_verification_request_rounds_total 12645
+# HELP flare_requests_admitted_total Requests admitted into a physical model slot.
+# TYPE flare_requests_admitted_total counter
+flare_requests_admitted_total 470
+# HELP flare_requests_completed_total Served HTTP and Decisions requests whose generation and output validation completed successfully (including explicit token stops), plus direct in-process ModelRuntime::generate* requests whose model generation completed successfully.
+# TYPE flare_requests_completed_total counter
+flare_requests_completed_total 469
+# HELP flare_reasoning_budget_cuts_total Requests whose reasoning was closed by their hard token budget.
+# TYPE flare_reasoning_budget_cuts_total counter
+flare_reasoning_budget_cuts_total 0
+# HELP flare_requests_cancelled_total Queued, active, or unread served HTTP and Decisions requests cancelled or disconnected before output validation completes (or before model generation completes for direct in-process ModelRuntime::generate* callers).
+# TYPE flare_requests_cancelled_total counter
+flare_requests_cancelled_total 1
+# HELP flare_requests_failed_total Model requests failed by admission, execution, grammar, or output processing.
+# TYPE flare_requests_failed_total counter
+flare_requests_failed_total 0
+# HELP flare_mixed_grammar_decode_steps_total Successful decode and speculative submissions containing both grammar-constrained and unconstrained request lanes.
+# TYPE flare_mixed_grammar_decode_steps_total counter
+flare_mixed_grammar_decode_steps_total 0
+# HELP flare_cache_lookups_total Prefix lookups during model admission, including admissions rejected for resource pressure.
+# TYPE flare_cache_lookups_total counter
+flare_cache_lookups_total 470
+# HELP flare_cache_hits_total Prefix lookups returning a GPU-ready checkpoint.
+# TYPE flare_cache_hits_total counter
+flare_cache_hits_total 3
+# HELP flare_cache_lookup_tokens_total Prompt tokens of admitted requests offered to GPU prefix lookups; flare_cache_reused_tokens_total counts the tokens found.
+# TYPE flare_cache_lookup_tokens_total counter
+flare_cache_lookup_tokens_total 12671525
+# HELP flare_cache_reused_tokens_total Tokens covered by checkpoints returned from prefix lookups.
+# TYPE flare_cache_reused_tokens_total counter
+flare_cache_reused_tokens_total 1489
+# HELP flare_snapshot_publications_total Unique checkpoints made visible after completed GPU writes.
+# TYPE flare_snapshot_publications_total counter
+flare_snapshot_publications_total 636
+# HELP flare_message_checkpoints_total Exact rendered message endpoints retained after completed snapshot copies.
+# TYPE flare_message_checkpoints_total counter
+flare_message_checkpoints_total 2
+# HELP flare_prompt_checkpoints_total Exact prompt endpoints retained after completed snapshot copies.
+# TYPE flare_prompt_checkpoints_total counter
+flare_prompt_checkpoints_total 467
+# HELP flare_snapshot_evictions_total Checkpoints logically evicted; GPU retirement may still be pending.
+# TYPE flare_snapshot_evictions_total counter
+flare_snapshot_evictions_total 447
+# HELP flare_preemptions_total KV page preemptions initiated, including repeat preemptions of a request.
+# TYPE flare_preemptions_total counter
+flare_preemptions_total 0
+# HELP flare_device_kv_pages_demoted_total Idle checkpoint KV pages migrated from device memory (VRAM) to host-backed CUDA VMM.
+# TYPE flare_device_kv_pages_demoted_total counter
+flare_device_kv_pages_demoted_total 0
+# HELP flare_device_kv_pages_promoted_total Prefix-hit checkpoint KV pages promoted from host-backed CUDA VMM back into device memory (VRAM).
+# TYPE flare_device_kv_pages_promoted_total counter
+flare_device_kv_pages_promoted_total 0
+# HELP flare_host_cache_lookups_total Host prefix store lookups above the GPU checkpoint during admission.
+# TYPE flare_host_cache_lookups_total counter
+flare_host_cache_lookups_total 467
+# HELP flare_host_cache_hits_total Requests attached to a successfully restored host prefix.
+# TYPE flare_host_cache_hits_total counter
+flare_host_cache_hits_total 0
+# HELP flare_host_cache_reused_tokens_total Successfully restored tokens beyond each request's admission GPU prefix.
+# TYPE flare_host_cache_reused_tokens_total counter
+flare_host_cache_reused_tokens_total 0
+# HELP flare_host_cache_row_refills_total Compacted endpoints restored by complete record replacement.
+# TYPE flare_host_cache_row_refills_total counter
+flare_host_cache_row_refills_total 0
+# HELP flare_host_cache_reoffer_calls_total Store calls for reoffered publications.
+# TYPE flare_host_cache_reoffer_calls_total counter
+flare_host_cache_reoffer_calls_total 0
+# HELP flare_host_cache_reoffer_present_total Reoffered publication calls answered PRESENT.
+# TYPE flare_host_cache_reoffer_present_total counter
+flare_host_cache_reoffer_present_total 0
+# HELP flare_host_cache_retry_success_total Deferred publications admitted or found present after resource progress.
+# TYPE flare_host_cache_retry_success_total counter
+flare_host_cache_retry_success_total 0
+# HELP flare_host_cache_stored_total Published checkpoints whose copy to the host store completed.
+# TYPE flare_host_cache_stored_total counter
+flare_host_cache_stored_total 469
+# HELP flare_host_cache_store_skipped_total Published checkpoints the host store did not copy: already present, in flight, or no free slabs.
+# TYPE flare_host_cache_store_skipped_total counter
+flare_host_cache_store_skipped_total 0
+# HELP flare_host_cache_store_failed_total Host store copy-outs that failed after draining their transfers.
+# TYPE flare_host_cache_store_failed_total counter
+flare_host_cache_store_failed_total 0
+# HELP flare_host_cache_fetched_total Host store chains restored into GPU pages and rows.
+# TYPE flare_host_cache_fetched_total counter
+flare_host_cache_fetched_total 0
+# HELP flare_host_cache_fetch_failed_total Host store restores that failed; their requests were re-admitted without the host store.
+# TYPE flare_host_cache_fetch_failed_total counter
+flare_host_cache_fetch_failed_total 0
+# HELP flare_host_cache_bytes_out_total Bytes copied from GPU checkpoints to the host store.
+# TYPE flare_host_cache_bytes_out_total counter
+flare_host_cache_bytes_out_total 58812351954
+# HELP flare_host_cache_bytes_in_total Bytes copied from the host store into GPU pages and rows.
+# TYPE flare_host_cache_bytes_in_total counter
+flare_host_cache_bytes_in_total 0
+# HELP flare_cache_misses_total Prefix lookups without a GPU-ready checkpoint.
+# TYPE flare_cache_misses_total counter
+flare_cache_misses_total 467
+# HELP flare_graph_launches_total Successful native CUDA graph submissions.
+# TYPE flare_graph_launches_total counter
+flare_graph_launches_total{kind="init"} 458
+flare_graph_launches_total{kind="restore"} 3
+flare_graph_launches_total{kind="resume"} 3
+flare_graph_launches_total{kind="prefill"} 3539
+flare_graph_launches_total{kind="decode"} 0
+flare_graph_launches_total{kind="vision"} 2
+flare_graph_launches_total{kind="snapshot"} 596
+flare_graph_launches_total{kind="speculative"} 7860
+flare_graph_launches_total{kind="mixed"} 0
+flare_graph_launches_total{kind="diffusion_encode"} 0
+flare_graph_launches_total{kind="diffusion_denoise"} 0
+flare_graph_launches_total{kind="diffusion_decode"} 0
+flare_graph_launches_total{kind="audio_encode"} 0
+# HELP flare_request_e2e_seconds Server-side generation admission to the completed response of a successful HTTP or WebSocket generation request.
+# TYPE flare_request_e2e_seconds histogram
+flare_request_e2e_seconds_bucket{le="0.001"} 0
+flare_request_e2e_seconds_bucket{le="0.005"} 0
+flare_request_e2e_seconds_bucket{le="0.01"} 2
+flare_request_e2e_seconds_bucket{le="0.025"} 2
+flare_request_e2e_seconds_bucket{le="0.05"} 2
+flare_request_e2e_seconds_bucket{le="0.1"} 2
+flare_request_e2e_seconds_bucket{le="0.25"} 6
+flare_request_e2e_seconds_bucket{le="0.5"} 6
+flare_request_e2e_seconds_bucket{le="1"} 13
+flare_request_e2e_seconds_bucket{le="2.5"} 98
+flare_request_e2e_seconds_bucket{le="5"} 138
+flare_request_e2e_seconds_bucket{le="10"} 194
+flare_request_e2e_seconds_bucket{le="20"} 258
+flare_request_e2e_seconds_bucket{le="40"} 323
+flare_request_e2e_seconds_bucket{le="80"} 377
+flare_request_e2e_seconds_bucket{le="160"} 420
+flare_request_e2e_seconds_bucket{le="320"} 457
+flare_request_e2e_seconds_bucket{le="640"} 469
+flare_request_e2e_seconds_bucket{le="1280"} 469
+flare_request_e2e_seconds_bucket{le="2560"} 469
+flare_request_e2e_seconds_bucket{le="+Inf"} 469
+flare_request_e2e_seconds_sum 23115.520932642
+flare_request_e2e_seconds_count 469
+# HELP flare_request_queue_seconds Model-scheduler arrival to the first model step that includes the request after any requeue before token generation, for completed requests.
+# TYPE flare_request_queue_seconds histogram
+flare_request_queue_seconds_bucket{le="0.001"} 107
+flare_request_queue_seconds_bucket{le="0.005"} 184
+flare_request_queue_seconds_bucket{le="0.01"} 191
+flare_request_queue_seconds_bucket{le="0.025"} 191
+flare_request_queue_seconds_bucket{le="0.05"} 193
+flare_request_queue_seconds_bucket{le="0.1"} 221
+flare_request_queue_seconds_bucket{le="0.25"} 271
+flare_request_queue_seconds_bucket{le="0.5"} 292
+flare_request_queue_seconds_bucket{le="1"} 314
+flare_request_queue_seconds_bucket{le="2.5"} 349
+flare_request_queue_seconds_bucket{le="5"} 383
+flare_request_queue_seconds_bucket{le="10"} 394
+flare_request_queue_seconds_bucket{le="20"} 421
+flare_request_queue_seconds_bucket{le="40"} 433
+flare_request_queue_seconds_bucket{le="80"} 445
+flare_request_queue_seconds_bucket{le="160"} 457
+flare_request_queue_seconds_bucket{le="320"} 469
+flare_request_queue_seconds_bucket{le="640"} 469
+flare_request_queue_seconds_bucket{le="1280"} 469
+flare_request_queue_seconds_bucket{le="2560"} 469
+flare_request_queue_seconds_bucket{le="+Inf"} 469
+flare_request_queue_seconds_sum 5410.771284188
+flare_request_queue_seconds_count 469
+# HELP flare_request_prefill_seconds First model step that includes the request to its first committed generated token, for completed requests.
+# TYPE flare_request_prefill_seconds histogram
+flare_request_prefill_seconds_bucket{le="0.001"} 0
+flare_request_prefill_seconds_bucket{le="0.005"} 2
+flare_request_prefill_seconds_bucket{le="0.01"} 3
+flare_request_prefill_seconds_bucket{le="0.025"} 3
+flare_request_prefill_seconds_bucket{le="0.05"} 3
+flare_request_prefill_seconds_bucket{le="0.1"} 3
+flare_request_prefill_seconds_bucket{le="0.25"} 85
+flare_request_prefill_seconds_bucket{le="0.5"} 99
+flare_request_prefill_seconds_bucket{le="1"} 132
+flare_request_prefill_seconds_bucket{le="2.5"} 208
+flare_request_prefill_seconds_bucket{le="5"} 231
+flare_request_prefill_seconds_bucket{le="10"} 262
+flare_request_prefill_seconds_bucket{le="20"} 289
+flare_request_prefill_seconds_bucket{le="40"} 337
+flare_request_prefill_seconds_bucket{le="80"} 391
+flare_request_prefill_seconds_bucket{le="160"} 433
+flare_request_prefill_seconds_bucket{le="320"} 469
+flare_request_prefill_seconds_bucket{le="640"} 469
+flare_request_prefill_seconds_bucket{le="1280"} 469
+flare_request_prefill_seconds_bucket{le="2560"} 469
+flare_request_prefill_seconds_bucket{le="+Inf"} 469
+flare_request_prefill_seconds_sum 16276.024510961
+flare_request_prefill_seconds_count 469
+# HELP flare_request_decode_seconds First to last committed generated token, for completed requests whose first token was followed by another committing step.
+# TYPE flare_request_decode_seconds histogram
+flare_request_decode_seconds_bucket{le="0.001"} 0
+flare_request_decode_seconds_bucket{le="0.005"} 0
+flare_request_decode_seconds_bucket{le="0.01"} 0
+flare_request_decode_seconds_bucket{le="0.025"} 0
+flare_request_decode_seconds_bucket{le="0.05"} 0
+flare_request_decode_seconds_bucket{le="0.1"} 0
+flare_request_decode_seconds_bucket{le="0.25"} 17
+flare_request_decode_seconds_bucket{le="0.5"} 66
+flare_request_decode_seconds_bucket{le="1"} 67
+flare_request_decode_seconds_bucket{le="2.5"} 68
+flare_request_decode_seconds_bucket{le="5"} 76
+flare_request_decode_seconds_bucket{le="10"} 144
+flare_request_decode_seconds_bucket{le="20"} 160
+flare_request_decode_seconds_bucket{le="40"} 166
+flare_request_decode_seconds_bucket{le="80"} 166
+flare_request_decode_seconds_bucket{le="160"} 167
+flare_request_decode_seconds_bucket{le="320"} 168
+flare_request_decode_seconds_bucket{le="640"} 168
+flare_request_decode_seconds_bucket{le="1280"} 168
+flare_request_decode_seconds_bucket{le="2560"} 168
+flare_request_decode_seconds_bucket{le="+Inf"} 168
+flare_request_decode_seconds_sum 1406.110629792
+flare_request_decode_seconds_count 168
+# HELP flare_request_inference_seconds First model step that includes the request to its last committed generated token, for completed requests.
+# TYPE flare_request_inference_seconds histogram
+flare_request_inference_seconds_bucket{le="0.001"} 0
+flare_request_inference_seconds_bucket{le="0.005"} 2
+flare_request_inference_seconds_bucket{le="0.01"} 2
+flare_request_inference_seconds_bucket{le="0.025"} 2
+flare_request_inference_seconds_bucket{le="0.05"} 2
+flare_request_inference_seconds_bucket{le="0.1"} 2
+flare_request_inference_seconds_bucket{le="0.25"} 6
+flare_request_inference_seconds_bucket{le="0.5"} 6
+flare_request_inference_seconds_bucket{le="1"} 28
+flare_request_inference_seconds_bucket{le="2.5"} 108
+flare_request_inference_seconds_bucket{le="5"} 139
+flare_request_inference_seconds_bucket{le="10"} 228
+flare_request_inference_seconds_bucket{le="20"} 281
+flare_request_inference_seconds_bucket{le="40"} 335
+flare_request_inference_seconds_bucket{le="80"} 389
+flare_request_inference_seconds_bucket{le="160"} 432
+flare_request_inference_seconds_bucket{le="320"} 469
+flare_request_inference_seconds_bucket{le="640"} 469
+flare_request_inference_seconds_bucket{le="1280"} 469
+flare_request_inference_seconds_bucket{le="2560"} 469
+flare_request_inference_seconds_bucket{le="+Inf"} 469
+flare_request_inference_seconds_sum 17682.135140753
+flare_request_inference_seconds_count 469
+# HELP flare_time_to_first_token_seconds Model-scheduler arrival to the first committed generated token, for completed requests.
+# TYPE flare_time_to_first_token_seconds histogram
+flare_time_to_first_token_seconds_bucket{le="0.001"} 0
+flare_time_to_first_token_seconds_bucket{le="0.005"} 1
+flare_time_to_first_token_seconds_bucket{le="0.01"} 3
+flare_time_to_first_token_seconds_bucket{le="0.025"} 3
+flare_time_to_first_token_seconds_bucket{le="0.05"} 3
+flare_time_to_first_token_seconds_bucket{le="0.1"} 3
+flare_time_to_first_token_seconds_bucket{le="0.25"} 38
+flare_time_to_first_token_seconds_bucket{le="0.5"} 63
+flare_time_to_first_token_seconds_bucket{le="1"} 93
+flare_time_to_first_token_seconds_bucket{le="2.5"} 176
+flare_time_to_first_token_seconds_bucket{le="5"} 206
+flare_time_to_first_token_seconds_bucket{le="10"} 234
+flare_time_to_first_token_seconds_bucket{le="20"} 277
+flare_time_to_first_token_seconds_bucket{le="40"} 325
+flare_time_to_first_token_seconds_bucket{le="80"} 379
+flare_time_to_first_token_seconds_bucket{le="160"} 421
+flare_time_to_first_token_seconds_bucket{le="320"} 457
+flare_time_to_first_token_seconds_bucket{le="640"} 469
+flare_time_to_first_token_seconds_bucket{le="1280"} 469
+flare_time_to_first_token_seconds_bucket{le="2560"} 469
+flare_time_to_first_token_seconds_bucket{le="+Inf"} 469
+flare_time_to_first_token_seconds_sum 21686.795795149
+flare_time_to_first_token_seconds_count 469
+# HELP flare_time_to_first_response_seconds Server-side generation admission to the first offered answer or reasoning text on HTTP or WebSocket.
+# TYPE flare_time_to_first_response_seconds histogram
+flare_time_to_first_response_seconds_bucket{le="0.001"} 0
+flare_time_to_first_response_seconds_bucket{le="0.005"} 0
+flare_time_to_first_response_seconds_bucket{le="0.01"} 2
+flare_time_to_first_response_seconds_bucket{le="0.025"} 2
+flare_time_to_first_response_seconds_bucket{le="0.05"} 2
+flare_time_to_first_response_seconds_bucket{le="0.1"} 2
+flare_time_to_first_response_seconds_bucket{le="0.25"} 35
+flare_time_to_first_response_seconds_bucket{le="0.5"} 58
+flare_time_to_first_response_seconds_bucket{le="1"} 89
+flare_time_to_first_response_seconds_bucket{le="2.5"} 175
+flare_time_to_first_response_seconds_bucket{le="5"} 207
+flare_time_to_first_response_seconds_bucket{le="10"} 235
+flare_time_to_first_response_seconds_bucket{le="20"} 278
+flare_time_to_first_response_seconds_bucket{le="40"} 326
+flare_time_to_first_response_seconds_bucket{le="80"} 380
+flare_time_to_first_response_seconds_bucket{le="160"} 422
+flare_time_to_first_response_seconds_bucket{le="320"} 458
+flare_time_to_first_response_seconds_bucket{le="640"} 470
+flare_time_to_first_response_seconds_bucket{le="1280"} 470
+flare_time_to_first_response_seconds_bucket{le="2560"} 470
+flare_time_to_first_response_seconds_bucket{le="+Inf"} 470
+flare_time_to_first_response_seconds_sum 21702.472863318
+flare_time_to_first_response_seconds_count 470
+# HELP flare_time_per_output_token_seconds Decode time divided by generated tokens after the first, excluding forced reasoning-close tokens, for completed requests whose first token was followed by another committing step.
+# TYPE flare_time_per_output_token_seconds histogram
+flare_time_per_output_token_seconds_bucket{le="0.001"} 0
+flare_time_per_output_token_seconds_bucket{le="0.0025"} 0
+flare_time_per_output_token_seconds_bucket{le="0.005"} 0
+flare_time_per_output_token_seconds_bucket{le="0.0075"} 0
+flare_time_per_output_token_seconds_bucket{le="0.01"} 0
+flare_time_per_output_token_seconds_bucket{le="0.015"} 0
+flare_time_per_output_token_seconds_bucket{le="0.02"} 2
+flare_time_per_output_token_seconds_bucket{le="0.03"} 13
+flare_time_per_output_token_seconds_bucket{le="0.04"} 68
+flare_time_per_output_token_seconds_bucket{le="0.05"} 142
+flare_time_per_output_token_seconds_bucket{le="0.075"} 167
+flare_time_per_output_token_seconds_bucket{le="0.1"} 168
+flare_time_per_output_token_seconds_bucket{le="0.15"} 168
+flare_time_per_output_token_seconds_bucket{le="0.2"} 168
+flare_time_per_output_token_seconds_bucket{le="0.3"} 168
+flare_time_per_output_token_seconds_bucket{le="0.5"} 168
+flare_time_per_output_token_seconds_bucket{le="1"} 168
+flare_time_per_output_token_seconds_bucket{le="2.5"} 168
+flare_time_per_output_token_seconds_bucket{le="+Inf"} 168
+flare_time_per_output_token_seconds_sum 7.113544976
+flare_time_per_output_token_seconds_count 168
+# HELP flare_inter_token_latency_seconds Interval between successive model steps that committed generated tokens for a request, observed once per step after the first, for completed requests.
+# TYPE flare_inter_token_latency_seconds histogram
+flare_inter_token_latency_seconds_bucket{le="0.001"} 0
+flare_inter_token_latency_seconds_bucket{le="0.0025"} 0
+flare_inter_token_latency_seconds_bucket{le="0.005"} 0
+flare_inter_token_latency_seconds_bucket{le="0.0075"} 0
+flare_inter_token_latency_seconds_bucket{le="0.01"} 0
+flare_inter_token_latency_seconds_bucket{le="0.015"} 0
+flare_inter_token_latency_seconds_bucket{le="0.02"} 0
+flare_inter_token_latency_seconds_bucket{le="0.03"} 0
+flare_inter_token_latency_seconds_bucket{le="0.04"} 0
+flare_inter_token_latency_seconds_bucket{le="0.05"} 134
+flare_inter_token_latency_seconds_bucket{le="0.075"} 5172
+flare_inter_token_latency_seconds_bucket{le="0.1"} 6945
+flare_inter_token_latency_seconds_bucket{le="0.15"} 11907
+flare_inter_token_latency_seconds_bucket{le="0.2"} 12047
+flare_inter_token_latency_seconds_bucket{le="0.3"} 12077
+flare_inter_token_latency_seconds_bucket{le="0.5"} 12596
+flare_inter_token_latency_seconds_bucket{le="1"} 12636
+flare_inter_token_latency_seconds_bucket{le="2.5"} 12636
+flare_inter_token_latency_seconds_bucket{le="+Inf"} 12636
+flare_inter_token_latency_seconds_sum 1406.110629792
+flare_inter_token_latency_seconds_count 12636
+# HELP flare_request_prompt_tokens Prompt tokens per completed request, including tokens reused from the prefix cache.
+# TYPE flare_request_prompt_tokens histogram
+flare_request_prompt_tokens_bucket{le="1"} 0
+flare_request_prompt_tokens_bucket{le="8"} 0
+flare_request_prompt_tokens_bucket{le="16"} 6
+flare_request_prompt_tokens_bucket{le="32"} 6
+flare_request_prompt_tokens_bucket{le="64"} 104
+flare_request_prompt_tokens_bucket{le="128"} 108
+flare_request_prompt_tokens_bucket{le="256"} 109
+flare_request_prompt_tokens_bucket{le="512"} 111
+flare_request_prompt_tokens_bucket{le="1024"} 159
+flare_request_prompt_tokens_bucket{le="2048"} 221
+flare_request_prompt_tokens_bucket{le="4096"} 227
+flare_request_prompt_tokens_bucket{le="8192"} 275
+flare_request_prompt_tokens_bucket{le="16384"} 320
+flare_request_prompt_tokens_bucket{le="32768"} 373
+flare_request_prompt_tokens_bucket{le="65536"} 418
+flare_request_prompt_tokens_bucket{le="131072"} 469
+flare_request_prompt_tokens_bucket{le="262144"} 469
+flare_request_prompt_tokens_bucket{le="524288"} 469
+flare_request_prompt_tokens_bucket{le="1048576"} 469
+flare_request_prompt_tokens_bucket{le="2097152"} 469
+flare_request_prompt_tokens_bucket{le="+Inf"} 469
+flare_request_prompt_tokens_sum 12671506
+flare_request_prompt_tokens_count 469
+# HELP flare_request_prefill_computed_tokens Prompt tokens per completed request minus the tokens GPU or host prefix reuse supplied at its first admission.
+# TYPE flare_request_prefill_computed_tokens histogram
+flare_request_prefill_computed_tokens_bucket{le="1"} 3
+flare_request_prefill_computed_tokens_bucket{le="8"} 3
+flare_request_prefill_computed_tokens_bucket{le="16"} 7
+flare_request_prefill_computed_tokens_bucket{le="32"} 7
+flare_request_prefill_computed_tokens_bucket{le="64"} 105
+flare_request_prefill_computed_tokens_bucket{le="128"} 109
+flare_request_prefill_computed_tokens_bucket{le="256"} 110
+flare_request_prefill_computed_tokens_bucket{le="512"} 112
+flare_request_prefill_computed_tokens_bucket{le="1024"} 160
+flare_request_prefill_computed_tokens_bucket{le="2048"} 221
+flare_request_prefill_computed_tokens_bucket{le="4096"} 227
+flare_request_prefill_computed_tokens_bucket{le="8192"} 275
+flare_request_prefill_computed_tokens_bucket{le="16384"} 320
+flare_request_prefill_computed_tokens_bucket{le="32768"} 373
+flare_request_prefill_computed_tokens_bucket{le="65536"} 418
+flare_request_prefill_computed_tokens_bucket{le="131072"} 469
+flare_request_prefill_computed_tokens_bucket{le="262144"} 469
+flare_request_prefill_computed_tokens_bucket{le="524288"} 469
+flare_request_prefill_computed_tokens_bucket{le="1048576"} 469
+flare_request_prefill_computed_tokens_bucket{le="2097152"} 469
+flare_request_prefill_computed_tokens_bucket{le="+Inf"} 469
+flare_request_prefill_computed_tokens_sum 12670017
+flare_request_prefill_computed_tokens_count 469
+# HELP flare_request_generated_tokens Committed generated tokens per completed request, including EOS and tokens withheld by text stops.
+# TYPE flare_request_generated_tokens histogram
+flare_request_generated_tokens_bucket{le="1"} 301
+flare_request_generated_tokens_bucket{le="8"} 365
+flare_request_generated_tokens_bucket{le="16"} 365
+flare_request_generated_tokens_bucket{le="32"} 367
+flare_request_generated_tokens_bucket{le="64"} 369
+flare_request_generated_tokens_bucket{le="128"} 371
+flare_request_generated_tokens_bucket{le="256"} 461
+flare_request_generated_tokens_bucket{le="512"} 467
+flare_request_generated_tokens_bucket{le="1024"} 467
+flare_request_generated_tokens_bucket{le="2048"} 467
+flare_request_generated_tokens_bucket{le="4096"} 467
+flare_request_generated_tokens_bucket{le="8192"} 469
+flare_request_generated_tokens_bucket{le="16384"} 469
+flare_request_generated_tokens_bucket{le="32768"} 469
+flare_request_generated_tokens_bucket{le="65536"} 469
+flare_request_generated_tokens_bucket{le="131072"} 469
+flare_request_generated_tokens_bucket{le="262144"} 469
+flare_request_generated_tokens_bucket{le="524288"} 469
+flare_request_generated_tokens_bucket{le="1048576"} 469
+flare_request_generated_tokens_bucket{le="2097152"} 469
+flare_request_generated_tokens_bucket{le="+Inf"} 469
+flare_request_generated_tokens_sum 38586
+flare_request_generated_tokens_count 469
+# HELP flare_request_max_tokens Output token limit of each completed request: the client's limit, else the server default capped by the remaining context.
+# TYPE flare_request_max_tokens histogram
+flare_request_max_tokens_bucket{le="1"} 301
+flare_request_max_tokens_bucket{le="8"} 365
+flare_request_max_tokens_bucket{le="16"} 365
+flare_request_max_tokens_bucket{le="32"} 365
+flare_request_max_tokens_bucket{le="64"} 365
+flare_request_max_tokens_bucket{le="128"} 366
+flare_request_max_tokens_bucket{le="256"} 458
+flare_request_max_tokens_bucket{le="512"} 464
+flare_request_max_tokens_bucket{le="1024"} 467
+flare_request_max_tokens_bucket{le="2048"} 467
+flare_request_max_tokens_bucket{le="4096"} 467
+flare_request_max_tokens_bucket{le="8192"} 469
+flare_request_max_tokens_bucket{le="16384"} 469
+flare_request_max_tokens_bucket{le="32768"} 469
+flare_request_max_tokens_bucket{le="65536"} 469
+flare_request_max_tokens_bucket{le="131072"} 469
+flare_request_max_tokens_bucket{le="262144"} 469
+flare_request_max_tokens_bucket{le="524288"} 469
+flare_request_max_tokens_bucket{le="1048576"} 469
+flare_request_max_tokens_bucket{le="2097152"} 469
+flare_request_max_tokens_bucket{le="+Inf"} 469
+flare_request_max_tokens_sum 41981
+flare_request_max_tokens_count 469
+# HELP flare_request_max_choice_generated_tokens Largest generated-token count among the delivered choices of one prompt, for successful HTTP or WebSocket generation responses.
+# TYPE flare_request_max_choice_generated_tokens histogram
+flare_request_max_choice_generated_tokens_bucket{le="1"} 301
+flare_request_max_choice_generated_tokens_bucket{le="8"} 365
+flare_request_max_choice_generated_tokens_bucket{le="16"} 365
+flare_request_max_choice_generated_tokens_bucket{le="32"} 367
+flare_request_max_choice_generated_tokens_bucket{le="64"} 369
+flare_request_max_choice_generated_tokens_bucket{le="128"} 371
+flare_request_max_choice_generated_tokens_bucket{le="256"} 461
+flare_request_max_choice_generated_tokens_bucket{le="512"} 467
+flare_request_max_choice_generated_tokens_bucket{le="1024"} 467
+flare_request_max_choice_generated_tokens_bucket{le="2048"} 467
+flare_request_max_choice_generated_tokens_bucket{le="4096"} 467
+flare_request_max_choice_generated_tokens_bucket{le="8192"} 469
+flare_request_max_choice_generated_tokens_bucket{le="16384"} 469
+flare_request_max_choice_generated_tokens_bucket{le="32768"} 469
+flare_request_max_choice_generated_tokens_bucket{le="65536"} 469
+flare_request_max_choice_generated_tokens_bucket{le="131072"} 469
+flare_request_max_choice_generated_tokens_bucket{le="262144"} 469
+flare_request_max_choice_generated_tokens_bucket{le="524288"} 469
+flare_request_max_choice_generated_tokens_bucket{le="1048576"} 469
+flare_request_max_choice_generated_tokens_bucket{le="2097152"} 469
+flare_request_max_choice_generated_tokens_bucket{le="+Inf"} 469
+flare_request_max_choice_generated_tokens_sum 38586
+flare_request_max_choice_generated_tokens_count 469
+# HELP flare_request_choices Choices (the n parameter) per prompt in successful HTTP or WebSocket generation responses, excluding choices cancelled by the parallel-tool-call limit.
+# TYPE flare_request_choices histogram
+flare_request_choices_bucket{le="1"} 469
+flare_request_choices_bucket{le="2"} 469
+flare_request_choices_bucket{le="5"} 469
+flare_request_choices_bucket{le="10"} 469
+flare_request_choices_bucket{le="20"} 469
+flare_request_choices_bucket{le="+Inf"} 469
+flare_request_choices_sum 469
+flare_request_choices_count 469
+# HELP flare_request_preemptions Times each completed request was preempted and readmitted.
+# TYPE flare_request_preemptions histogram
+flare_request_preemptions_bucket{le="0"} 469
+flare_request_preemptions_bucket{le="1"} 469
+flare_request_preemptions_bucket{le="2"} 469
+flare_request_preemptions_bucket{le="3"} 469
+flare_request_preemptions_bucket{le="4"} 469
+flare_request_preemptions_bucket{le="5"} 469
+flare_request_preemptions_bucket{le="10"} 469
+flare_request_preemptions_bucket{le="20"} 469
+flare_request_preemptions_bucket{le="+Inf"} 469
+flare_request_preemptions_sum 0
+flare_request_preemptions_count 469
+# HELP flare_model_step_tokens Prompt tokens computed plus generated tokens committed by each completed text-model step.
+# TYPE flare_model_step_tokens histogram
+flare_model_step_tokens_bucket{le="1"} 631
+flare_model_step_tokens_bucket{le="8"} 6790
+flare_model_step_tokens_bucket{le="16"} 7864
+flare_model_step_tokens_bucket{le="32"} 7865
+flare_model_step_tokens_bucket{le="64"} 7963
+flare_model_step_tokens_bucket{le="128"} 7965
+flare_model_step_tokens_bucket{le="256"} 7971
+flare_model_step_tokens_bucket{le="512"} 8302
+flare_model_step_tokens_bucket{le="1024"} 8308
+flare_model_step_tokens_bucket{le="2048"} 8358
+flare_model_step_tokens_bucket{le="4096"} 11160
+flare_model_step_tokens_bucket{le="8192"} 11397
+flare_model_step_tokens_bucket{le="16384"} 11397
+flare_model_step_tokens_bucket{le="32768"} 11397
+flare_model_step_tokens_bucket{le="65536"} 11397
+flare_model_step_tokens_bucket{le="131072"} 11397
+flare_model_step_tokens_bucket{le="262144"} 11397
+flare_model_step_tokens_bucket{le="524288"} 11397
+flare_model_step_tokens_bucket{le="1048576"} 11397
+flare_model_step_tokens_bucket{le="2097152"} 11397
+flare_model_step_tokens_bucket{le="+Inf"} 11397
+flare_model_step_tokens_sum 12708654
+flare_model_step_tokens_count 11397
+# HELP flare_admission_rejections_total Generation requests rejected because a queue limit was full.
+# TYPE flare_admission_rejections_total counter
+flare_admission_rejections_total{reason="http_slots"} 0
+flare_admission_rejections_total{reason="generation_capacity"} 0
+flare_admission_rejections_total{reason="request_queue"} 0
+# HELP flare_constrained_max_inflight Maximum outstanding executor frames immediately after a successful grammar-constrained graph submission; zero until the first such submission.
+# TYPE flare_constrained_max_inflight gauge
+flare_constrained_max_inflight 1
+# HELP flare_active_requests Physical model slots with a live request.
+# TYPE flare_active_requests gauge
+flare_active_requests 0
+# HELP flare_free_request_slots Request slots available for admission.
+# TYPE flare_free_request_slots gauge
+flare_free_request_slots 4
+# HELP flare_retiring_request_slots Cancelled slots waiting for GPU completion.
+# TYPE flare_retiring_request_slots gauge
+flare_retiring_request_slots 0
+# HELP flare_free_kv_pages KV pages reusable after completed GPU fences.
+# TYPE flare_free_kv_pages gauge
+flare_free_kv_pages 792
+# HELP flare_free_device_kv_pages Free KV pages in the device-VRAM tier [0..device_pages) reusable after completed GPU fences.
+# TYPE flare_free_device_kv_pages gauge
+flare_free_device_kv_pages 792
+# HELP flare_free_host_kv_pages Free KV pages in the host-extended tier [device_pages..total_pages) (unpinned planes in host VMM; pin_in_device planes remain in VRAM) reusable after completed GPU fences.
+# TYPE flare_free_host_kv_pages gauge
+flare_free_host_kv_pages 0
+# HELP flare_snapshot_capacity Prepared snapshot slot capacity.
+# TYPE flare_snapshot_capacity gauge
+flare_snapshot_capacity 260
+# HELP flare_free_snapshots Unowned snapshot slots; shared backing may be held by KV pages.
+# TYPE flare_free_snapshots gauge
+flare_free_snapshots 71
+# HELP flare_snapshot_backing_pages KV page ids excluded by owned snapshots, including pending GPU retirement.
+# TYPE flare_snapshot_backing_pages gauge
+flare_snapshot_backing_pages 9945
+# HELP flare_cached_checkpoints GPU-ready immutable checkpoints.
+# TYPE flare_cached_checkpoints gauge
+flare_cached_checkpoints 189
+# HELP flare_pending_requests Requests waiting inside the model scheduler for first admission, excluding its ingress channel.
+# TYPE flare_pending_requests gauge
+flare_pending_requests 0
+# HELP flare_host_cache_outbound_in_flight Host store copy-outs in progress.
+# TYPE flare_host_cache_outbound_in_flight gauge
+flare_host_cache_outbound_in_flight 0
+# HELP flare_host_cache_parked_records Complete DRAM records waiting for a disk write.
+# TYPE flare_host_cache_parked_records gauge
+flare_host_cache_parked_records 0
+# HELP flare_host_cache_inbound_in_flight Host store restores in progress.
+# TYPE flare_host_cache_inbound_in_flight gauge
+flare_host_cache_inbound_in_flight 0
+# HELP flare_host_cache_inbound_waiting Admitted requests waiting for a host store restore.
+# TYPE flare_host_cache_inbound_waiting gauge
+flare_host_cache_inbound_waiting 0
+# HELP flare_host_cache_slots_in_use Allocated host checkpoint and intake slots.
+# TYPE flare_host_cache_slots_in_use gauge
+flare_host_cache_slots_in_use 0
+# HELP flare_host_cache_slots_total Host checkpoint slot capacity, including intake.
+# TYPE flare_host_cache_slots_total gauge
+flare_host_cache_slots_total 222
+# HELP flare_host_cache_intake_slots Slots reserved for automatic host checkpoint intake.
+# TYPE flare_host_cache_intake_slots gauge
+flare_host_cache_intake_slots 222
+# HELP flare_host_cache_memory_records Checkpoint records resident in the host store's registered memory.
+# TYPE flare_host_cache_memory_records gauge
+flare_host_cache_memory_records 0
+# HELP flare_host_cache_memory_bytes Bytes of records resident in the host store's registered memory.
+# TYPE flare_host_cache_memory_bytes gauge
+flare_host_cache_memory_bytes 0
+# HELP flare_host_cache_disk_records Ready indexed checkpoint records in the host store's record directory.
+# TYPE flare_host_cache_disk_records gauge
+flare_host_cache_disk_records 469
+# HELP flare_host_cache_disk_bytes Logical bytes of ready indexed checkpoint records in the host store's record directory.
+# TYPE flare_host_cache_disk_bytes gauge
+flare_host_cache_disk_bytes 58812351954
+# HELP flare_host_cache_disk_reserved_records Uncommitted checkpoint records reserved against the disk cache budget.
+# TYPE flare_host_cache_disk_reserved_records gauge
+flare_host_cache_disk_reserved_records 0
+# HELP flare_host_cache_disk_reserved_bytes Disk cache budget bytes reserved for uncommitted checkpoint records.
+# TYPE flare_host_cache_disk_reserved_bytes gauge
+flare_host_cache_disk_reserved_bytes 0
+# HELP flare_host_cache_outbound_bytes_per_second Measured copy-out rate of the host store's most recent transfers.
+# TYPE flare_host_cache_outbound_bytes_per_second gauge
+flare_host_cache_outbound_bytes_per_second 3000000000
+# HELP flare_host_cache_inbound_bytes_per_second Measured restore rate of the host store's most recent transfers.
+# TYPE flare_host_cache_inbound_bytes_per_second gauge
+flare_host_cache_inbound_bytes_per_second 3000000000
+# HELP flare_swapped_requests Requests waiting for readmission after KV page preemption.
+# TYPE flare_swapped_requests gauge
+flare_swapped_requests 0
+# HELP flare_parked_requests Requests waiting inside the model scheduler for readmission after a preemption, a reasoning budget cut, a speculative-grammar transition, a TML frame guard transition, or a host-store restore that failed or was retried. Includes flare_swapped_requests as its KV-page preemption subset.
+# TYPE flare_parked_requests gauge
+flare_parked_requests 0
+# HELP flare_total_kv_pages Total pages in the per-rank KV pool before checkpoint retention.
+# TYPE flare_total_kv_pages gauge
+flare_total_kv_pages 13125
+# HELP flare_device_kv_pages Cluster-wide minimum device-VRAM KV page boundary in the per-rank KV pool (pages in [0..device_pages) with all planes in VRAM on every rank).
+# TYPE flare_device_kv_pages gauge
+flare_device_kv_pages 13125
+# HELP flare_host_kv_pages KV pages in the host-extended tier [device_pages..total_pages) (unpinned planes backed by host VMM on at least one rank; pin_in_device planes remain in VRAM).
+# TYPE flare_host_kv_pages gauge
+flare_host_kv_pages 0
+# HELP flare_kv_page_tokens Logical history tokens per KV page, including compressed storage.
+# TYPE flare_kv_page_tokens gauge
+flare_kv_page_tokens 512
+# HELP flare_decode_weight_bytes Bytes of weights one decode step reads for one request, as the core declares; zero when undeclared.
+# TYPE flare_decode_weight_bytes gauge
+flare_decode_weight_bytes 0
+# HELP flare_total_kv_tokens Logical token capacity of the per-rank KV pool before checkpoint retention.
+# TYPE flare_total_kv_tokens gauge
+flare_total_kv_tokens 6720000
+# HELP flare_free_kv_tokens Logical token capacity of KV pages reusable after completed GPU fences.
+# TYPE flare_free_kv_tokens gauge
+flare_free_kv_tokens 405504
+# HELP flare_cached_kv_pages Pages owned by immutable checkpoints.
+# TYPE flare_cached_kv_pages gauge
+flare_cached_kv_pages 2388
+# HELP flare_cached_kv_pages_pinned Pages owned by immutable checkpoints with at least one pin.
+# TYPE flare_cached_kv_pages_pinned gauge
+flare_cached_kv_pages_pinned 0
+# HELP flare_cached_kv_pages_idle Pages owned by immutable checkpoints with zero pins.
+# TYPE flare_cached_kv_pages_idle gauge
+flare_cached_kv_pages_idle 2388
+# HELP flare_cached_kv_tokens Logical token capacity of pages owned by immutable checkpoints.
+# TYPE flare_cached_kv_tokens gauge
+flare_cached_kv_tokens 1222656
+# HELP flare_request_kv_pages Distinct KV pages currently held by active requests (private pages, active inbound restore destination pages, and deduplicated shared prefix pages; excludes reserved pages).
+# TYPE flare_request_kv_pages gauge
+flare_request_kv_pages 0
+# HELP flare_request_kv_tokens Logical token capacity of KV pages currently held by active requests (flare_request_kv_pages * page_tokens).
+# TYPE flare_request_kv_tokens gauge
+flare_request_kv_tokens 0
+# HELP flare_reserved_kv_pages KV pages reserved for active requests' upcoming prefill, decode, and draft writes (not yet held by a request and not in flare_cached_kv_pages).
+# TYPE flare_reserved_kv_pages gauge
+flare_reserved_kv_pages 0
+# HELP flare_kv_cache_usage_ratio Fraction of total KV pool pages held or reserved by active requests ((flare_request_kv_pages + flare_reserved_kv_pages) / flare_total_kv_pages).
+# TYPE flare_kv_cache_usage_ratio gauge
+flare_kv_cache_usage_ratio 0
+# HELP process_cpu_seconds_total Total user and system CPU time spent by the process.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 11900.56
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 3209658368
+# HELP process_open_fds Number of open file descriptors, excluding the scrape's directory reader.
+# TYPE process_open_fds gauge
+process_open_fds 99
+# HELP process_start_time_seconds Start time of the process since the Unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1797939468.22
+# HELP flare_first_response_samples Retained eligible server-side first-response samples in the rolling window.
+# TYPE flare_first_response_samples gauge
+flare_first_response_samples 0
+# HELP flare_first_response_window_seconds Retention window for first-response observations.
+# TYPE flare_first_response_window_seconds gauge
+flare_first_response_window_seconds 60
+# HELP flare_first_response_capacity Maximum retained first-response observations.
+# TYPE flare_first_response_capacity gauge
+flare_first_response_capacity 4096
+# HELP flare_first_response_truncated Eligible observations were evicted before their window expired.
+# TYPE flare_first_response_truncated gauge
+flare_first_response_truncated 0
+# HELP flare_input_decoded_images_total Images decoded from encoded request sources.
+# TYPE flare_input_decoded_images_total counter
+flare_input_decoded_images_total 2
+# HELP flare_input_prepared_images_total Images resized and converted into vision input tensors.
+# TYPE flare_input_prepared_images_total counter
+flare_input_prepared_images_total 2
+# HELP flare_input_decoded_source_bytes Decoded source bytes retained for one-use image preparation.
+# TYPE flare_input_decoded_source_bytes gauge
+flare_input_decoded_source_bytes 0
+# HELP flare_input_decoded_source_capacity Maximum decoded source bytes retained across requests.
+# TYPE flare_input_decoded_source_capacity gauge
+flare_input_decoded_source_capacity 67108864
+# HELP flare_input_cache_metadata_hits_total Coalesced source-description lookups served by host retention.
+# TYPE flare_input_cache_metadata_hits_total counter
+flare_input_cache_metadata_hits_total 0
+# HELP flare_input_cache_metadata_misses_total Coalesced source-description lookups requiring decoding.
+# TYPE flare_input_cache_metadata_misses_total counter
+flare_input_cache_metadata_misses_total 2
+# HELP flare_input_cache_payload_hits_total Coalesced prepared-input lookups served by host retention.
+# TYPE flare_input_cache_payload_hits_total counter
+flare_input_cache_payload_hits_total 0
+# HELP flare_input_cache_payload_misses_total Coalesced prepared-input lookups requiring preprocessing.
+# TYPE flare_input_cache_payload_misses_total counter
+flare_input_cache_payload_misses_total 2
+# HELP flare_input_cache_memory_hits_total Prepared-input records read from host memory.
+# TYPE flare_input_cache_memory_hits_total counter
+flare_input_cache_memory_hits_total 0
+# HELP flare_input_cache_disk_hits_total Prepared-input records read from disk.
+# TYPE flare_input_cache_disk_hits_total counter
+flare_input_cache_disk_hits_total 0
+# HELP flare_input_cache_failures_total Failed prepared-input reads or writes.
+# TYPE flare_input_cache_failures_total counter
+flare_input_cache_failures_total 0
+# HELP flare_input_cache_stored_total Prepared-input records committed to disk.
+# TYPE flare_input_cache_stored_total counter
+flare_input_cache_stored_total 4
+# HELP flare_input_cache_skipped_total Prepared-input jobs skipped because a resource bound was reached.
+# TYPE flare_input_cache_skipped_total counter
+flare_input_cache_skipped_total 0
+# HELP flare_input_cache_queued Outstanding prepared-input retention jobs.
+# TYPE flare_input_cache_queued gauge
+flare_input_cache_queued 0
+# HELP flare_input_cache_pending_writes Prepared-input writes waiting for shared disk capacity.
+# TYPE flare_input_cache_pending_writes gauge
+flare_input_cache_pending_writes 0
+# HELP flare_input_cache_staging_bytes Prepared-input bytes held by queued writes and disk-read leases.
+# TYPE flare_input_cache_staging_bytes gauge
+flare_input_cache_staging_bytes 0
+# HELP flare_input_cache_staging_limit Prepared-input serialization and disk-read window capacity.
+# TYPE flare_input_cache_staging_limit gauge
+flare_input_cache_staging_limit 154669072
+# HELP flare_input_cache_index_bytes Host bytes charged to the prepared-input disk index.
+# TYPE flare_input_cache_index_bytes gauge
+flare_input_cache_index_bytes 1024
+# HELP flare_input_cache_memory_limit Host memory capacity reserved for prepared-input retention.
+# TYPE flare_input_cache_memory_limit gauge
+flare_input_cache_memory_limit 0
+# HELP flare_input_cache_memory_records Prepared-input records retained in host memory.
+# TYPE flare_input_cache_memory_records gauge
+flare_input_cache_memory_records 0
+# HELP flare_input_cache_memory_bytes Host bytes charged to prepared-input retention and active leases.
+# TYPE flare_input_cache_memory_bytes gauge
+flare_input_cache_memory_bytes 0
+# HELP flare_input_cache_disk_records Prepared-input records retained on disk.
+# TYPE flare_input_cache_disk_records gauge
+flare_input_cache_disk_records 4
+# HELP flare_input_cache_disk_bytes Prepared-input record bytes retained on disk.
+# TYPE flare_input_cache_disk_bytes gauge
+flare_input_cache_disk_bytes 605268
+# HELP flare_http_inflight_requests Reserved HTTP admission slots; a batch holds one slot per generation.
+# TYPE flare_http_inflight_requests gauge
+flare_http_inflight_requests 0
+# HELP flare_http_request_capacity Maximum simultaneous reserved HTTP generation slots.
+# TYPE flare_http_request_capacity gauge
+flare_http_request_capacity 20
+# HELP flare_frontend_active_workers CPU workers preparing tokenizer, image and grammar inputs.
+# TYPE flare_frontend_active_workers gauge
+flare_frontend_active_workers 0
+# HELP flare_frontend_worker_capacity Maximum simultaneous CPU preparation workers.
+# TYPE flare_frontend_worker_capacity gauge
+flare_frontend_worker_capacity 4
+# HELP flare_uptime_seconds Seconds since the HTTP listener started.
+# TYPE flare_uptime_seconds gauge
+flare_uptime_seconds 5903
+# HELP flare_generated_tokens_last_minute Committed generated tokens during the most recent minute, sampled every five seconds.
+# TYPE flare_generated_tokens_last_minute gauge
+flare_generated_tokens_last_minute 2820
+# HELP flare_sleeping Whether GPU VMM physical backing is currently released for sleep (1=sleeping, 0=awake).
+# TYPE flare_sleeping gauge
+flare_sleeping 0

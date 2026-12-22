@@ -1,0 +1,9 @@
+unequal_burst rep0: 4 requests completed
+short_arrivals rep0: 17 requests completed
+decode_overlap rep0: 4 requests completed
+unequal_burst rep1: 4 requests completed
+short_arrivals rep1: 17 requests completed
+decode_overlap rep1: 4 requests completed
+unequal_burst rep2: 4 requests completed
+short_arrivals rep2: 17 requests completed
+decode_overlap rep2: 4 requests completed
