@@ -19,10 +19,12 @@ timeout 180 "$bin" inspect --rank "$rank" --json --graphs --publisher-keys "$PWD
 jq -e --arg c "$core" '.core.core_id==$c and .core.signatures_verified==true' "$e/inspect-$rank.json" > /dev/null
 # The cap bounds solo, terminal, scored and packed prefill, not Mixed graphs (as in V). This core must have no Mixed
 # graph, and a solo and a terminal prefill graph of at most 512 tokens, so every prefill during decode fits the cap.
-jq -e --argjson r "$rank" '[.ranks[]|select(.rank==$r or .roce.rank==$r)|.execution_graphs[]] as $g
- | ($g|map(select(.kind=="mixed"))|length)==0
- and ([$g[]|select(.kind=="prefill")|.token_capacity]|min) <= 512
- and ([$g[]|select(.kind=="terminal_prefill")|.token_capacity]|min) <= 512' "$e/inspect-$rank.json" > /dev/null
+jq -e --argjson r "$rank" 'def solo($k): any(.[]; .kind==$k and .batch_capacity==1
+   and (.token_capacity|type)=="number" and .token_capacity >= 1 and .token_capacity <= 512);
+ [.ranks[]|select(.rank==$r or .roce.rank==$r)] as $rr
+ | ($rr|length)==1 and ($rr[0].execution_graphs|type)=="array"
+ and ($rr[0].execution_graphs as $g | ($g|length) > 0 and ($g|map(select(.kind=="mixed"))|length)==0
+      and ($g|solo("prefill")) and ($g|solo("terminal_prefill")))' "$e/inspect-$rank.json" > /dev/null
 # The vision core exports RoCE proxy ABI 15 (flare_arm_evidence.CORE_ABIS); v0.7.8 keeps ABI 15.
 jq -e --argjson r "$rank" '.core != null and (.ranks[]|select(.rank==$r or .roce.rank==$r)|.roce.proxy_abi==15 and ((.roce.counters_bytes // 1) > 0))' "$e/inspect-$rank.json" > /dev/null
 # Clap parses argv in order and stops at the first unknown argument: with every V argument valid, the only error is
