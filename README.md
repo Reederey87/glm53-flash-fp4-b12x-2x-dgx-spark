@@ -32,9 +32,9 @@ endpoint, built on NVIDIA's native **Flare** engine, with everything pinned, tes
 Measured live on 2× DGX Spark with [`scripts/flare_bench.py`](scripts/flare_bench.py) (3 repetitions,
 200-token chat replies, temperature 1.0, top-p 0.95, 4 slots; MTP-3 = fixed 3-token speculative
 decoding). Tables show medians of the 3 runs. Total tok/s is all reply tokens divided by the batch
-wall time, including time to first token; per request counts only the streaming part after the first
-token (median request rate from first output to the end of the stream), so it can be higher than
-the total at one request. Mean acceptance length is 1 + accepted draft tokens ÷ drafts. Measured 2026-12-22 on the current release
+wall time, including time to first token. Per request is the median per-request rate: all reply
+tokens divided by the time from first output to the end of the stream, so it can be higher than the
+total at one request. Mean acceptance length is 1 + accepted draft tokens ÷ drafts. Measured 2026-12-22 on the current release
 (Flare v0.7.8 with the prefill cap) ([receipts](receipts/flare-cap-078-20261222/gate.txt)).
 
 **Decode**
@@ -334,8 +334,8 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
   with the cap, on its original prefix store), run on the head, from the runtime tree, the staged
   copy of the [switch kit](receipts/flare-cap-078-20261222/kit/switch.sh):
   `bash local/cap-078-20261222/switch.sh revert v original <InvocationID>`, where `<InvocationID>`
-  is `systemctl --user show -p InvocationID --value b12x-flare-production.service`. It stops serving
-  at once, without waiting for active requests, and is back in a few minutes.
+  is `systemctl --user show -p InvocationID --value b12x-flare-production.service`. Rollback interrupts
+  active requests and restores the previous release once the startup checks pass.
   Never run two owners at the same time.
 
 ---
