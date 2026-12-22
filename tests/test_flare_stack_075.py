@@ -20,6 +20,7 @@ V075 = stack.RELEASES[V075_FLARE]
 IGN_075 = "patches/stack-075/flare-roce-load-programs-954.patch"
 A16_075 = "patches/stack-075/recipes-glm53-vision-a16.patch"
 CAP_075 = "patches/stack-075/flare-mixed-prefill-cap.patch"
+CAP_078 = "patches/flare-078-mixed-prefill-cap.patch"
 
 
 def digest(path):
@@ -201,7 +202,8 @@ class Stack075Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm="upstream"), ["flare"])
 
-        # Council D2: a stock v0.7.8 binary may serve the v0.7.5 export; an unreviewed or a patched one may not.
+        # Council D2: a stock v0.7.8 binary, or one with the reviewed v0.7.8 cap port (owner 2026-12-22), may serve the
+        # v0.7.5 export; an unreviewed binary or any other patch may not.
         def stock(revision, **extra):
             binary = b"stock-" + revision.encode()
             manifest = json.dumps({
@@ -224,12 +226,28 @@ class Stack075Tests(unittest.TestCase):
                                      supports_mixed_prefill_cap=True)
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm=patched), [patched_bin])
+        capped, capped_bin = stock(v078, patch_path=CAP_078, patch_sha256=digest(ROOT / CAP_078),
+                                   supports_mixed_prefill_cap=True)
+        verify_native_arm(dict(self.vision, native_arm=capped, scheduler_mixed_prefill_max_tokens=512), [capped_bin])
+        # The cap port belongs to v0.7.8 only, its bytes must match MANIFEST.json, and it may carry nothing else.
+        for extra in (dict(flare_binary_revision="305cd673" + "0" * 32),
+                      dict(patch_sha256="0" * 64),
+                      dict(supports_mixed_prefill_cap=None),
+                      dict(trace_patch_sha256="0" * 64),
+                      dict(trace_schema=1)):
+            fields = dict(flare_binary_revision=v078, patch_path=CAP_078, patch_sha256=digest(ROOT / CAP_078),
+                          supports_mixed_prefill_cap=True)
+            fields.update(extra)
+            rev = fields.pop("flare_binary_revision")
+            bad, bad_bin = stock(rev, **fields)
+            with self.assertRaisesRegex(ValueError, "exporter revision|digest mismatch"):
+                verify_native_arm(dict(self.vision, native_arm=bad, scheduler_mixed_prefill_max_tokens=512), [bad_bin])
         # A manifest that only claims cap support is not stock either.
         claims, claims_bin = stock(v078, supports_mixed_prefill_cap=True)
         with self.assertRaisesRegex(ValueError, "exporter revision"):
             verify_native_arm(dict(self.vision, native_arm=claims), [claims_bin])
         # A patch or capability field set to null is still a patch field: presence decides, not the value.
-        for field in ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap"):
+        for field in ("patch_path", "patch_sha256", "trace_patch_sha256", "trace_schema", "supports_mixed_prefill_cap"):
             nulled, nulled_bin = stock(v078, **{field: None})
             with self.assertRaisesRegex(ValueError, "exporter revision"):
                 verify_native_arm(dict(self.vision, native_arm=nulled), [nulled_bin])

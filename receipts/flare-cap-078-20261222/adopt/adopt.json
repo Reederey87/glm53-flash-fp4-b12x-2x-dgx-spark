@@ -1,0 +1,14 @@
+{
+  "decision": "REVIEW",
+  "inconclusive": [
+    "per_request_prefill_tok_s",
+    "aggregate_prompt_tok_s",
+    "per_request_decode_tok_s"
+  ],
+  "observed_kv_tokens": 6717440,
+  "verdict_sha256": "9886f44a42fb4e581770ab0cf5f3af0172464bb2b72edeb6a3560059531b3d66",
+  "owner_go": {
+    "date": "2026-12-22",
+    "words": "Adopt it (Recommended)"
+  }
+}

@@ -1,0 +1,135 @@
+2026-12-22 P1-3, window 2: Flare v0.7.8 (4c89a8c9) with the ported mixed-prefill cap (cap 512) serving V's vision
+core, against same-day V. Pre-registration, written before any build or measurement of this treatment.
+
+Background: window 1 (receipts/flare-refresh-078-20261222, 2026-12-21/22) measured stock v0.7.8 with the cap off and
+ended REJECT: every speed family, capacity and every image gate passed, but mixed-overlap p99 was 934 ms (> 616 ms; V
+488 ms) and arrival time-to-first-output p99 2.36 s (> 2 s; V 2.50 s on the same manifest). Owner decisions
+2026-12-22: (1) the arrival limit becomes relative: T no worse than same-day V; (2) carry the cap to v0.7.8 (council
+D2's next step). A smaller prefill chunk was ruled out as a quick option: in v0.7.8 the chunk is fixed in the exported
+core, there is no serve-time override, and the new interactive policy only bounds first-token waits.
+
+Independent variable: the serving binary. Control V = arm 1b719af9 (Flare a0df39ba + stack-075 cap patch, cap 512,
+wire 11). Treatment T = Flare 4c89a8c9 (v0.7.8, wire 13) + patches/flare-078-mixed-prefill-cap.patch (MANIFEST.json
+entry flare-078-mixed-prefill-cap, a port of the stack-075 cap with the same scheduler behavior; the flag is kept as
+its own CLI option and written into the server configuration, because #1178 retired the coefficient flags), cap 512,
+built in this window with scripts/flare_build_binary_arm.sh, published to both ranks by digest. Both arms serve with
+FLARE_SCHEDULER_MIXED_PREFILL_MAX_TOKENS=512.
+
+Frozen: vision core cdcf8001 (proxy ABI 15) and its recipe; checkpoint 76348ddb; TP2, context parallel, row-shard
+prefill and attention, 4 slots, MTP3 with adaptive verification off, chunk 4096, native dense activations, reserve
+4 GiB, balanced scheduling, prefix disk store 200G / 168h / CPU lossless KV, image_concurrency 1. No driver, kernel,
+watermark, clock or service-limit change. Same clients and digests as the V deploy (bench.sha256), served model
+nvidia/GLM-5.3-Flash-FP4-Local: flare_bench seed 2026121302, 3 reps, c1/2/4/8, slot cap 4, prefill 8k-128k unique
+zero-hit with one output token, prose and code 200 tokens, per-run MTP deltas; mixed bench balanced, run id
+vision074-20261214, 3 reps; the #1112 arrival client (2 reps x 30 short chat arrivals, ~1,480 words each, max_tokens 8,
+one at a time with 1 s gaps, during one 8,192-token ignore_eos decode, after a cold 31,384-token prompt; the receipt
+keeps every delivery time of the long decode).
+Store conditions are matched: each arm is measured on a fresh, empty prefix store (T on t1's, V on v1's throwaway
+store); V's original store is moved aside at t1 and restored only at the end (v3), so no benchmark record enters it.
+
+Kit prerequisites (shipped and deployed before the window): flare_run.REVIEWED_PAIRINGS {a0df39ba -> 4c89a8c9: stock
+or the flare-078 cap patch only (path, digest, cap support, nothing else; bytes equal to MANIFEST.json)}; the patch and
+its MANIFEST.json entry; the build script's patch allowlist. Window 1's prerequisites stay (WIRE_LAYOUTS, the arrival
+client, the color-family image check).
+
+Procedure (one unit, head): while V serves, prefetch.sh clones the pinned bundle and caches the v0.7.8 crates (one moved
+git dependency), every step under one 1 GiB memory cap, and only with >= 1.5 GiB available, and records V's live serve argv; preflight.sh on each rank backs
+up .env, decision and pin, checks the live store path and records the store identity. Then
+systemd-run --user --unit=cap-078 -p TimeoutStopSec=infinity -p KillMode=mixed --working-directory=/home/nvidia/b12x-flare
+bash local/cap-078-20261222/run.sh V_OWNER_INVOCATION:
+ 0. drain up to 10 min and stop V (marker cap-078-build), build T offline under a 2 h limit (MemFree >= 90 GiB and
+    MemAvailable >= 100 GiB on both hosts, CPU tests and release build), publish to the worker by digest, then on both
+    ranks: doctor, signed inspection of V's core with T (proxy ABI 15), and a parse probe: V's whole live argv
+    (without the cap pair), and the same argv with --scheduler-mixed-prefill-max-tokens 512, are accepted by T's
+    argument parser (v0.7.8 hides --rank, --rendezvous and --no-mtp-adaptive-verification from --help); T's manifest
+    names the cap patch, its digest and cap support; the core's graph catalog on each rank has no Mixed graph
+    and a solo and a terminal prefill graph of at most 512 tokens (the cap covers solo, terminal, scored
+    and packed prefill, as in V; it does not filter Mixed graphs, which this core does not have);
+ 1. T start t1 with a fresh store, a decision that serves images (startup smoke must pass 8/8 including the image
+    known-answer check), identity on both ranks (argv, executable, arm, revision, patch, cap 512, store path), served
+    model and modalities; settle 120 s; speed; mixed; arrival; image solo; COCO128; restarts t2 and t3 (same store);
+ 2. V start v1 with a fresh throwaway store (decision and pin restored byte for byte), 7/7 smoke and identity; settle;
+    the same speed, mixed and arrival clients; restart v2 (same store) for the pool;
+ 3. v3: V with its original store; verified (identity, original store inode, backed-up decision and pin bytes,
+    health, watchdog); then verdict.py. Production ends on V whatever the verdict.
+Guarded throughout: MemFree >= 1.5 GiB per host (clients and every 120 s settle), owner identity, health, halt file,
+wall-clock limits on the build and every client (TERM, then KILL), deadlines on every worker command (rank changes also
+carry a remote deadline; a retry waits on the rank lock for a timed-out attempt and works from the state it left).
+Only the invocation a start itself created is recorded as the window's (a start that found the owner already started by
+someone else records nothing); the owner check is repeated immediately before every stop, failback included. A stop
+request during a switch is acted on when that switch ends; the unit has no stop timeout, and every local and worker
+step of a switch and of recovery has its own deadline, so recovery ends in verified V or local/cap-078-20261222/
+manual. Exclusive control: from the unit's start until it exits or writes manual, the window is the only operator of
+the owner, the rank units, the watchdog and the maintenance marker. A person who needs to intervene writes
+local/cap-078-20261222/halt or runs systemctl --user stop cap-078, and waits for the unit to exit (or for
+manual) before touching any of them. Under that rule the remaining attribution gap is accepted: a hand start in the
+sub-second between a switch's clock sample and its own start would be recorded as the window's (the watchdog is
+stopped and the marker held until that moment; any act on it still requires the live decision to be this window's T
+or V). The window acts only on owner invocations it found (V at the start)
+or started; any other invocation, or a foreign maintenance marker, stops automation at local/cap-078-20261222/manual
+without touching production. A watchdog restart during the window is such an invocation: it halts the clients and
+leaves the healed owner serving for a person to check.
+
+Gate (T against same-day V):
+- Speed families (per-request prefill, aggregate prompt, aggregate decode, per-request decode at c<=4, acceptance
+  length, draft accept rate) and c8 (aggregate decode and end-to-end request time, prose and code): PASS = median
+  >= -2% and no point below -4%; FAIL (robust regression) = median below -4%; otherwise INCONCLUSIVE.
+- Mixed: T mixed-overlap delivery-gap p99 <= 616 ms (V's recorded beside it). Unchanged.
+- #1112 arrivals (owner decision 2026-12-22): T time-to-first-output p99 over the 60 arrivals <= same-day V's p99 on
+  the identical manifest (both arms must have 60 valid arrivals); every arrival counts only if the long
+  decode delivered a token before it was sent and after its first output (judged from the decode's own delivery
+  times); both arms ran the identical arrival manifest and requests. verdict.py recomputes all of this from the raw rows
+  (never the client's summary): every rep's cold prompt, full decode and each arrival index exactly once, matching
+  request fingerprints between arms. A client error on either arm aborts the window (returns to V) and counts as
+  REJECT: finish writes live/verdict.json REJECT (a client that failed on its own on either arm; or, without a stop
+  request, a T switch or check failure, a guard stop on T for memory, owner restart or health, or a verdict that could
+  not be computed) or INCOMPLETE (a stop request, an operator halt, a worker that a guard or the end of the window
+  found unreachable, or any V-side stop without a failed client).
+- Capacity: mean T pool over t1-t3 >= 98% of the mean V pool over v1-v2, and every T start >= 6,200,000 tokens.
+- Images: every T start 8/8 with the image check; solo and COCO128 pass. A missing or malformed image receipt fails.
+Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or images fail. ADOPT-READY only if every
+family and c8 PASS and everything else passes. REVIEW if nothing fails but some family or c8 is INCONCLUSIVE: the owner
+decides. Any failed step, or stopping the unit, returns production to V.
+
+Not covered by this window (stated so nobody reads it in): an image or other atomic prompt span wider than every
+capped graph while a decoder is active (the cap may hold it back; the same behavior as V, exercised only by the image
+solo and COCO runs, which have no concurrent decode); the TODO's P1-8 churn baseline and the NVMe read-lane claim
+(#1247); a warm restore of V's existing store records by T (an adopt starts T on a fresh store); effective prefill
+chunk sizes (both arms' /metrics before and after the clients are kept for later reading, not gated); the 4K image
+interference gate (P1-2); order effects (T first, V second, one order). Tailnet clients are not blocked; their
+requests, if any, show as extra requests in the saved /metrics.
+
+Adopt (only on an owner go after ADOPT-READY or REVIEW): record the go in local/cap-078-20261222/live/owner-go.json
+as {"date": "YYYY-MM-DD", "words": "<the owner's words>"} (checked, with the whole adoption record, before anything
+stops), then bash local/cap-078-20261222/switch.sh adopt t fresh
+V_OWNER_INVOCATION OBSERVED, where OBSERVED must equal verdict.json observed_kv_tokens (the mean T pool, rounded half up);
+switch.sh refuses any other number. The adopted decision records the verdict (decision, digest, the owner's go), and
+after a REVIEW keeps each inconclusive family or c8 as an open gate beside the owner's words. The owner's go of
+2026-12-21 ("adopt if you gonna get succesfull deployment and smokr test") covers an ADOPT-READY verdict only. That decision turns on the startup image check and the 95% release-pool warning
+(TODO P0-R). Rollback after an adopt: switch.sh revert v original T_OWNER_INVOCATION.
+
+Result (2026-12-22 06:25 to 10:27 EST, kit 61310a7): verdict REVIEW (live/verdict.json sha256 9886f44a...); production
+returned to V and verified. Nothing failed; three families were INCONCLUSIVE.
+- T arm 789188f6 built (707 scheduler and 404 CLI tests passed) and verified on both ranks, graph-catalog check
+  included; t1, t2 and t3 each 8/8 startup checks with the image check. Pools t 6,720,000 / 6,728,192 / 6,704,128
+  against v 6,735,872 / 6,696,448 (ratio 1.0002): capacity PASS.
+- Speed medians against V: per-request prefill +0.56% and aggregate prompt +0.59%, INCONCLUSIVE on one point (c1 32K
+  -4.08%; T reps 13.65 / 12.74 / 13.23 s, V 12.68 / 12.69 / 13.49 s). Aggregate decode +3.04% PASS. Per-request decode
+  -1.97%, INCONCLUSIVE (c2 code -4.89%, c4 code -7.36%, c4 prose -5.99%): T starts the four c4 requests in turn
+  (first output 0.21-0.94 s) where V starts them together (0.90-1.23 s), so T's early requests decode alongside the
+  later ones' prefill; c4 aggregate decode -1.2/-1.3% and mean request time code +1.4%, prose -3.3%. Acceptance length
+  +0.88%, draft accept rate +1.44%, c8 +4.04%: PASS.
+- Mixed: T delivery-gap p99 482.12 ms against V 484.51 ms (limit 616): PASS. Worst T gap 0.58-0.63 s per rep
+  (stock v0.7.8: ~0.96 s).
+- Arrivals (relative rule): T p99 2.329 s (2 of 60 over 2 s, p50 1.823 s) against V p99 3.233 s (60 of 60 over,
+  p50 2.553 s): PASS.
+- Images: solo passed; COCO128 250 of 252 (99.2%).
+
+Owner decision (2026-12-22, on the REVIEW): "Adopt it (Recommended)". Recorded in live/owner-go.json, then switch.sh
+adopt t fresh 9e18a10b... 6717440 at 11:06 EST. Adopted 11:10 EST (offline about 2 minutes): owner 6e83e10e, both
+ranks active, health ok, startup smoke 8/8 with the image check (in about 15 s), pool 6,704,128 (99.8% of the
+observed 6,717,440), --scheduler-mixed-prefill-max-tokens 512 on both ranks, watchdog healthy. The decision
+(approved-provisional) carries image_concurrency 1 and observed_kv_tokens 6717440, which turns on the startup image
+check and the 95% pool warning (TODO P0-R), and keeps the three inconclusive families as open gates beside the
+owner's words. Receipts: adopt/ (switch receipts, adopt.json, the decision). Rollback: switch.sh revert v original
+<T owner invocation>.

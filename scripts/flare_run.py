@@ -70,18 +70,35 @@ def check_prefix_cache_disk_headroom(recipe, disk_usage_fn=shutil.disk_usage):
 
 # Reviewed serving binaries for an exporter revision (TODO P1-3, council D2, 2026-12-21). A refreshed export normally
 # runs only on a binary of its exporter revision; each extra pairing below was checked to keep the payload format (2),
-# the contract versions (1-3), core ABI 6 and RoCE proxy ABI 15 of that exporter. Stock binaries only: no cap patch.
+# the contract versions (1-3), core ABI 6 and RoCE proxy ABI 15 of that exporter. Each paired binary lists the patches
+# it may carry: None is the stock binary, a path is a reviewed patch (its bytes are checked against MANIFEST.json).
 REVIEWED_PAIRINGS = {
-    # stack-075 exporter (v0.7.5+1) -> Flare v0.7.8, wire layout 13.
-    "a0df39ba0943e6fa75072600f3da433b0c1167f5": frozenset({"4c89a8c92da7b4f54bf927141b76bcf8487c9c3d"}),
+    # stack-075 exporter (v0.7.5+1) -> Flare v0.7.8, wire layout 13: stock, or with the ported cap (owner 2026-12-22).
+    "a0df39ba0943e6fa75072600f3da433b0c1167f5": {
+        "4c89a8c92da7b4f54bf927141b76bcf8487c9c3d": frozenset({None, "patches/flare-078-mixed-prefill-cap.patch"}),
+    },
 }
+PATCH_FIELDS = ("patch_path", "patch_sha256", "trace_patch_sha256", "trace_schema", "supports_mixed_prefill_cap")
 
 
-def serves_exporter(binary_revision, exporter_revision, patched):
+def arm_patch(data):
+    """None for a stock manifest (no patch or capability field, even null); the patch path for a cap-patch arm
+    (path, digest and cap support set, nothing else); "unreviewed" for any other combination."""
+    present = {k for k in PATCH_FIELDS if k in data}
+    if not present:
+        return None
+    if (present == {"patch_path", "patch_sha256", "supports_mixed_prefill_cap"}
+            and data["supports_mixed_prefill_cap"] is True and isinstance(data["patch_path"], str)
+            and isinstance(data["patch_sha256"], str)):
+        return data["patch_path"]
+    return "unreviewed"
+
+
+def serves_exporter(binary_revision, exporter_revision, patch):
     """The binary may serve a refreshed export of exporter_revision."""
     if binary_revision == exporter_revision:
         return True
-    return not patched and binary_revision in REVIEWED_PAIRINGS.get(exporter_revision, frozenset())
+    return patch in REVIEWED_PAIRINGS.get(exporter_revision, {}).get(binary_revision, frozenset())
 
 
 def verify_native_arm(recipe, command):
@@ -104,10 +121,9 @@ def verify_native_arm(recipe, command):
     kind = data.get("kind")
     if data.get("schema") != 1 or kind not in ("prefill-latency", "upstream-binary-refresh"):
         raise ValueError("unsupported native arm manifest")
-    # Stock means no patch field of any kind and no capability field that only a patch provides (present, even null).
-    patched = any(k in data for k in ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap"))
     if refreshed and (kind != "upstream-binary-refresh"
-                      or not serves_exporter(data.get("flare_binary_revision"), recipe["flare_revision"], patched)
+                      or not serves_exporter(data.get("flare_binary_revision"), recipe["flare_revision"],
+                                             arm_patch(data))
                       or not reviewed_stack(recipe)):
         raise ValueError("refreshed export requires a verified native arm of the exporter revision")
     if kind == "prefill-latency":
@@ -159,7 +175,8 @@ def verify_native_arm(recipe, command):
             if (catalog.get("schema") != 1 or len(matches) != 1
                     or matches[0]["sha256"] != patch_digest
                     or matches[0].get("flare_binary_revision", revision) != revision
-                    or (revision in RELEASES and "flare_binary_revision" not in matches[0])):
+                    or ((revision in RELEASES or any(revision in paired for paired in REVIEWED_PAIRINGS.values()))
+                        and "flare_binary_revision" not in matches[0])):
                 raise ValueError("native arm patch path or digest differs from MANIFEST.json")
         if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
             raise ValueError("native arm does not declare mixed prefill cap support")
