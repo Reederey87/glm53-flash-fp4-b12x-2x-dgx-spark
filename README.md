@@ -18,9 +18,9 @@ endpoint, built on NVIDIA's native **Flare** engine, with everything pinned, tes
   its first token in **1.8 s** (median; p99 2.3 s).
 - **Fast resume after restarts.** A 200 GiB per node NVMe prefix cache with lossless compression
   (kept up to 7 days) means a long conversation sent again does not have to be recomputed from scratch.
-- **Automated operations.** It starts on boot, checks 8 API behaviors including an image answer
-  before it reports ready, and a bounded watchdog restarts an unhealthy server (up to 3 times in
-  6 hours). Strict config validation, a drift checker across both nodes, Prometheus
+- **Automated operations.** It starts on boot and finishes starting only after 8 API checks pass,
+  including an image answer. A separately enabled watchdog restarts an unhealthy server (up to 3
+  times in 6 hours). Strict config validation, a drift checker across both nodes, Prometheus
   alert rules and rollback to earlier builds are included.
 - **Reproducible.** Every binary, model export and patch is pinned by SHA-256, and every measured
   number below comes with a receipt.
@@ -33,20 +33,21 @@ Measured live on 2× DGX Spark with [`scripts/flare_bench.py`](scripts/flare_ben
 200-token chat replies, temperature 1.0, top-p 0.95, 4 slots; MTP-3 = fixed 3-token speculative
 decoding). Tables show medians of the 3 runs. Total tok/s is all reply tokens divided by the batch
 wall time, including time to first token; per request counts only the streaming part after the first
-token, so it can be higher than the total at one request. Measured 2026-12-22 on the current release
+token (median request rate from first output to the end of the stream), so it can be higher than
+the total at one request. Mean acceptance length is 1 + accepted draft tokens ÷ drafts. Measured 2026-12-22 on the current release
 (Flare v0.7.8 with the prefill cap) ([receipts](receipts/flare-cap-078-20261222/gate.txt)).
 
 **Decode**
 
-| Concurrent requests | Total tok/s (prose / code) | Per request (prose / code) | Mean accepted length (MTP-3) |
+| Concurrent requests | Total tok/s (prose / code) | Per request (prose / code) | Mean acceptance length (MTP-3) |
 |---|---:|---:|---:|
 | 1 | **42.6 / 42.6** | 44.7 / 44.6 | 2.87 / 2.97 |
 | 2 | **56.7 / 56.6** | 30.8 / 29.6 | 2.82 / 2.91 |
 | 4 | **74.6 / 77.6** | 19.7 / 20.8 | 2.70 / 2.86 |
 | 8 *(queued behind 4 slots)* | **77.1 / 79.5** | 20.5 / 21.5 | 2.77 / 2.89 |
 
-**Cold prefill**, total tok/s across the batch (unique prompts, no cache hits; all prompt tokens ÷ slowest
-time to first token)
+**Cold prefill**, total tok/s across the batch (unique prompts, no cache hits; all prompt tokens ÷ batch
+wall time)
 
 | Prompt length | 1 request | 2 | 4 | 8 *(4 slots)* |
 |---|---:|---:|---:|---:|
@@ -67,8 +68,8 @@ time to first token)
 **Quality and checks:**
 - **Photos:** 250 of 252 yes/no object questions on COCO128 answered correctly, 0 invalid. This is a
   smoke test, not a benchmark score.
-- **Startup smoke:** 8/8 checks pass on every start (four starts on 2026-12-22, including the
-  production switch): model identity and context length, sampling range, reasoning template, tool
+- **Startup smoke:** 8/8 checks passed on all four recorded starts on 2026-12-22 (three test starts
+  and the production switch): model identity and context length, sampling range, reasoning template, tool
   round trip, structured (JSON schema) output, prefix-cache reuse, an image known-answer check, cancel
   and recover.
 
@@ -95,8 +96,9 @@ EOF
 | Refused | `http(s)://` links, broken data, a bare image token (HTTP 400); an oversized request (HTTP 413) |
 | Processing | one image at a time; other images wait their turn |
 
-**Tip:** while the server reads a large image, other users' replies can pause: up to about 3.6 s for
-4K and about 1.7 s for 1024×768 (measured 2026-12-17). For busy multi-user setups, downscale photos to 1080p or less first.
+**Tip:** while the server reads a large image, other users' replies can pause. On the previous
+release (v0.7.5) the worst pauses were about 3.6 s for 4K and about 1.7 s for 1024×768
+([receipts](receipts/flare-vision-075-20261217/README.md)); this has not been re-measured on v0.7.8. For busy multi-user setups, downscale photos to 1080p or less first.
 
 ---
 
@@ -264,8 +266,8 @@ systemctl --user daemon-reload
 Because `Linger=yes` is enabled on both nodes, on every reboot `b12x-flare-production.service`
 automatically waits for idle memory (`>= 90 GiB` free / `>= 100 GiB` available), verifies pins,
 launches rank 1 on the worker and rank 0 on the head, checks KV pool geometry, runs the API smoke
-(7 checks, plus the image check when the production decision serves images), brings up the Tailscale
-proxy, and arms the watchdog timer.
+(7 checks, plus the image check when the production decision serves images) and fails the start if
+any check fails. The Tailscale proxy and the watchdog timer are separately enabled units.
 
 ### Step 5 — Query the API
 
@@ -328,10 +330,12 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
   after long uptime or warm `reboot` while clocks still read normal. A full **AC power cycle**
   restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
 - **Rollback:** earlier Flare arms and exported cores stay on the Sparks and can be switched back by
-  pin ([`docs/02-runbook.md`](docs/02-runbook.md)). The previous release (v0.7.5 with the cap) is one
-  command away in the runtime tree, using the staged copy of the
-  [switch kit](receipts/flare-cap-078-20261222/kit/switch.sh):
-  `bash local/cap-078-20261222/switch.sh revert v original <current owner invocation id>`.
+  pin ([`docs/02-runbook.md`](docs/02-runbook.md)). To return to the previous release (v0.7.5
+  with the cap, on its original prefix store), run on the head, from the runtime tree, the staged
+  copy of the [switch kit](receipts/flare-cap-078-20261222/kit/switch.sh):
+  `bash local/cap-078-20261222/switch.sh revert v original <InvocationID>`, where `<InvocationID>`
+  is `systemctl --user show -p InvocationID --value b12x-flare-production.service`. It stops serving
+  at once, without waiting for active requests, and is back in a few minutes.
   Never run two owners at the same time.
 
 ---
