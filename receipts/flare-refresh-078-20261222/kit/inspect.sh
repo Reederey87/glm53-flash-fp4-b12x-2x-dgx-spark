@@ -13,7 +13,9 @@ jq -e --arg r "$trev" --arg k "$(cat "$e/kit-commit")" '.flare_binary_revision==
  "native/$arm/manifest.json" > /dev/null
 [[ $(jq -er .core_id local/accepted-core.json) == "$core" ]]
 timeout 60 "$bin" doctor > "$e/doctor-$rank.log" 2>&1
-timeout 180 "$bin" inspect --rank "$rank" --json --graphs --publisher-keys "$PWD/development-publisher.json" --trust-store "$PWD/trust.toml" "$(jq -er .core_primary local/accepted-core.json)" > "$e/inspect-$rank.json"
+primary=$(core_file)
+timeout 180 "$bin" inspect --rank "$rank" --json --graphs --publisher-keys "$PWD/development-publisher.json" --trust-store "$PWD/trust.toml" "$primary" > "$e/inspect-$rank.json"
+jq -e --arg c "$core" '.core.core_id==$c and .core.signatures_verified==true' "$e/inspect-$rank.json" > /dev/null
 # The vision core exports RoCE proxy ABI 15 (flare_arm_evidence.CORE_ABIS); v0.7.8 keeps ABI 15.
 jq -e --argjson r "$rank" '.core != null and (.ranks[]|select(.rank==$r or .roce.rank==$r)|.roce.proxy_abi==15 and ((.roce.counters_bytes // 1) > 0))' "$e/inspect-$rank.json" > /dev/null
 # Clap parses argv in order and stops at the first unknown argument: with every V argument valid, the only error is

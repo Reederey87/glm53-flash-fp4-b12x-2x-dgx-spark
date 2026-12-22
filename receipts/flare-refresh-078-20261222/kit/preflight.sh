@@ -10,6 +10,7 @@ systemctl --user is-active --quiet "b12x-flare@$rank.service"
 py "$e/verify.py" "$rank" v > "$e/preflight-identity-$rank.json"
 py scripts/flare_production.py verify --rank "$rank" | jq -e --arg a "$varm" '.native_arm==$a' > /dev/null
 [[ $(jq -er .core_id local/accepted-core.json) == "$core" ]]
+core_file > "$e/core-file-$rank"   # the copy inspect.sh will check on this rank (exactly one; attempt 1 failed here)
 # V's decision has every field the T decision is built from (arm.py).
 jq -e --arg a "$varm" --arg r "$vrev" '.schema==1 and .native_arm==$a and .flare_binary_revision==$r and .core_id=="'"$core"'"
  and has("checkpoint_revision") and (.core_primary_sha256|type)=="string" and .minimum_kv_tokens==2300000 and (.full_qualification_kv_target|type)=="number"
