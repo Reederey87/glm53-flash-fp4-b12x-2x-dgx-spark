@@ -157,10 +157,24 @@ def image_request(rgb, index):
                 {"type": "text", "text": "What single color fills this image? Answer with one word."}]}]
 
 
+# Names a seeing model may give each test color (20, 40, 220 is a deep blue: stock v0.7.8 answered "Navy").
+COLOR_FAMILIES = {
+    "red": {"red", "crimson", "scarlet", "vermilion", "ruby", "cherry"},
+    "blue": {"blue", "navy", "cobalt", "azure", "sapphire", "ultramarine", "royal", "indigo", "cerulean"},
+}
+SHADES = {"dark", "deep", "bright", "light", "pure", "vivid", "solid"}
+
+
 def judge_color(text, expected):
-    """The reply, stripped of punctuation and case, must be exactly the color."""
+    """The reply, stripped of punctuation and case, names the color in its own family: one or two words, the last a
+    family name and any first word a shade ("navy", "deep blue", "royal blue"). No other family's name may
+    appear, so swapped, blind or hedged answers still fail."""
     words = "".join(c if c.isalpha() else " " for c in text.lower()).split()
-    return words == [expected]
+    family = COLOR_FAMILIES[expected]
+    others = set().union(*(f for name, f in COLOR_FAMILIES.items() if name != expected))
+    if not 1 <= len(words) <= 2 or words[-1] not in family or others & set(words):
+        return False
+    return len(words) == 1 or words[0] in SHADES | family
 
 
 def image_known_answer(base, body):

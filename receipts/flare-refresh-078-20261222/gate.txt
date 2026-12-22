@@ -106,3 +106,12 @@ restarted V unchanged and verified it (about 15 minutes offline). No measurement
 Fix for attempt 2: inspect.sh checks this rank's own copy (the one cached file whose bytes equal the accepted primary)
 and its core_id and signatures; preflight.sh resolves that copy while V serves. Attempt 1's receipts are archived in
 local/refresh-078-20261222/attempt1 on each rank.
+
+Attempt 2 (2026-12-21 21:48-22:05 EST, kit ef5069b): T built (arm 0b2b2ca4) and passed doctor, signed inspection and
+the parse probe on both ranks. T started at t1 (pool 6,759,936 tokens on both ranks) and passed 7 of 8 startup smoke
+checks; the image known-answer check refused a correct answer: the deep-blue image (20, 40, 220) was answered "Navy"
+and the check accepted only the exact word "blue". The switch failed back to V on its original store, verified
+(about 17 minutes offline). No measurement was taken; the speed, mixed, arrival, capacity and image gates are unchanged.
+Fix for attempt 3 (scripts/flare_smoke.py): each color is judged by its family (blue: blue, navy, cobalt, azure, ...;
+red: red, crimson, scarlet, ...) with an optional shade word, and no word of the other color's family may appear, so a
+blind, swapped or hedged answer still fails. Attempt 2's receipts are archived in local/refresh-078-20261222/attempt2.
