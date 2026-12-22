@@ -42,7 +42,9 @@ bash local/cap-078-20261222/run.sh V_OWNER_INVOCATION:
     ranks: doctor, signed inspection of V's core with T (proxy ABI 15), and a parse probe: V's whole live argv
     (without the cap pair), and the same argv with --scheduler-mixed-prefill-max-tokens 512, are accepted by T's
     argument parser (v0.7.8 hides --rank, --rendezvous and --no-mtp-adaptive-verification from --help); T's manifest
-    names the cap patch, its digest and cap support;
+    names the cap patch, its digest and cap support; the core's graph catalog on each rank has no Mixed graph
+    and a solo and a terminal prefill graph of at most 512 tokens (the cap covers solo, terminal, scored
+    and packed prefill, as in V; it does not filter Mixed graphs, which this core does not have);
  1. T start t1 with a fresh store, a decision that serves images (startup smoke must pass 8/8 including the image
     known-answer check), identity on both ranks (argv, executable, arm, revision, patch, cap 512, store path), served
     model and modalities; settle 120 s; speed; mixed; arrival; image solo; COCO128; restarts t2 and t3 (same store);
@@ -89,7 +91,9 @@ Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or im
 family and c8 PASS and everything else passes. REVIEW if nothing fails but some family or c8 is INCONCLUSIVE: the owner
 decides. Any failed step, or stopping the unit, returns production to V.
 
-Not covered by this window (stated so nobody reads it in): the TODO's P1-8 churn baseline and the NVMe read-lane claim
+Not covered by this window (stated so nobody reads it in): an image or other atomic prompt span wider than every
+capped graph while a decoder is active (the cap may hold it back; the same behavior as V, exercised only by the image
+solo and COCO runs, which have no concurrent decode); the TODO's P1-8 churn baseline and the NVMe read-lane claim
 (#1247); a warm restore of V's existing store records by T (an adopt starts T on a fresh store); effective prefill
 chunk sizes (both arms' /metrics before and after the clients are kept for later reading, not gated); the 4K image
 interference gate (P1-2); order effects (T first, V second, one order). Tailnet clients are not blocked; their

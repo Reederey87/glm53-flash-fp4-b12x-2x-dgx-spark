@@ -9,13 +9,20 @@ arm=$(tarm)
 source scripts/flare_env.sh
 bin="native/$arm/flare"
 (cd native && sha256sum --quiet -c "../$e/stock.digest")
-jq -e --arg r "$trev" --arg k "$(cat "$e/kit-commit")" --arg p "$tpatch" '.flare_binary_revision==$r and .kit_commit==$k and .patch_path==$p and .supports_mixed_prefill_cap==true' \
+jq -e --arg r "$trev" --arg k "$(cat "$e/kit-commit")" --arg p "$tpatch" --arg s "$(sha256sum < "$tpatch" | cut -c1-64)" \
+ '.flare_binary_revision==$r and .kit_commit==$k and .patch_path==$p and .patch_sha256==$s and .supports_mixed_prefill_cap==true' \
  "native/$arm/manifest.json" > /dev/null
 [[ $(jq -er .core_id local/accepted-core.json) == "$core" ]]
 timeout 60 "$bin" doctor > "$e/doctor-$rank.log" 2>&1
 primary=$(core_file)
 timeout 180 "$bin" inspect --rank "$rank" --json --graphs --publisher-keys "$PWD/development-publisher.json" --trust-store "$PWD/trust.toml" "$primary" > "$e/inspect-$rank.json"
 jq -e --arg c "$core" '.core.core_id==$c and .core.signatures_verified==true' "$e/inspect-$rank.json" > /dev/null
+# The cap bounds solo, terminal, scored and packed prefill, not Mixed graphs (as in V). This core must have no Mixed
+# graph, and a solo and a terminal prefill graph of at most 512 tokens, so every prefill during decode fits the cap.
+jq -e --argjson r "$rank" '[.ranks[]|select(.rank==$r or .roce.rank==$r)|.execution_graphs[]] as $g
+ | ($g|map(select(.kind=="mixed"))|length)==0
+ and ([$g[]|select(.kind=="prefill")|.token_capacity]|min) <= 512
+ and ([$g[]|select(.kind=="terminal_prefill")|.token_capacity]|min) <= 512' "$e/inspect-$rank.json" > /dev/null
 # The vision core exports RoCE proxy ABI 15 (flare_arm_evidence.CORE_ABIS); v0.7.8 keeps ABI 15.
 jq -e --argjson r "$rank" '.core != null and (.ranks[]|select(.rank==$r or .roce.rank==$r)|.roce.proxy_abi==15 and ((.roce.counters_bytes // 1) > 0))' "$e/inspect-$rank.json" > /dev/null
 # Clap parses argv in order and stops at the first unknown argument: with every V argument valid, the only error is

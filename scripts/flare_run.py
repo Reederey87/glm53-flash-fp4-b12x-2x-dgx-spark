@@ -78,7 +78,7 @@ REVIEWED_PAIRINGS = {
         "4c89a8c92da7b4f54bf927141b76bcf8487c9c3d": frozenset({None, "patches/flare-078-mixed-prefill-cap.patch"}),
     },
 }
-PATCH_FIELDS = ("patch_path", "patch_sha256", "trace_patch_sha256", "supports_mixed_prefill_cap")
+PATCH_FIELDS = ("patch_path", "patch_sha256", "trace_patch_sha256", "trace_schema", "supports_mixed_prefill_cap")
 
 
 def arm_patch(data):
@@ -88,7 +88,8 @@ def arm_patch(data):
     if not present:
         return None
     if (present == {"patch_path", "patch_sha256", "supports_mixed_prefill_cap"}
-            and data["supports_mixed_prefill_cap"] is True and isinstance(data["patch_path"], str)):
+            and data["supports_mixed_prefill_cap"] is True and isinstance(data["patch_path"], str)
+            and isinstance(data["patch_sha256"], str)):
         return data["patch_path"]
     return "unreviewed"
 
@@ -174,7 +175,8 @@ def verify_native_arm(recipe, command):
             if (catalog.get("schema") != 1 or len(matches) != 1
                     or matches[0]["sha256"] != patch_digest
                     or matches[0].get("flare_binary_revision", revision) != revision
-                    or (revision in RELEASES and "flare_binary_revision" not in matches[0])):
+                    or ((revision in RELEASES or any(revision in paired for paired in REVIEWED_PAIRINGS.values()))
+                        and "flare_binary_revision" not in matches[0])):
                 raise ValueError("native arm patch path or digest differs from MANIFEST.json")
         if recipe.get("scheduler_mixed_prefill_max_tokens") is not None and not data.get("supports_mixed_prefill_cap"):
             raise ValueError("native arm does not declare mixed prefill cap support")
