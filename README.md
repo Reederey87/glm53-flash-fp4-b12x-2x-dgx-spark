@@ -329,7 +329,9 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
   restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
 - **Rollback:** earlier Flare arms and exported cores stay on the Sparks and can be switched back by
   pin ([`docs/02-runbook.md`](docs/02-runbook.md)). The previous release (v0.7.5 with the cap) is one
-  command away: `bash local/cap-078-20261222/switch.sh revert v original <owner invocation id>`.
+  command away in the runtime tree, using the staged copy of the
+  [switch kit](receipts/flare-cap-078-20261222/kit/switch.sh):
+  `bash local/cap-078-20261222/switch.sh revert v original <current owner invocation id>`.
   Never run two owners at the same time.
 
 ---
