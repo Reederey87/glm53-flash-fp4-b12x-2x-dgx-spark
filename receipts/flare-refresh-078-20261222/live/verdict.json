@@ -1,0 +1,94 @@
+{
+  "speed": {
+    "per_request_prefill_tok_s": {
+      "median_pct": 3.19,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "aggregate_prompt_tok_s": {
+      "median_pct": 2.95,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "aggregate_tok_s": {
+      "median_pct": 3.59,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "per_request_decode_tok_s": {
+      "median_pct": -0.34,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "acceptance_length": {
+      "median_pct": 2.88,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    },
+    "draft_accept_rate": {
+      "median_pct": 4.42,
+      "points_below_-4": [],
+      "verdict": "PASS"
+    }
+  },
+  "c8_aggregate_decode_and_e2e": {
+    "median_pct": 3.07,
+    "points_below_-4": [],
+    "verdict": "PASS"
+  },
+  "mixed_overlap_p99_ms": {
+    "t": 934.22,
+    "v": 487.8
+  },
+  "mixed_pass": false,
+  "arrival": {
+    "t": {
+      "arrivals": 60,
+      "ttft_p50_s": 1.3949391090027348,
+      "ttft_p99_s": 2.356335168999067,
+      "ttft_max_s": 2.356335168999067,
+      "over_limit": 1,
+      "limit_s": 2.0,
+      "all_during_decode": true
+    },
+    "v": {
+      "arrivals": 60,
+      "ttft_p50_s": 2.0068402369943215,
+      "ttft_p99_s": 2.504706282998086,
+      "ttft_max_s": 2.504706282998086,
+      "over_limit": 35,
+      "limit_s": 2.0,
+      "all_during_decode": true
+    }
+  },
+  "arrival_pass": false,
+  "capacity": {
+    "pools": {
+      "t1": 6735872,
+      "t2": 6712320,
+      "t3": 6751744,
+      "v1": 6775808,
+      "v2": 6735872
+    },
+    "t_mean": 6733312,
+    "v_mean": 6755840,
+    "ratio": 0.9967,
+    "pass": true
+  },
+  "images": {
+    "startup_8_of_8_each_t_start": true,
+    "solo_rc": 0,
+    "coco_rc": 0,
+    "solo_passed": true,
+    "coco_passed": true
+  },
+  "images_pass": true,
+  "inconclusive": [],
+  "reject_reasons": [
+    "mixed_overlap_p99",
+    "arrival_ttft_p99"
+  ],
+  "decision": "REJECT",
+  "observed_kv_tokens": 6733312,
+  "conditions": "T measured first (t1 fresh store, after the build), V second (v1 fresh throwaway store); one order, no ABBA; tailnet clients were not blocked"
+}

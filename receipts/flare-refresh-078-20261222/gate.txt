@@ -115,3 +115,21 @@ and the check accepted only the exact word "blue". The switch failed back to V o
 Fix for attempt 3 (scripts/flare_smoke.py): each color is judged by its family (blue: blue, navy, cobalt, azure, ...;
 red: red, crimson, scarlet, ...) with an optional shade word, and no word of the other color's family may appear, so a
 blind, swapped or hedged answer still fails. Attempt 2's receipts are archived in local/refresh-078-20261222/attempt2.
+
+Attempt 3 (2026-12-21 22:14 EST to 2026-12-22 02:20 EST, kit 14e313f): verdict REJECT (live/verdict.json); production
+returned to V on its original store and verified (watchdog on, health ok). The owner's go covered an adopt only on a
+successful run, so nothing was adopted.
+- T arm ee5548c5 built and verified on both ranks; t1, t2 and t3 each passed 8/8 startup checks including the image
+  check; pools 6,735,872 / 6,712,320 / 6,751,744 against V 6,775,808 / 6,735,872 (ratio 0.9967): capacity PASS.
+- Speed: every family and c8 PASS (medians against V: per-request prefill +3.19%, aggregate prompt +2.95%, aggregate
+  decode +3.59%, per-request decode -0.34%, acceptance length +2.88%, draft accept rate +4.42%, c8 +3.07%; no point
+  below -4%).
+- Images: solo passed; COCO128 250 of 252 object questions (99.2%).
+- Mixed: FAIL. T delivery-gap p99 934.22 ms > 616 ms (V 487.80 ms). Every T rep shows repeated 940-975 ms stalls of
+  both decode streams while the long prompt is prefilled (V's worst gap 683-741 ms). This is the cap's gate: without
+  the 512-token mixed-prefill cap each 4096-token prefill chunk stalls decode for about a second.
+- Arrivals: FAIL. T time-to-first-output p99 2.356 s > 2 s (1 of 60 arrivals over 2 s; p50 1.395 s). V on the same
+  manifest: p99 2.505 s, 35 of 60 over, p50 2.007 s. The capped control fails this absolute limit by more than T.
+Reading: not a kit failure; both misses are robust in the raw rows. Per council decision D2 the next step on this item
+is a capped T (rebase the cap onto v0.7.8) or the re-export fallback (P1-3b); the arrival limit is not met by V either,
+so any capped arm is expected to miss it, and that limit needs the owner's decision before the next window.

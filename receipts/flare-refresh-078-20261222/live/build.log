@@ -1,0 +1,8 @@
+[b12x] memory gate: head 115 GiB free / 114 GiB avail, worker 114 GiB free / 113 GiB avail
+2026-12-22T03:14:02Z building 4c89a8c92da7b4f54bf927141b76bcf8487c9c3d
+test result: ok. 700 passed; 0 failed; 5 ignored; 0 measured; 2416 filtered out; finished in 119.41s
+test result: ok. 403 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 47.39s
+{"arm": "ee5548c5d483dae6e533a479f3765d0e723fa95f509a76c4ada9ec3e6b51de99", "binary_sha256": "3c15947d2b545c06a70bf25dd2be94adf93fe207e48490dd82351aede77471e5", "flare_binary_revision": "4c89a8c92da7b4f54bf927141b76bcf8487c9c3d"}
+rank 0 signed inspection, doctor and argv parse probe passed
+rank 1 signed inspection, doctor and argv parse probe passed
+T arm ee5548c5d483dae6e533a479f3765d0e723fa95f509a76c4ada9ec3e6b51de99 built and verified on both ranks
