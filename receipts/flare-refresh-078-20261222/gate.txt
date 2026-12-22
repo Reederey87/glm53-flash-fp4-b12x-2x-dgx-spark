@@ -1,7 +1,7 @@
 2026-12-21 P1-3: Flare binary refresh to v0.7.8 (stock 4c89a8c9, cap off) serving V's vision core. Pre-registration,
 written before any build or measurement of the treatment. Revised once after council round 1 (Codex pass 1, Gemini 4
-Neon round 1), after round 2 (Codex pass 2) and after round 3 (Codex pass 3, Neon round 3), still before any
-measurement.
+Neon round 1), after round 2 (Codex pass 2) and after round 3 (Codex pass 3, Neon round 3) and after round 4 (owner-authorized Codex pass 4, Neon round 4),
+still before any measurement.
 
 Owner direction 2026-12-21: "implement all items from the TODO ... stop current serving of the model, implement candidate
 as AB test, run smoke test" and "push on v0.7.8 or later". Council decision D2 (Codex and Gemini 4 Neon, 2026-12-21):
@@ -52,11 +52,15 @@ wall-clock limits on the build and every client (TERM, then KILL), deadlines on 
 carry a remote deadline; a retry waits on the rank lock for a timed-out attempt and works from the state it left).
 Only the invocation a start itself created is recorded as the window's (a start that found the owner already started by
 someone else records nothing); the owner check is repeated immediately before every stop, failback included. A stop
-request during a switch is acted on when that switch ends; the unit has no stop timeout, so recovery always runs to
-verified V or local/refresh-078-20261222/manual. Known residual (accepted, not fenced): a person starting the owner by
-hand in the sub-second between a switch's clock sample and its own start would be recorded as the window's; during a
-switch the watchdog is stopped and the maintenance marker is held until that moment, and any act on it still requires
-the live decision to be this window's T or V. The window acts only on owner invocations it found (V at the start)
+request during a switch is acted on when that switch ends; the unit has no stop timeout, and every local and worker
+step of a switch and of recovery has its own deadline, so recovery ends in verified V or local/refresh-078-20261222/
+manual. Exclusive control: from the unit's start until it exits or writes manual, the window is the only operator of
+the owner, the rank units, the watchdog and the maintenance marker. A person who needs to intervene writes
+local/refresh-078-20261222/halt or runs systemctl --user stop refresh-078, and waits for the unit to exit (or for
+manual) before touching any of them. Under that rule the remaining attribution gap is accepted: a hand start in the
+sub-second between a switch's clock sample and its own start would be recorded as the window's (the watchdog is
+stopped and the marker held until that moment; any act on it still requires the live decision to be this window's T
+or V). The window acts only on owner invocations it found (V at the start)
 or started; any other invocation, or a foreign maintenance marker, stops automation at local/refresh-078-20261222/manual
 without touching production. A watchdog restart during the window is such an invocation: it halts the clients and
 leaves the healed owner serving for a person to check.
@@ -73,8 +77,8 @@ Gate (T against same-day V):
   request fingerprints between arms. A client error on either arm aborts the window (returns to V) and counts as
   REJECT: finish writes live/verdict.json REJECT (a client that failed on its own on either arm; or, without a stop
   request, a T switch or check failure, a guard stop on T for memory, owner restart or health, or a verdict that could
-  not be computed) or INCOMPLETE (a stop request, an operator halt, an unreachable worker, or any V-side stop without a
-  failed client).
+  not be computed) or INCOMPLETE (a stop request, an operator halt, a worker that a guard or the end of the window
+  found unreachable, or any V-side stop without a failed client).
 - Capacity: mean T pool over t1-t3 >= 98% of the mean V pool over v1-v2, and every T start >= 6,200,000 tokens.
 - Images: every T start 8/8 with the image check; solo and COCO128 pass. A missing or malformed image receipt fails.
 Decision: REJECT if any family or c8 is FAIL, or mixed, arrivals, capacity or images fail. ADOPT-READY only if every

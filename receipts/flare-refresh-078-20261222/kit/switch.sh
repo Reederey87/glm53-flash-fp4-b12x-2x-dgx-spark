@@ -14,6 +14,7 @@ case "$name $variant $store" in
  *) echo "illegal switch: $name $variant $store"; exit 1;;
 esac
 [[ $expected_owner =~ ^[0-9a-f]{32}$ || $expected_owner == - ]]
+[[ -z $observed || $observed =~ ^[1-9][0-9]*$ ]]   # a plain positive integer, as rank.sh and arm.py require
 if [[ $name == adopt ]]; then
  # The adopt baseline is the verdict's, never a free number; a REVIEW adopt carries its inconclusive gates.
  jq -e --argjson o "${observed:-0}" '.observed_kv_tokens==$o and (.decision=="ADOPT-READY" or (.decision=="REVIEW" and (.inconclusive|length)>0))' "$e/live/verdict.json" > /dev/null
@@ -114,7 +115,7 @@ hard_stop() {
 memory() {
  timeout -k 10 300 "${uvp[@]}" "$e/release.py" > "$out/release0.json" || true
  PEER_LIMIT=300 peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/release.py" > "$out/release1.json" || true
- py scripts/flare_production.py wait-memory --deadline 600
+ timeout -k 10 700 "${uvp[@]}" scripts/flare_production.py wait-memory --deadline 600
 }
 dispatch_owner() {
  [[ $(cat "$marker") == "$label" ]]
@@ -138,7 +139,7 @@ check_owner() { # VARIANT: evidence after a start; the owner is already started
  n=7; [[ $1 == v ]] || n=8   # T's decision serves images: the startup smoke adds the image check
  jq -e --argjson n "$n" 'length==$n and all(.[]; .passed==true)' "local/production-smoke-$id.json" > /dev/null
  cp "local/production-smoke-$id.json" "$out/smoke.json"
- py "$e/verify.py" 0 "$1" > "$out/identity0.json"
+ timeout -k 10 120 "${uvp[@]}" "$e/verify.py" 0 "$1" > "$out/identity0.json"
  peer "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/verify.py 1 $1" > "$out/identity1.json"
  [[ $(systemctl --user show "$owner" -p NRestarts --value) == 0 ]]
 }

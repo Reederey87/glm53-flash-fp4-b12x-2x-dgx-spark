@@ -68,7 +68,7 @@ v_ok() { # production is V on both ranks with its original store, decision and p
  [[ ! -e $marker && $(systemctl --user show "$owner" -p ActiveState --value) == active ]] || return 1
  [[ $(systemctl --user show "$owner" -p SubState --value) == exited ]] || return 1
  systemctl --user is-active --quiet "$watch.timer" || return 1
- py "$e/verify.py" 0 v > /dev/null || return 1
+ timeout -k 10 120 "${uvp[@]}" "$e/verify.py" 0 v > /dev/null || return 1
  peerq "~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python $e/verify.py 1 v > /dev/null" || return 1
  local r cmd
  for r in 0 1; do
@@ -124,11 +124,12 @@ finish() {
  # The window ended before its verdict: say so in the verdict receipt (adopt accepts neither of these).
  if [[ $phase =~ ^(t|v|restore|verdict)$ && ! -s $out/verdict.json ]]; then
   # REJECT: a client failed on its own (either arm), or T (or the verdict) failed without a stop request: a T switch
-  # or check failure, or a guard stop rule that names the serving arm (memory, owner restart, health). INCOMPLETE:
-  # a stop request, an operator halt, an unreachable worker, or any V-side stop without a failed client.
+  # or check failure, or a guard stop rule that names the serving arm (memory, owner restart, health), with the worker
+  # reachable now. INCOMPLETE: a stop request, an operator halt, a worker unreachable (by a guard, or now), or any
+  # V-side stop without a failed client.
   why=INCOMPLETE
   if [[ -s $out/failed ]]; then why=REJECT
-  elif [[ $term == 0 && $phase =~ ^(t|verdict)$ ]] \
+  elif [[ $term == 0 && $phase =~ ^(t|verdict)$ ]] && peerq true \
        && { [[ ! -e $e/halt ]] || grep -qE '^(MemFree stop rule|owner restarted|health failed)' "$e/halt"; }; then why=REJECT
   fi
   jq -n --arg d "$why" --arg p "$phase" --argjson rc "$rc" --arg f "$(cat "$out/failed" 2>/dev/null)" \
@@ -220,7 +221,7 @@ switch v3 v original
 v_ok
 phase=verdict
 vr=0
-py "$e/verdict.py" "$out" > "$out/verdict.line" || vr=$?
+timeout -k 10 600 "${uvp[@]}" "$e/verdict.py" "$out" > "$out/verdict.line" || vr=$?
 cat "$out/verdict.line"
 [[ $vr == 0 || $vr == 3 ]]
 decision=$(jq -er .decision "$out/verdict.json")
