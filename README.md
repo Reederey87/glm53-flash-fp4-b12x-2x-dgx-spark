@@ -9,16 +9,18 @@ endpoint, built on NVIDIA's native **Flare** engine, with everything pinned, tes
 - **A 320B model on your desk.** Two Sparks linked by a pair of QSFP cables serve the whole model
   locally. You need no datacenter GPUs and no cloud API.
 - **Sees and reads.** Send text, or text with PNG, JPEG, WebP or GIF images, to the same chat API.
-- **Huge working memory.** About **6.6M tokens** of GPU KV cache, enough for about six full 1M-token
+- **Huge working memory.** About **6.7M tokens** of GPU KV cache, enough for about six full 1M-token
   conversations behind 4 serving slots.
-- **Fast.** About **41 tok/s** for a single user and **76 tok/s** in total for 4 users, with fixed
-  3-token speculative decoding. Long prompts load at **2,390–2,590 tok/s**.
+- **Fast.** About **43 tok/s** for a single user and **75–78 tok/s** in total for 4 users, with fixed
+  3-token speculative decoding. Long prompts load at **2,460–2,600 tok/s**.
 - **Smooth when busy.** A decode-aware prefill cap keeps streaming replies flowing while someone
-  else sends a long prompt: p99 gap **485 ms**.
+  else sends a long prompt: p99 gap **482 ms**. A short request arriving during busy decoding gets
+  its first token in **1.8 s** (median; p99 2.3 s).
 - **Fast resume after restarts.** A 200 GiB per node NVMe prefix cache with lossless compression
   (kept up to 7 days) means a long conversation sent again does not have to be recomputed from scratch.
-- **Automated operations.** It starts on boot, and a bounded watchdog restarts an unhealthy server
-  (up to 3 times in 6 hours). Strict config validation, a drift checker across both nodes, Prometheus
+- **Automated operations.** It starts on boot, checks 8 API behaviors including an image answer
+  before it reports ready, and a bounded watchdog restarts an unhealthy server (up to 3 times in
+  6 hours). Strict config validation, a drift checker across both nodes, Prometheus
   alert rules and rollback to earlier builds are included.
 - **Reproducible.** Every binary, model export and patch is pinned by SHA-256, and every measured
   number below comes with a receipt.
@@ -31,41 +33,44 @@ Measured live on 2× DGX Spark with [`scripts/flare_bench.py`](scripts/flare_ben
 200-token chat replies, temperature 1.0, top-p 0.95, 4 slots; MTP-3 = fixed 3-token speculative
 decoding). Tables show medians of the 3 runs. Total tok/s is all reply tokens divided by the batch
 wall time, including time to first token; per request counts only the streaming part after the first
-token, so it can be higher than the total at one request
-([receipts](receipts/flare-vision-075-20261217/README.md)).
+token, so it can be higher than the total at one request. Measured 2026-12-22 on the current release
+(Flare v0.7.8 with the prefill cap) ([receipts](receipts/flare-cap-078-20261222/gate.txt)).
 
 **Decode**
 
 | Concurrent requests | Total tok/s (prose / code) | Per request (prose / code) | Mean accepted length (MTP-3) |
 |---|---:|---:|---:|
-| 1 | **40.3 / 40.9** | 42.9 / 43.6 | 2.76 / 2.83 |
-| 2 | **50.9 / 55.4** | 27.4 / 31.4 | 2.72 / 2.94 |
-| 4 | **74.4 / 77.5** | 21.1 / 21.9 | 2.75 / 2.90 |
-| 8 *(queued behind 4 slots)* | **75.0 / 75.9** | 20.3 / 20.4 | 2.76 / 2.88 |
+| 1 | **42.6 / 42.6** | 44.7 / 44.6 | 2.87 / 2.97 |
+| 2 | **56.7 / 56.6** | 30.8 / 29.6 | 2.82 / 2.91 |
+| 4 | **74.6 / 77.6** | 19.7 / 20.8 | 2.70 / 2.86 |
+| 8 *(queued behind 4 slots)* | **77.1 / 79.5** | 20.5 / 21.5 | 2.77 / 2.89 |
 
 **Cold prefill**, total tok/s across the batch (unique prompts, no cache hits; all prompt tokens ÷ slowest
 time to first token)
 
 | Prompt length | 1 request | 2 | 4 | 8 *(4 slots)* |
 |---|---:|---:|---:|---:|
-| 8k | **2,579** | 2,594 | 2,583 | 2,387 |
-| 16k | 2,578 | 2,570 | 2,465 | 2,432 |
-| 32k | 2,576 | 2,469 | 2,455 | 2,453 |
-| 64k | 2,451 | 2,452 | 2,467 | 2,456 |
-| 128k | 2,416 | 2,433 | 2,438 | 2,417 |
+| 8k | **2,600** | 2,594 | 2,571 | 2,534 |
+| 16k | 2,590 | 2,588 | 2,533 | 2,548 |
+| 32k | 2,478 | 2,569 | 2,490 | 2,534 |
+| 64k | 2,512 | 2,509 | 2,505 | 2,512 |
+| 128k | 2,460 | 2,470 | 2,481 | 2,485 |
 
-**Images** (time to first token, one request at a time)
+**Images** (time to first token, one request at a time; median of 3 runs on the live server,
+2026-12-22, [receipts](receipts/flare-cap-078-20261222/adopt/image-ladder/))
 
 | Image | 512×512 | 1024×768 | 1920×1080 | 3840×2160 |
 |---|---:|---:|---:|---:|
 | Image tokens | 361 | 1,036 | 2,691 | 7,973 |
-| Time to first token | **0.59 s** | **1.73 s** | **2.36 s** | **7.53 s** |
+| Time to first token | **0.75 s** | **2.25 s** | **3.18 s** | **7.30 s** |
 
 **Quality and checks:**
 - **Photos:** 250 of 252 yes/no object questions on COCO128 answered correctly, 0 invalid. This is a
   smoke test, not a benchmark score.
-- **API contract:** 7/7 checks pass: model identity and context length, sampling range, reasoning template,
-  tool round trip, structured (JSON schema) output, prefix-cache reuse, cancel and recover.
+- **Startup smoke:** 8/8 checks pass on every start (four starts on 2026-12-22, including the
+  production switch): model identity and context length, sampling range, reasoning template, tool
+  round trip, structured (JSON schema) output, prefix-cache reuse, an image known-answer check, cancel
+  and recover.
 
 ---
 
@@ -90,8 +95,8 @@ EOF
 | Refused | `http(s)://` links, broken data, a bare image token (HTTP 400); an oversized request (HTTP 413) |
 | Processing | one image at a time; other images wait their turn |
 
-**Tip:** while the server reads a 4K image, other users' replies can pause for up to about 3.6 s
-(about 1.7 s at 1024×768). For busy multi-user setups, downscale photos to 1080p or less first.
+**Tip:** while the server reads a large image, other users' replies can pause: up to about 3.6 s for
+4K and about 1.7 s for 1024×768 (measured 2026-12-17). For busy multi-user setups, downscale photos to 1080p or less first.
 
 ---
 
@@ -114,9 +119,9 @@ EOF
 | Hardware | 2× NVIDIA DGX Spark (GB10 / SM121, 121 GiB unified memory each), dual-rail ConnectX-7 QSFP RoCEv2 (MTU 9000) |
 | OS / Driver / Kernel | DGX OS 7.6.0 (Ubuntu 24.04 aarch64), driver `580.178.04`, kernel `7.0.0-1025-nvidia` *(avoid `610.43.02` / `7.0.0-1019-nvidia`)* |
 | Checkpoint | `nvidia/GLM-5.3-Flash-FP4-Local` @ `76348ddb2be2e35e39ecfc00e75dc07703f4f3d5` (~166 GiB) |
-| Native Flare binary | `flare@a0df39ba` (v0.7.5-2) + [`patches/stack-075/flare-mixed-prefill-cap.patch`](patches/stack-075/flare-mixed-prefill-cap.patch) → arm `1b719af9`, `binary_sha256: 97a29f2f...` |
-| Export toolchain | `hyperflare-recipes@ba577682`, `flashinfer@2a609f33`, the [`patches/stack-075/`](patches/stack-075/) export fixes, `B12X_W4A16_A4_PREFILL=1` |
-| Exported core | `cdcf8001` (`--context-parallel --row-shard-prefill --row-shard-attention`, `--image-concurrency 1`) |
+| Native Flare binary | `flare@4c89a8c9` (v0.7.8) + [`patches/flare-078-mixed-prefill-cap.patch`](patches/flare-078-mixed-prefill-cap.patch) → arm `789188f6`, `binary_sha256: e88ce1e1...` |
+| Export toolchain | `flare@a0df39ba` (v0.7.5-2), `hyperflare-recipes@ba577682`, `flashinfer@2a609f33`, the [`patches/stack-075/`](patches/stack-075/) export fixes, `B12X_W4A16_A4_PREFILL=1` |
+| Exported core | `cdcf8001` (`--context-parallel --row-shard-prefill --row-shard-attention`, `--image-concurrency 1`), served by the v0.7.8 binary through a reviewed exporter/binary pairing |
 | Serving contract | TP2 · 4 slots · fixed MTP-3 (`--no-mtp-adaptive-verification`) · chunk `4096` · `balanced` · mixed prefill cap `512` · `-4G` reserve |
 | Prefix cache | 200 GiB/node NVMe (`--prefix-cache-memory 0`, `--prefix-cache-max-age 168h`, `--lossless-kv-compression cpu`) |
 | API endpoints | Head loopback `http://127.0.0.1:8001/v1` · Tailscale proxy `http://<tailnet-ip>:8000/v1` |
@@ -127,10 +132,11 @@ EOF
 ## Quick-Start Deployment Guide (Fresh 2× DGX Spark Cluster)
 
 The steps below build the text-only configuration (Flare `571a4471` + cap patch, core exported with
-`hyperflare-recipes@339ca580`). For image input, build and export with the v0.7.5 stack above. The
-scripts used to do that on this cluster are kept as a reference: the [build kit](receipts/flare-vision-075-20261217/window-kit/) and
-the [switch kit](receipts/flare-vision-075-20261217/deploy-kit/). They upgrade an existing text-only cluster; they are not a
-fresh-install script.
+`hyperflare-recipes@339ca580`). For image input, export the core with the v0.7.5 stack above and serve
+it with the v0.7.8 binary. The scripts used to do that on this cluster are kept as a reference: the
+[v0.7.5 export kit](receipts/flare-vision-075-20261217/window-kit/) and the
+[v0.7.8 build and switch kit](receipts/flare-cap-078-20261222/kit/). They upgrade an existing
+cluster; they are not a fresh-install script.
 
 ### Prerequisites (Both Nodes)
 
@@ -257,8 +263,9 @@ systemctl --user daemon-reload
 
 Because `Linger=yes` is enabled on both nodes, on every reboot `b12x-flare-production.service`
 automatically waits for idle memory (`>= 90 GiB` free / `>= 100 GiB` available), verifies pins,
-launches rank 1 on the worker and rank 0 on the head, checks KV pool geometry, runs the 7-check
-API smoke, brings up the Tailscale proxy, and arms the watchdog timer.
+launches rank 1 on the worker and rank 0 on the head, checks KV pool geometry, runs the API smoke
+(7 checks, plus the image check when the production decision serves images), brings up the Tailscale
+proxy, and arms the watchdog timer.
 
 ### Step 5 — Query the API
 
@@ -321,7 +328,9 @@ systemctl --user start b12x-flare-production.service b12x-flare-tailscale.servic
   after long uptime or warm `reboot` while clocks still read normal. A full **AC power cycle**
   restores full speed — see [`docs/65-tps-regression-ac-cycle.md`](docs/65-tps-regression-ac-cycle.md).
 - **Rollback:** earlier Flare arms and exported cores stay on the Sparks and can be switched back by
-  pin ([`docs/02-runbook.md`](docs/02-runbook.md)). Never run two owners at the same time.
+  pin ([`docs/02-runbook.md`](docs/02-runbook.md)). The previous release (v0.7.5 with the cap) is one
+  command away: `bash local/cap-078-20261222/switch.sh revert v original <owner invocation id>`.
+  Never run two owners at the same time.
 
 ---
 
