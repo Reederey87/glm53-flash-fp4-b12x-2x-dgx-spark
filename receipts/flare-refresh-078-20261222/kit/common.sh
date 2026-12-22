@@ -18,6 +18,8 @@ client=local/vision-eval-20261215/w2/client
 # Every worker command has a deadline (local, then KILL); a remote command that can outlive its ssh carries its own
 # remote timeout too (rank.sh), and the per-rank lock makes a retry wait for it.
 peer() { timeout -k 10 "${PEER_LIMIT:-1200}" ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 nvidia@192.168.177.11 "cd $PWD && $1"; }
+# Bounded, non-interactive copy to the worker: pscp DEST_DIR_OR_FILE (relative to the runtime) SRC...
+pscp() { local d=$1; shift; timeout -k 5 300 scp -q -o BatchMode=yes -o ConnectTimeout=10 "$@" nvidia@192.168.177.11:"$PWD/$d"; }
 # Bounded probe of the worker (guards and checks): a stuck ssh command cannot hold a guard.
 peerq() { timeout -k 5 20 ssh -n -o BatchMode=yes -o ConnectTimeout=10 nvidia@192.168.177.11 "cd $PWD && $1"; }
 mem_ok() { # MemFree >= 1.5 GiB on both hosts
@@ -27,7 +29,8 @@ mem_ok() { # MemFree >= 1.5 GiB on both hosts
 }
 # Owner invocations this window found (V at the start) or started itself; run.sh acts on no other.
 owned() { [[ -n $1 ]] && grep -qxF -- "$1" "$e/owned-ids" 2>/dev/null; }
-py() { ~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python "$@"; }
+uvp=(~/.local/bin/uv run --offline --no-project --python /usr/bin/python3 python)
+py() { "${uvp[@]}" "$@"; }
 idle() {
  curl -m 8 -fsS localhost:8001/metrics | awk '$1 ~ /^flare_(active_requests|http_inflight_requests|retiring_request_slots)$/ {n++; if ($2 != 0) bad=1} END{exit !(n==3 && !bad)}'
 }
